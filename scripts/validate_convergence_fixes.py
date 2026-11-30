@@ -1535,6 +1535,30 @@ _shared = [k for k, v in _cb.items()
 check("F18 shared substitutes have a second option behind them",
       not _shared, str(_shared[:5]))
 
+# ── Garmin Personal API signals wired into recovery / sleep debt / overreaching ─
+from engine.sleep_debt import sleep_debt_hours, sleep_debt_hours_personal
+from engine.guardrail import SystemGuardrail as _SG
+import compute_athlete_state as _cas
+
+_band = {"hrv_baseline_low_upper": 56, "hrv_baseline_balanced_low": 61,
+         "hrv_baseline_balanced_upper": 86}
+check("G1 HRV norm uses the personal band: below band 0, band floor ~0.4, top 1.0",
+      _cas._hrv_norm(50, _band) == 0.0 and _cas._hrv_norm(61, _band) == 0.4
+      and _cas._hrv_norm(95, _band) == 1.0)
+check("G1 HRV norm falls back to the fixed scale when no baseline is synced",
+      _cas._hrv_norm(80, {}) == 1.0 and _cas._hrv_norm(30, {}) == 0.0)
+check("G2 personal sleep need raises debt vs the fixed 8h prior",
+      sleep_debt_hours_personal([{"sleep_duration_min": 420, "sleep_need_min": 540}]) == 2.0
+      and sleep_debt_hours_personal([{"sleep_duration_min": 420}]) == sleep_debt_hours([420]) == 1.0)
+check("G2 extra sleep never banks credit under a personal need",
+      sleep_debt_hours_personal([{"sleep_duration_min": 600, "sleep_need_min": 480}]) == 0.0)
+_g = _SG(); _h = [70, 72, 71, 69, 70, 71, 70]; _r = [48] * 7
+check("G3 3 consecutive off-band HRV nights -> STRESSED (corroboration, never CRITICAL)",
+      _g.check_overreaching(_h, _r, 1.0, hrv_status_history=["BALANCED", "LOW", "LOW", "UNBALANCED"])["fatigue_state"] == "STRESSED")
+check("G3 a single off-band night, or none, leaves NORMAL; old call signature unchanged",
+      _g.check_overreaching(_h, _r, 1.0, hrv_status_history=["LOW", "BALANCED", "LOW"])["fatigue_state"] == "NORMAL"
+      and _g.check_overreaching(_h, _r, 1.0)["fatigue_state"] == "NORMAL")
+
 
 print()
 if all(_results):

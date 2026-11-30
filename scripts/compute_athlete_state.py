@@ -38,7 +38,7 @@ from engine.log_ingest import (normalize_workout_logs, goal_histories, GOAL_TARG
 from engine.tdee import (estimate_tdee as _estimate_tdee, ewma_trend as _ewma_trend,
                          learned_intake_bias, energy_density_kcal_per_lb,
                          KG_PER_LB, DEFAULT_BODYFAT_FRAC)
-from engine.sleep_debt import sleep_debt_hours, is_poor_night
+from engine.sleep_debt import sleep_debt_hours, sleep_debt_hours_personal, is_poor_night
 from engine.strength_progression import process_strength_progression
 # Single source of truth for exercise/region → muscle mapping (shared with the
 # weekly orchestrator so per-muscle slopes and soreness never disagree).
@@ -587,6 +587,30 @@ def compute_physique_bf_frac(rows, max_stale_days: int = 45, alpha: float = 0.3)
 
 # ── Recovery computation ──────────────────────────────────────────────────────
 
+# HRV normalisation against the athlete's OWN Garmin baseline band (recovery_metrics
+# hrv_baseline_*). Piecewise: below the band's low edge scores 0, the low edge of the
+# "balanced" band scores HRV_BAND_FLOOR_NORM, the top of the band scores 1.0.
+# [ENG] HRV_BAND_FLOOR_NORM is tunable; the fixed 30-80 ms scale is the fallback
+# when no baseline has been synced yet.
+HRV_BAND_FLOOR_NORM = 0.4
+
+
+def _hrv_norm(hrv, row: dict) -> float:
+    if not hrv:
+        return 0.5
+    lo, bal_lo, bal_hi = (row.get("hrv_baseline_low_upper"),
+                          row.get("hrv_baseline_balanced_low"),
+                          row.get("hrv_baseline_balanced_upper"))
+    if lo is not None and bal_lo is not None and bal_hi is not None and bal_hi > bal_lo > lo:
+        lo, bal_lo, bal_hi = float(lo), float(bal_lo), float(bal_hi)
+        if hrv <= lo:
+            return 0.0
+        if hrv < bal_lo:
+            return round(HRV_BAND_FLOOR_NORM * (hrv - lo) / (bal_lo - lo), 2)
+        return round(min(1.0, HRV_BAND_FLOOR_NORM + (1 - HRV_BAND_FLOOR_NORM) * (hrv - bal_lo) / (bal_hi - bal_lo)), 2)
+    return round(min(max((hrv - 30) / 50.0, 0.0), 1.0), 2)
+
+
 def compute_recovery(recovery_rows: list, checkin: Optional[dict]) -> dict:
     if not recovery_rows:
         return {
@@ -604,7 +628,7 @@ def compute_recovery(recovery_rows: list, checkin: Optional[dict]) -> dict:
 
     # Normalized inputs (0-1 scale with sensible defaults when missing)
     # HRV: 30ms baseline → 0, 80ms → 1.0 (will self-calibrate once we have baselines)
-    hrv_norm     = round(min(max((hrv - 30) / 50.0, 0.0), 1.0), 2) if hrv else 0.5
+    hrv_norm     = _hrv_norm(hrv, r)
     sleep_norm   = round(sleep_score / 100.0, 2)                     if sleep_score else 0.5
     battery_norm = round(body_battery / 100.0, 2)                    if body_battery else 0.5
     energy_norm  = round(energy / 10.0, 2)                           if energy else 0.5
@@ -646,8 +670,7 @@ def compute_recovery(recovery_rows: list, checkin: Optional[dict]) -> dict:
 
     # E11: true cumulative sleep debt from the actual logged DURATION (trailing 7 nights),
     # a more principled systemic-fatigue input than the opaque 0-100 score.
-    sleep_debt_7d = sleep_debt_hours(
-        [row.get("sleep_duration_min") for row in recovery_rows[:7]])
+    sleep_debt_7d = sleep_debt_hours_personal(recovery_rows[:7])
 
     return {
         "data_available":       True,
@@ -661,6 +684,13 @@ def compute_recovery(recovery_rows: list, checkin: Optional[dict]) -> dict:
         "energy":               energy,
         "hrv_trend":            hrv_trend,
         "hrv_consecutive_drops": consecutive_drops,
+        # Extra Garmin signals, surfaced for the brief/UI (None until synced).
+        **{k: r.get(k) for k in (
+            "hrv_status", "hrv_weekly_avg", "sleep_deep_min", "sleep_rem_min",
+            "sleep_need_min", "sleep_avg_respiration", "sleep_avg_stress",
+            "body_battery_charged", "body_battery_drained", "respiration_avg",
+            "intensity_min_moderate", "intensity_min_vigorous", "kcal_total",
+            "spo2_sleep_avg", "fitness_age", "vo2max_run")},
     }
 
 
@@ -1600,7 +1630,10 @@ def main():
         stress_hist = [float(r.get("stress_score") or 0) for r in sorted(recovery_rows, key=lambda r: r.get("date",""))
                        if r.get("stress_score")][-7:]
         acwr     = float(fatigue.get("atl") or 0) / (float(fatigue.get("ctl") or 1) + 1e-5)
-        overreach_out = guardrail.check_overreaching(hrv_hist, rhr_hist, acwr, stress_hist)
+        hrv_status_hist = [r.get("hrv_status") for r in sorted(recovery_rows, key=lambda r: r.get("date", ""))
+                           if r.get("hrv_status")][-7:]
+        overreach_out = guardrail.check_overreaching(hrv_hist, rhr_hist, acwr, stress_hist,
+                                                     hrv_status_history=hrv_status_hist)
         if overreach_out["overreaching"]:
             print(f"  ⚠️  OVERREACHING DETECTED: HRV_z={overreach_out['hrv_z_3d']}  "
                   f"RHR_z={overreach_out['rhr_z_3d']}")

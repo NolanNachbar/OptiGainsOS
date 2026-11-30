@@ -29,6 +29,12 @@ RHR_Z_OVERREACH    =  1.2
 HRV_Z_STRESSED     = -1.0
 STRESS_Z_OVERREACH =  1.2   # Garmin all-day stress elevated vs 7d baseline
 
+# Garmin classifies each night's HRV against the athlete's OWN rolling baseline band.
+# Statuses outside the band are an independent, personalised corroboration of the
+# z-score signal. [ENG] tunable: how many of the last 3 nights must be out of band.
+HRV_STATUS_OFF_BAND   = {"LOW", "UNBALANCED", "POOR"}
+HRV_STATUS_NIGHTS_MIN = 3
+
 
 class SystemGuardrail:
     """
@@ -90,6 +96,7 @@ class SystemGuardrail:
         rhr_history: list,
         acwr: float,
         stress_history: list = None,
+        hrv_status_history: list = None,
     ) -> dict:
         """
         Multi-signal overreaching early-warning detection.
@@ -105,6 +112,10 @@ class SystemGuardrail:
         rhr_history:    list of resting HR values, most-recent last. Needs ≥3 values.
         acwr:           current acute:chronic workload ratio.
         stress_history: optional list of Garmin stress scores, most-recent last.
+        hrv_status_history: optional list of Garmin HRV status strings (BALANCED /
+                        UNBALANCED / LOW / POOR), most-recent last. Every one of the last
+                        HRV_STATUS_NIGHTS_MIN nights off-band raises NORMAL to STRESSED;
+                        it never escalates to CRITICAL_OVERREACH on its own.
         """
         if len(hrv_history) < 3 or len(rhr_history) < 3:
             return {"fatigue_state": "UNKNOWN", "overreaching": False,
@@ -125,10 +136,14 @@ class SystemGuardrail:
 
         # Elevated all-day stress corroborates the autonomic load that RHR proxies,
         # so HRV↓ + (RHR↑ OR stress↑) both count as the overreach signature.
+        recent_status = [str(x).upper() for x in (hrv_status_history or []) if x][-HRV_STATUS_NIGHTS_MIN:]
+        off_band = (len(recent_status) >= HRV_STATUS_NIGHTS_MIN
+                    and all(x in HRV_STATUS_OFF_BAND for x in recent_status))
         autonomic_elevated = rhr_z > RHR_Z_OVERREACH or stress_z > STRESS_Z_OVERREACH
         if hrv_z < HRV_Z_OVERREACH and autonomic_elevated:
             state = "CRITICAL_OVERREACH"
-        elif acwr > ACWR_FORCE_DECREASE or hrv_z < HRV_Z_STRESSED or stress_z > STRESS_Z_OVERREACH:
+        elif acwr > ACWR_FORCE_DECREASE or hrv_z < HRV_Z_STRESSED or stress_z > STRESS_Z_OVERREACH \
+                or off_band:
             state = "STRESSED"
         else:
             state = "NORMAL"
@@ -139,6 +154,7 @@ class SystemGuardrail:
             "hrv_z_3d":      round(hrv_z, 2),
             "rhr_z_3d":      round(rhr_z, 2),
             "stress_z_3d":   round(stress_z, 2),
+            "hrv_status_off_band": off_band,
         }
 
     # ── Hysteresis ────────────────────────────────────────────────────────────

@@ -37,3 +37,19 @@ def is_poor_night(duration_min, sleep_score, score_threshold: int = 60,
     if sleep_score is not None and float(sleep_score) > 0:
         return float(sleep_score) < float(score_threshold)
     return None
+
+
+def sleep_debt_hours_personal(rows, target_hours: float = SLEEP_TARGET_HOURS) -> float:
+    """Like sleep_debt_hours, but each night is measured against the wearable's own
+    personalised sleep need (`sleep_need_min`, Garmin's baseline raised or lowered by
+    recent training load, HRV and sleep history) when the row carries it, falling back
+    to the fixed prior. Same rules: only short nights add debt, missing nights skipped."""
+    debt = 0.0
+    for r in (rows or []):
+        d = r.get("sleep_duration_min")
+        if d is None or float(d) <= 0:
+            continue
+        need = r.get("sleep_need_min")
+        tgt = float(need) / 60.0 if need and float(need) > 0 else float(target_hours)
+        debt += max(0.0, tgt - float(d) / 60.0)
+    return round(debt, 2)
