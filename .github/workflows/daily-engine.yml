@@ -58,23 +58,42 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Invoke garmin-activities-sync
+      - uses: actions/checkout@v4
+
+      # Primary path: Garmin's official Personal API (scripts/garmin_personal_sync.py).
+      # Writes recovery_metrics AND garmin_activities. The API key is created at
+      # connect.garmin.com/app/settings/personalApiToken and expires (Garmin emails
+      # a week ahead); rotate the GARMIN_PERSONAL_API_KEY secret then.
+      - name: Garmin Personal API sync
+        id: personal
+        continue-on-error: true
+        env:
+          GARMIN_PERSONAL_API_KEY: ${{ secrets.GARMIN_PERSONAL_API_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          USER_ID: ${{ secrets.USER_ID }}
+        run: python3 scripts/garmin_personal_sync.py
+
+      # Fallback: the legacy seeded-OAuth1 edge function, only if the new path failed.
+      - name: Fallback - invoke garmin-activities-sync
+        if: steps.personal.outcome == 'failure'
         env:
           SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
           set -uo pipefail
+          echo "::warning title=Garmin Personal API sync failed::falling back to legacy edge function. Key expired? Create a new one in Garmin Connect."
           RESP=$(curl -sS -w '\n%{http_code}' -X POST \
             "${SUPABASE_URL}/functions/v1/garmin-activities-sync" \
             -H "Authorization: Bearer ${SERVICE_KEY}" \
             -H "Content-Type: application/json")
           CODE=$(printf '%s' "$RESP" | tail -n1)
           BODY=$(printf '%s' "$RESP" | sed '$d')
-          echo "HTTP $CODE — $BODY"
-          # A Garmin token expiry must not block the engine: the rest of the run is
-          # still valid on yesterday's activity data. Surface it loudly instead.
+          echo "HTTP $CODE - $BODY"
+          # A Garmin failure must not block the engine: the rest of the run is
+          # still valid on yesterday's data. Surface it loudly instead.
           if [ "$CODE" != "200" ]; then
-            echo "::warning title=Garmin sync failed::HTTP $CODE — garmin_activities is stale. Re-seed garmin_tokens if this is a 401."
+            echo "::warning title=Garmin sync failed::HTTP $CODE - garmin_activities is stale."
           fi
 
   compute:
