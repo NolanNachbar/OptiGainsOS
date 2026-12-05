@@ -706,25 +706,29 @@ _bad_rt = [(e["name"], e.get("rep_target")) for e in _CAT + _PRT
 check("CATALOG every rep_target is numeric enough for the reps input",
       _bad_rt == [], f"non-numeric rep_target: {_bad_rt}")
 
-# ── PRT prep block rides conditioning days only ───────────────────────────────
-# Nolan: "don't alter my lift just the cardio to incorporate push up or
-# whatever". These pin the three ways that promise can break: the block landing
-# on a day with no run, the block outliving its window, and the block appearing
-# twice because the knapsack already picked the same movement.
+# ── OCS/PRT prep block rides every training day, after the lift ───────────────
+# Nolan, 2026-12-04: hypertrophy stays the priority, OCS prep goes after the
+# regular workout (this replaces the 2026-09-10 "conditioning days only" rule).
+# These pin: the block never editing the lift, never landing on a rest day,
+# never outliving its window, and never appearing twice because the knapsack
+# already picked the same movement.
 from datetime import date as _date, timedelta as _td
 from engine.session_generator import (_add_prt_block, PRT_WINDOW_START,
                                       PRT_WINDOW_END)
 _run  = [{"activity_type": "run", "run_type": "easy", "duration_minutes": 50}]
 _lift = [{"name": "Bench Press"}, {"name": "Barbell Row"}]
-_inw  = _date(2026, 9, 16)
+_inw  = _date(2026, 12, 9)
 
 check("PRT a conditioning day in the window gets push-ups and plank",
       [e["name"] for e in _add_prt_block(_inw, list(_lift), _run)]
       == ["Bench Press", "Barbell Row", "Push-ups", "Plank"],
       str([e["name"] for e in _add_prt_block(_inw, list(_lift), _run)]))
-check("PRT a lift day with NO run is left alone",
-      _add_prt_block(_inw, list(_lift), []) == _lift,
-      str(_add_prt_block(_inw, list(_lift), [])))
+check("PRT a lift day with NO run also gets the block, after the lift",
+      [e["name"] for e in _add_prt_block(_inw, list(_lift), [])]
+      == ["Bench Press", "Barbell Row", "Push-ups", "Plank"],
+      str([e["name"] for e in _add_prt_block(_inw, list(_lift), [])]))
+check("PRT a rest day (no lift, no run) is left alone",
+      _add_prt_block(_inw, [], []) == [])
 check("PRT the block expires after the test window",
       _add_prt_block(PRT_WINDOW_END + _td(days=1), list(_lift), _run) == _lift)
 check("PRT the block does not fire before the window opens",

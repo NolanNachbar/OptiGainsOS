@@ -2384,52 +2384,55 @@ def _build_session(
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-# ── Navy PRT prep block ───────────────────────────────────────────────────────
-# Nolan's PRT is Tuesday 2026-09-29 (confirmed 2026-09-27). Practice runs from
-# 2026-09-10 and stops two days out, so the day before the test carries no
-# push-up or plank work and he tests fresh. The test scores push-up REPS
-# in two minutes and a forearm-plank HOLD, so both have to be loggable numbers
-# he can watch climb -- a display-only cardio note would tell him nothing about
-# whether he is ready on test day.
+# ── Navy OCS / PRT prep block ─────────────────────────────────────────────────
+# Retargeted 2026-12-04 from the old Sep 29 PRT to the Navy OCS report date
+# (2027-01-01); the initial PFA is week 1 of OCS. OCS scores the same three
+# events as the PRT: 2-minute push-ups, forearm plank, 1.5-mile run. Practice
+# stops two days out so he arrives fresh. Baseline from the 2026-12-02 PRT:
+# push-ups 66, plank 2:45, 1.5 mile 9:50. Max (100 pts) for males 20-24 in
+# Guide-5 (Jan 2025): 87 push-ups, 3:20 plank, 8:30 run. Verify against the
+# current Guide-5A before relying on those targets.
 #
-# They ride the CONDITIONING days only (any day that carries a run), so the lift
-# is untouched: "don't alter my lift just the cardio to incorporate push up or
-# whatever", Nolan, 2026-09-10. Nothing here edits the strength selection; the
-# block is appended after the knapsack has already chosen the session.
+# Rides EVERY training day, appended after the lift the knapsack or the
+# hypertrophy block already chose: hypertrophy stays the priority and OCS work
+# comes after it ("I want to focus on hypertrophy still but ... after my regular
+# workouts, I can work on OCS prep", Nolan, 2026-12-04). This replaces the
+# 2026-09-10 rule that kept the block off lift days. Nothing here edits the lift.
 #
 # Neither counts toward hypertrophy volume -- muscle_map.VOLUME_EXEMPT_KEYWORDS
 # zeroes both -- so this adds PRT practice without buying it with bench sets.
 #
 # Window-gated so it expires on its own after the test instead of silently
 # becoming a permanent rule nobody remembers to remove. [COACH]
-PRT_TEST_DATE    = date(2026, 9, 29)
-PRT_WINDOW_START = date(2026, 9, 10)
+PRT_TEST_DATE    = date(2027, 1, 1)
+PRT_WINDOW_START = date(2026, 12, 4)
 PRT_WINDOW_END   = PRT_TEST_DATE - timedelta(days=2)
 
 # Submaximal on purpose. Daily max-rep sets before a max-rep test dig a hole he
 # would still be in on test day; practice volume is the point, not a rehearsal
-# of the test itself.
+# of the test itself. Sizes are scaled to the 2026-12-02 baseline (66 push-ups,
+# 2:45 plank), and are TUNABLE: [COACH] starting points, not learned values.
 _PRT_BLOCK = [
     {"name": "Push-ups", "pattern": "horizontal_push", "type": "COMPOUND_PERIPHERAL",
      "fatigue_cost": 2.0, "muscles": ["chest", "triceps"], "sets": 3,
-     "rep_target": "20-25", "rir_target": 2, "rest_seconds": 60, "is_bodyweight": True,
-     "notes": "PRT prep. Submaximal, leave 2 in the tank. Not counted as volume."},
+     "rep_target": "30-40", "rir_target": 3, "rest_seconds": 60, "is_bodyweight": True,
+     "notes": "OCS prep. Submaximal, stop 3 short of failure. Not counted as volume."},
     {"name": "Plank", "pattern": "isolation_lower", "type": "ISOLATION",
-     "fatigue_cost": 1.0, "muscles": ["core"], "sets": 3,
-     "rep_target": "60", "rir_target": 1, "rest_seconds": 45,
-     "notes": "PRT prep. Reps field is SECONDS held. Not counted as volume."},
+     "fatigue_cost": 1.0, "muscles": ["core"], "sets": 2,
+     "rep_target": "120", "rir_target": 2, "rest_seconds": 45,
+     "notes": "OCS prep. Reps field is SECONDS held. Not counted as volume."},
 ]
 
 
 def _add_prt_block(sim_date: date, exercises: list, cardio: list) -> list:
-    """Append the PRT calisthenics to a conditioning day inside the test window.
+    """Append the OCS/PRT calisthenics to any training day inside the window.
 
-    No cardio on the day means it is not a conditioning day, so nothing is added.
-    Deduped by normalised name: the knapsack can pick "Push-ups" or "Plank" out
-    of the catalog on its own, and appending blindly would render the movement
-    twice on the same day.
+    A day with neither a lift nor a run (rest) gets nothing. Deduped by
+    normalised name: the knapsack can pick "Push-ups" or "Plank" out of the
+    catalog on its own, and appending blindly would render the movement twice
+    on the same day.
     """
-    if not cardio or not (PRT_WINDOW_START <= sim_date <= PRT_WINDOW_END):
+    if not (exercises or cardio) or not (PRT_WINDOW_START <= sim_date <= PRT_WINDOW_END):
         return exercises
     have = {_mm_norm(e.get("name", "")) for e in exercises}
     return exercises + [copy.deepcopy(ex) for ex in _PRT_BLOCK
