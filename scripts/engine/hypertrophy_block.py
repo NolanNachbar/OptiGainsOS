@@ -54,6 +54,7 @@ HYPERTROPHY: dict[str, list[tuple[str, int, str, int]]] = {
         ("Bicep Curl",                2, "8-10",  0),
         ("Hammer Curl",               1, "8-10",  0),
         ("Triceps OH Extension",      2, "8-10",  0),
+        ("Dumbbell Shrug",            2, "8-10",  0),   # traps (Nolan, 2026-12-04): the block had no trap slot
         ("Face Pull",                 1, "12-15", 0),
     ],
     # lower_squat_primary: intentionally absent (squat stays the default).
