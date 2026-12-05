@@ -1275,8 +1275,15 @@ def _upper_session(split):
         nutrition_mod={}, vdot_zones={}, mileage_cap=20.0,
         mpc_action="STRENGTH", mpc_intensity=1.0, split_override=split)
 
-_ua = _upper_session("upper_a")["strength_block"]
-_ub = _upper_session("upper_b")["strength_block"]
+# F19 measures the LIFT's press/pull structure. The OCS/PRT calisthenics are
+# appended after the lift inside the prep window (and today may fall in it), so
+# strip them here; their own behaviour is pinned in the PRT checks above.
+_PRT_NAMES = {e["name"] for e in _PRT}
+def _lift_only(exercises):
+    return [e for e in exercises if e["name"] not in _PRT_NAMES]
+
+_ua = _lift_only(_upper_session("upper_a")["strength_block"])
+_ub = _lift_only(_upper_session("upper_b")["strength_block"])
 _ua_cats = [_ab_cat(e["name"]) for e in _ua if _ab_cat(e["name"]) != "neutral"]
 _ub_cats = [_ab_cat(e["name"]) for e in _ub if _ab_cat(e["name"]) != "neutral"]
 
@@ -1377,7 +1384,7 @@ from datetime import date as _date, timedelta as _timedelta
 def _sweep_session(split, sim_date):
     exercises, _ = _gen_session(action="STRENGTH", intensity=1.0,
                                 sim_date=sim_date, split_override=split)
-    return exercises
+    return _lift_only(exercises)
 
 _seen_weeks = set()
 _sweep_dates = []
@@ -1424,6 +1431,7 @@ for _phase, _learned in _budget_grid:
             _ex, _ = _gen_session(action="STRENGTH", intensity=1.0, sim_date=_d,
                                   split_override=_split, phase=_phase,
                                   session_size_learned=_learned)
+            _ex = _lift_only(_ex)   # OCS/PRT calisthenics ride after the lift; F19 measures the lift
             _cats = [_ab_cat(e["name"]) for e in _ex if _ab_cat(e["name"]) != "neutral"]
             _wk = _d.isocalendar()[1]
             _tag = (_wk, _phase, _learned, _split)

@@ -91,8 +91,7 @@
         "chest"
       ],
       "secondary": [
-        "triceps",
-        "shoulders"
+        "triceps"
       ],
       "pattern": "horizontal press",
       "equipment": "barbell"
@@ -207,8 +206,7 @@
         "shoulders"
       ],
       "pattern": "vertical press",
-      "equipment": "bodyweight",
-      "volume_exempt": true
+      "equipment": "bodyweight"
     },
     "Push-Up Pyramid": {
       "primary": [
@@ -327,8 +325,7 @@
         "biceps"
       ],
       "pattern": "vertical pull",
-      "equipment": "bodyweight",
-      "volume_exempt": true
+      "equipment": "bodyweight"
     },
     "Barbell Shrug": {
       "primary": [
@@ -491,8 +488,7 @@
         "glutes"
       ],
       "secondary": [
-        "abs",
-        "back"
+        "abs"
       ],
       "pattern": "squat",
       "equipment": "barbell"
@@ -649,8 +645,7 @@
       ],
       "secondary": [],
       "pattern": "trunk flexion",
-      "equipment": "bodyweight",
-      "volume_exempt": true
+      "equipment": "bodyweight"
     },
     "Neck Curl": {
       "primary": [
