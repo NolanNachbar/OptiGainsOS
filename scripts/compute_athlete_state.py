@@ -1790,6 +1790,9 @@ def main():
         nutrition["carb_windows"] = _carb_windows(USER_ID, _rec.get("carb_target_g"))
         # Session times for the diet optimizer's slot model; targets untouched.
         nutrition["fuel_timing"] = _fuel_timing(USER_ID, profile)
+        # Intra-carb vs training-outcome association (fuel_outcomes table); never raises.
+        from engine.fuel_feedback import run as _fuel_feedback_run
+        nutrition["fuel_feedback"] = _fuel_feedback_run(sb_get, sb_upsert, USER_ID, workout_logs, datetime.date.today())
 
         # 8b. Diet-phase recommendation (engine acts as the coaching team: should
         # he cut / maintain / bulk for his goals?). Advisory — he accepts (sets
