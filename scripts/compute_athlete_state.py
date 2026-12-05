@@ -1115,32 +1115,24 @@ def _carb_windows(user_id: str, carb_target_g):
     except Exception:
         return []
 
-    def _real_lifts(row):
-        return [e for e in ((row or {}).get("exercises") or []) if int(e.get("sets") or 0) > 0]
+    # Session detection is shared with engine/fuel_timing.py so carb_windows and
+    # fuel_timing can never disagree on the day's layout.
+    from engine.fuel_timing import detect_sessions, rows_for
+    today_row = rows_for(rows, today)
+    tomorrow_row = rows_for(rows, tomorrow)
 
-    def _real_cardio(row):
-        return [c for c in ((row or {}).get("cardio_sessions") or [])
-                if float(c.get("duration_minutes") or 0) > 0]
-
-    def _tods(items):
-        """The distinct time_of_day stamps on a set of session items, unstamped dropped."""
-        return {str(i.get("time_of_day") or "").strip().lower() for i in items} - {""}
-
-    today_row = next((r for r in rows if str(r.get("scheduled_date") or "")[:10] == today.isoformat()), None)
-    tomorrow_row = next((r for r in rows if str(r.get("scheduled_date") or "")[:10] == tomorrow.isoformat()), None)
-
-    lifts, cardio = _real_lifts(today_row), _real_cardio(today_row)
-    tomorrow_trains = bool(_real_lifts(tomorrow_row) or _real_cardio(tomorrow_row))
+    _today = detect_sessions(today_row)
+    _tom = detect_sessions(tomorrow_row)
+    lifts, cardio = _today["lifts"], _today["cardio"]
+    tomorrow_trains = bool(_tom["lifts"] or _tom["cardio"])
 
     if not lifts and not cardio:
         return []  # rest day — nothing to time carbs around
 
-    lift_tods, cardio_tods = _tods(lifts), _tods(cardio)
     # Split only when both halves are stamped AND the stamps disagree. Equal
     # stamps (both "am") mean one block that happens to contain both, which is
     # exactly the combined day the old has_lift-and-has_cardio test misread.
-    is_split = bool(lifts and cardio and lift_tods and cardio_tods
-                    and not (lift_tods & cardio_tods))
+    is_split = _today["is_split"]
 
     # "am" sorts before "pm", which is the order the generator stamps (E13
     # lift-before-endurance). Comparing the stamps rather than assuming the lift
@@ -1148,7 +1140,7 @@ def _carb_windows(user_id: str, carb_target_g):
     lift_label, cardio_label = "lift", "cardio"
     if is_split:
         first, second = ((lift_label, cardio_label)
-                         if min(lift_tods) <= min(cardio_tods)
+                         if _today["first"] == "lift"
                          else (cardio_label, lift_label))
         pre_pct, mid_pct, post_pct = (0.30, 0.20, 0.50) if tomorrow_trains else (0.35, 0.25, 0.40)
         return _windows([
@@ -1161,6 +1153,27 @@ def _carb_windows(user_id: str, carb_target_g):
     what = (f"{lift_label}+{cardio_label}" if lifts and cardio
             else (lift_label if lifts else cardio_label))
     return _windows([(f"Pre-{what}", 0.55), (f"Post-{what}", 0.45)], carb_target_g)
+
+
+def _fuel_timing(user_id: str, profile):
+    """
+    athlete_state.nutrition.fuel_timing (FuelTiming typedef, src/config/fuelSlots.js).
+    Same program_workouts read and session detection as _carb_windows. Never raises:
+    a failed read gives fuel_timing's neutral defaults.
+    """
+    from engine.fuel_timing import compute_fuel_timing
+    today = datetime.date.today()
+    try:
+        rows = sb_get("program_workouts", {
+            "select": "scheduled_date,exercises,cardio_sessions",
+            "created_by": f"eq.{user_id}",
+            "scheduled_date": f"gte.{today.isoformat()}",
+            "order": "scheduled_date.asc",
+            "limit": "7",
+        }) or []
+    except Exception:
+        rows = []
+    return compute_fuel_timing(rows, today, profile)
 
 
 def _windows(split, carb_target_g):
@@ -1775,6 +1788,8 @@ def main():
               f"deficit={round(_rec['deficit_ratio']*100)}%  "
               f"gates={_rec['gates'] or ['clear']}")
         nutrition["carb_windows"] = _carb_windows(USER_ID, _rec.get("carb_target_g"))
+        # Session times for the diet optimizer's slot model; targets untouched.
+        nutrition["fuel_timing"] = _fuel_timing(USER_ID, profile)
 
         # 8b. Diet-phase recommendation (engine acts as the coaching team: should
         # he cut / maintain / bulk for his goals?). Advisory — he accepts (sets
