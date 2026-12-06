@@ -134,8 +134,8 @@ describe("SOFT rules relax in order and are reported", () => {
     }
   );
 
-  it("buildDayEntries carries relaxed through", () => {
-    const rows = buildDayEntries({ ...NO_SOFT_FIXTURES[1], schedule: DEFAULT_SCHEDULE });
+  it("buildDayEntries carries relaxed through (zero buffer: the default 3% buffer widens the budget so casein holds)", () => {
+    const rows = buildDayEntries({ ...NO_SOFT_FIXTURES[1], floorBufferPct: 0, schedule: DEFAULT_SCHEDULE });
     expect(rows.relaxed).toContain("casein_pre_bed");
   });
 });
