@@ -89,6 +89,15 @@ describe("slot rules", () => {
     expect(dinner.reduce((s, r) => s + r.protein_grams, 0)).toBeGreaterThanOrEqual(20);
   });
 
+  it("post-run gap rule fires for the 12.5 h default schedule", () => {
+    const dinner = inSlot(day(), "dinner");
+    const starch = dinner.find((r) => STARCHES.includes(r.food_name));
+    expect(starch).toBeTruthy();
+    expect(starch.why.tier).toBe("STRONG");
+    const far = inSlot(day({ nextSessionGapH: 16 }), "dinner").find((r) => STARCHES.includes(r.food_name));
+    expect(far?.why.tier).not.toBe("STRONG");
+  });
+
   it("no intra-run carbs for an easy 45 min run", () => {
     const rows = day({ runMinutes: 45, runHard: false });
     expect(inSlot(rows, "intra_run").reduce((s, r) => s + r.carbs_grams, 0)).toBe(0);

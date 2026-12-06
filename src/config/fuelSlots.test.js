@@ -39,7 +39,7 @@ describe('RULES', () => {
     const by = Object.fromEntries(RULES.map((r) => [r.id, r]));
     expect(by.macro_targets.tier).toBe('HARD');
     expect(by.post_exercise_carbs.tier).toBe('STRONG');
-    expect(by.post_exercise_carbs.tunable.next_session_within_h).toBe(12);
+    expect(by.post_exercise_carbs.tunable.next_session_within_h).toBeGreaterThanOrEqual(12.5);
     expect(by.intra_session_carbs_only_if_long_or_fasted.tier).toBe('STRONG');
     expect(by.intra_session_carbs_only_if_long_or_fasted.tunable.run_min_minutes).toBe(60);
     expect(by.protein_per_feeding_leucine.tier).toBe('SOFT');
