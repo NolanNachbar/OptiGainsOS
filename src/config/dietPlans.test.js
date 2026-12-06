@@ -247,3 +247,76 @@ describe("relaxed list is truthful", () => {
     }
   });
 });
+
+// The leucine why must be true: it goes only on a slot's protein anchor when the
+// slot's summed leucine reaches the rule's minimum, and `relaxed` reports a real
+// protein feeding that falls short (review Important #2, 2026-12-05).
+const LEU_MIN = RULES.find((r) => r.id === "protein_per_feeding_leucine").tunable.leucine_g_min;
+const slotLeucine = (plan, slot) =>
+  inSlot(plan, slot).reduce((s, it) => s + it.per100g.p * it.portion * (it.leucinePct || 0), 0);
+
+describe("leucine why is truthful", () => {
+  const nov27 = () => optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE });
+
+  it("peanut butter alone in a slot does not carry the leucine line", () => {
+    const pb = nov27().find((it) => it.food === "Peanut Butter");
+    expect(pb).toBeTruthy();
+    expect(pb.why.rule).not.toBe("protein_per_feeding_leucine");
+    expect(pb.why.text).not.toMatch(/leucine/);
+  });
+
+  it("oats do not carry the leucine line", () => {
+    const oats = nov27().find((it) => it.food === "Oats (Dry)");
+    if (oats) expect(oats.why.rule).not.toBe("protein_per_feeding_leucine");
+  });
+
+  it("a slot reaching 2.5 g leucine carries the line on exactly one anchor food", () => {
+    const plan = nov27();
+    expect(slotLeucine(plan, "dinner")).toBeGreaterThanOrEqual(LEU_MIN);
+    const tagged = inSlot(plan, "dinner").filter((it) => it.why.rule === "protein_per_feeding_leucine");
+    expect(tagged.map((it) => it.food)).toEqual(["Pork Loin"]);
+    expect(tagged[0].why.tier).toBe("SOFT");
+  });
+
+  it("every leucine why sits in a slot that reaches the minimum", () => {
+    for (const plan of [nov27(), optimizeDay({ calorieTarget: 1730, proteinTarget: 200, fatTarget: 50, schedule: DEFAULT_SCHEDULE })]) {
+      for (const it of plan.filter((x) => x.why.rule === "protein_per_feeding_leucine")) {
+        expect(slotLeucine(plan, it.slot)).toBeGreaterThanOrEqual(LEU_MIN);
+      }
+    }
+  });
+
+  it("unmetSoftRules reports protein_per_feeding_leucine for a genuinely short protein feeding", () => {
+    // Midday's usual sources excluded and replaced by a fixed 100 g plant-protein
+    // food (25 g protein, leucine at the plant fallback share): midday is a real
+    // protein feeding that stays below the leucine minimum.
+    const plantPasta = { food: "Pea Protein Pasta", per100g: { cal: 350, p: 25, c: 50, f: 2 }, role: "protein", meal: "lunch", timing: "anytime", min: 100, max: 100, minServe: 100, purchase: { label: "box", gramsPerUnit: 227, price: 3 } };
+    const plan = optimizeDay({
+      ...NOV27,
+      schedule: DEFAULT_SCHEDULE,
+      excludeFoods: ["Chicken Breast", "Turkey 90/10", "Eggs", "Oats (Dry)"],
+      extraFoods: [plantPasta],
+    });
+    const mid = inSlot(plan, "midday").reduce((s, it) => s + it.per100g.p * it.portion, 0);
+    expect(mid).toBeGreaterThanOrEqual(20);
+    expect(inSlot(plan, "midday").some((it) => it.why.rule === "protein_per_feeding_leucine")).toBe(false);
+    expect(plan.relaxed).toContain("protein_per_feeding_leucine");
+  });
+
+  it("incidental protein (peanut butter in afternoon) is not flagged", () => {
+    expect(nov27().relaxed).not.toContain("protein_per_feeding_leucine");
+  });
+});
+
+describe("intra-run carbs scale with run minutes", () => {
+  const carbsFor = (over) =>
+    inSlot(buildDayEntries({ ...NOV27, floorBufferPct: 0, schedule: sched(over) }), "intra_run").reduce((s, r) => s + r.carbs_grams, 0);
+
+  it("a 120 min run gets more intra-run carbs than a 75 min run", () => {
+    const c75 = carbsFor({ runMinutes: 75 });
+    const c120 = carbsFor({ runMinutes: 120 });
+    expect(c75).toBeGreaterThanOrEqual(30);
+    expect(c120).toBeGreaterThan(c75);
+    expect(c120).toBeGreaterThanOrEqual(55);
+  });
+});

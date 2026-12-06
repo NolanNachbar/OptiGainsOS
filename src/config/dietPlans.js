@@ -549,6 +549,15 @@ function intraRunQualifies(schedule) {
   return hasRun(schedule) && ((t.run_hard_qualifies && !!schedule.runHard) || (schedule.runMinutes || 0) > t.run_min_minutes);
 }
 
+// Intra-run carbs: ~30 g per run hour, floor 20 g (a hard run shorter than an
+// hour still gets a useful dose), ceiling 60 g (about the per-hour oxidation
+// limit for a single glucose-type source). All tunable.
+const INTRA_RUN_G_PER_H = 30; // tunable
+const INTRA_RUN_FLOOR_G = 20; // tunable
+const INTRA_RUN_CEIL_G = 60; // tunable
+const intraRunCarbsG = (minutes) =>
+  Math.min(INTRA_RUN_CEIL_G, Math.max(INTRA_RUN_FLOOR_G, (INTRA_RUN_G_PER_H * (minutes || 0)) / 60));
+
 const postCarbsActive = (schedule) =>
   schedule.nextSessionGapH != null && schedule.nextSessionGapH <= RULE_BY_ID.post_exercise_carbs.tunable.next_session_within_h;
 
@@ -599,8 +608,46 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   return "afternoon";
 }
 
-function whyFor(item, slot, schedule) {
-  const p = item.per100g?.p || 0;
+// ─── Leucine per feeding (SOFT protein_per_feeding_leucine) ───────────────────
+// Foods without a catalog leucinePct (oats, pasta, peanut butter, swapped-in
+// foods) count at a typical plant/grain share of protein: USDA amino-acid
+// profiles put wheat, oats and peanuts at ~0.065-0.08. tunable.
+const DEFAULT_LEUCINE_PCT = 0.07; // tunable
+// A slot counts as a protein feeding only from this much protein: Moore 2009 AJCN
+// (PMID 19056590) found ~20 g of high-quality protein maximal per feeding, so less
+// than that is incidental protein (9 g from peanut butter), not a feeding that
+// was meant to hit the leucine threshold. Only protein from protein sources
+// (>= 8 g per 100 g, the same cut the fill uses for protein foods) counts toward
+// it, so fruit or vegetable protein never turns a small serving into a feeding.
+const FEEDING_MIN_PROTEIN_G = 20; // tunable
+const PROTEIN_SOURCE_P100 = 8; // tunable
+// Slots the structure builds as protein feedings; pre_lift only when whey is there.
+const FEEDING_SLOTS = ["post_lift", "midday", "dinner", "pre_bed"];
+const WHEY = "Gold Standard 100% Whey (Milk Chocolate)";
+
+const itemProtein = (it) => (it.per100g?.p || 0) * (it.portion || 0);
+const itemLeucine = (it) => itemProtein(it) * (it.leucinePct ?? DEFAULT_LEUCINE_PCT);
+
+function isFeedingSlot(plan, slot) {
+  return FEEDING_SLOTS.includes(slot) || (slot === "pre_lift" && plan.some((it) => it.slot === slot && it.food === WHEY));
+}
+
+// Per slot: protein from protein sources, summed leucine (all foods), and the anchor (most leucine).
+function slotLeucineStats(plan) {
+  const out = {};
+  for (const it of plan) {
+    const s = (out[it.slot] ??= { protein: 0, leucine: 0, anchor: null, anchorLeu: -1 });
+    if ((it.per100g?.p || 0) >= PROTEIN_SOURCE_P100) s.protein += itemProtein(it);
+    const l = itemLeucine(it);
+    s.leucine += l;
+    if (l > s.anchorLeu) { s.anchorLeu = l; s.anchor = it; }
+  }
+  return out;
+}
+
+function whyFor(item, slot, schedule, stats = {}) {
+  const leuMin = RULE_BY_ID.protein_per_feeding_leucine.tunable.leucine_g_min;
+  const st = stats[slot];
   let rule = "macro_targets";
   let text = "Fills the day's calorie and macro targets.";
   if (slot === "intra_lift") {
@@ -616,7 +663,7 @@ function whyFor(item, slot, schedule) {
     rule = "post_exercise_carbs";
     const after = hasRun(schedule) ? "the run" : "training";
     text = `Starch after ${after} to refuel; next session in ${schedule.nextSessionGapH} h.`;
-  } else if (p >= 8) {
+  } else if (st && st.anchor === item && st.leucine >= leuMin - 1e-6) {
     rule = "protein_per_feeding_leucine";
     text = "Protein spread so this feeding reaches about 2.5 to 3 g leucine.";
   } else if (["pre_lift", "post_lift"].includes(slot)) {
@@ -627,10 +674,9 @@ function whyFor(item, slot, schedule) {
 }
 
 function attachSlots(plan, schedule) {
-  for (const it of plan) {
-    it.slot = slotForRow(it, schedule);
-    it.why = whyFor(it, it.slot, schedule);
-  }
+  for (const it of plan) it.slot = slotForRow(it, schedule);
+  const stats = slotLeucineStats(plan);
+  for (const it of plan) it.why = whyFor(it, it.slot, schedule, stats);
   return plan;
 }
 
@@ -648,6 +694,12 @@ function unmetSoftRules(plan, softRules) {
       .filter((it) => it.slot === "pre_bed" && (it.caseinShare || 0) >= 0.5)
       .reduce((s, it) => s + it.per100g.p * it.portion, 0);
     if (bedCasein < minP - 1e-6) out.push("casein_pre_bed");
+    const leuMin = RULE_BY_ID.protein_per_feeding_leucine.tunable.leucine_g_min;
+    const stats = slotLeucineStats(plan);
+    const short = Object.entries(stats).some(
+      ([slot, st]) => isFeedingSlot(plan, slot) && st.protein >= FEEDING_MIN_PROTEIN_G && st.leucine < leuMin - 1e-6,
+    );
+    if (short) out.push("protein_per_feeding_leucine");
   }
   const peri = RULE_BY_ID.no_fat_peri_workout.tunable;
   const fatIn = (slot) => plan.filter((it) => it.slot === slot).reduce((s, it) => s + it.per100g.f * it.portion, 0);
@@ -689,7 +741,7 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   const trainingDay = args.trainingDay !== false;
   if (trainingDay && intraRunQualifies(sch)) {
     const f = cheapest(["Raisins", "Honey"].map((n) => byFood[n]).filter(Boolean), "c");
-    if (f) strongMins[f.food] = Math.min(f.max, gramsFor(f, 30, "c")); // tunable: ~30 g carbs per run hour
+    if (f) strongMins[f.food] = Math.min(f.max, gramsFor(f, intraRunCarbsG(sch.runMinutes), "c"));
   }
   if (trainingDay && hasRun(sch) && postCarbsActive(sch)) {
     const f = cheapest([...STARCHES].map((n) => byFood[n]).filter(Boolean), "c");
