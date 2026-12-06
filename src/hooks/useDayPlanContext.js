@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useProfile } from "@/hooks/useUserQueries";
 import { useEnrollments, useProgram } from "@/hooks/useProgramQueries";
 import { getProgramSchedule } from "@/utils/programSchedule";
+import { extractFuelContext } from "@/utils/dayPlan";
 import { intakeForPhase } from "@/hooks/useSetDietPhase";
 
 export const dayPlanContextKey = (userId, dates) => ["day-plan-context", userId, dates.join(",")];
@@ -73,7 +74,9 @@ export function useDayPlanContext(dates, { enabled = true } = {}) {
         d.protein += e.protein_grams || 0;
         d.fats += e.fats_grams || 0;
       }
-      return { targets, eaten, overrides, foodMins, foodSwaps };
+      // fuel_timing / fuel_feedback per date, for the slot-aware planner.
+      const { fuelTiming, fuelFeedback } = extractFuelContext(statesRes.data);
+      return { targets, eaten, overrides, foodMins, foodSwaps, fuelTiming, fuelFeedback };
     },
     enabled: !!user && enabled && dates.length > 0,
     staleTime: 60 * 1000,
