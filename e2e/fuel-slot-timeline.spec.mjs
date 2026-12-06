@@ -128,10 +128,17 @@ test('split day: relaxed list does not name casein while Pre-bed shows a casein 
   for (const food of ['Greek Yogurt', 'Cottage Cheese', '2% Milk']) {
     if (await preBed.getByText(food, { exact: true }).count()) caseinShown = true;
   }
-  if (caseinShown) {
+  // The SOFT rule is met when the casein feeding reaches the tunable minimum
+  // (RULES.casein_pre_bed min_protein_g = 30 g); below it, listing it is truthful.
+  const bedProtein = Number(((await preBed.getByText(/^\d+p$/).first().textContent().catch(() => '0p')) || '0p').replace('p', ''));
+  if (caseinShown && bedProtein >= 30) {
     const relaxedLine = tl.locator('p, div').filter({ hasText: /^Relaxed to hit macros:/ });
     for (const t of await relaxedLine.allTextContents()) expect(t).not.toMatch(/casein/i);
   }
+  // Either way the line and the slot must agree: casein named only when short.
+  const relaxedText = (await tl.getByText(/^Relaxed to hit macros:/).locator('..').allTextContents()).join(' ');
+  if (/casein/i.test(relaxedText)) expect(caseinShown && bedProtein >= 30).toBe(false);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); // in-flight route.fetch must not fail the ended test
 });
 
 test('single-block day: Dinner why text does not say "after the run"', async ({ page }) => {
@@ -142,4 +149,5 @@ test('single-block day: Dinner why text does not say "after the run"', async ({ 
   const dinner = slot(page, 'Dinner');
   await expect(dinner).toBeVisible();
   await expect(dinner.getByText(/after the run/i)).toHaveCount(0);
+  await page.unrouteAll({ behavior: 'ignoreErrors' }); // in-flight route.fetch must not fail the ended test
 });
