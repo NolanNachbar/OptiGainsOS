@@ -15,7 +15,13 @@ Per-day outcomes:
   late_set_drop_pct  per exercise, rep drop from the first working set to the last set
                      at that SAME weight, as % of the first; averaged over exercises
                      with 2+ sets at the start weight (lower is better)
-  intra_lift_carbs_g carbs from eaten food_entries tagged intra / intra_lift
+  intra_lift_carbs_g eaten (planned != true) carbs whose read-time slot is intra_lift:
+                     an INTRA_LIFT_FOODS row on a day with a lift when the lift is
+                     fasted, or a legacy intra / intra_lift tag
+  intra_run_carbs_g  eaten Honey/Raisins on a day with a Garmin run over 60 min.
+                     Run hardness is NOT derivable from garmin_activities (no zone or
+                     run_type), and the prescription is only known for today, so only
+                     the duration half of intraRunQualifies is applied. Not an arm input.
   run_pace_per_hr    Garmin runs: metres per minute divided by avg HR, i.e. metres per
                      heartbeat (higher is better; a standard aerobic-efficiency index)
 
@@ -27,7 +33,14 @@ import statistics
 
 MIN_DAYS_PER_ARM = 10                 # tunable: minimum lift days in EACH arm before reporting
 MIN_INTRA_CARBS_G = 10                # tunable: below this a day counts as "without"
-INTRA_TAGS = {"intra", "intra_lift"}  # tunable: food_entries.tag values for intra-lift food
+INTRA_TAGS = {"intra", "intra_lift"}  # legacy/back-compat tags; the app saves timing ('pre'/'post'/null)
+# Read-time slot rule, equivalent to slotForRow in src/config/dietPlans.js. The app
+# never writes an 'intra' tag: dextrose is saved with tag 'pre', so the slot is
+# derived from food_name plus the day's sessions instead.
+INTRA_LIFT_FOODS = {"Nutricost Dextrose"}  # tunable: fastCarb intra-lift foods (src/config/foodCatalog.js)
+INTRA_RUN_FOODS = {"Honey", "Raisins"}     # tunable: fastCarb intra-run foods (src/config/foodCatalog.js)
+INTRA_RUN_MIN_SECONDS = 60 * 60            # tunable: mirrors intraRunQualifies (>60 min) in dietPlans.js
+DEFAULT_FASTED = True                      # tunable: mirrors DEFAULT_FASTED in engine/fuel_timing.py
 RUN_TYPES = ("run",)                  # substring match on garmin activity_type (running, trail_running, ...)
 NOTE = "association, not causal"
 
@@ -58,13 +71,26 @@ def _set_drop(exercise):
     return (r0 - same[-1]) / r0 * 100.0
 
 
-def day_outcomes(workout_logs, food_entries, runs):
-    """{date: {late_set_drop_pct, intra_lift_carbs_g, run_pace_per_hr, lifted}}"""
+def day_outcomes(workout_logs, food_entries, runs, fasted=None):
+    """{date: {late_set_drop_pct, intra_lift_carbs_g, intra_run_carbs_g, run_pace_per_hr, lifted}}
+    fasted: whether lifts are done fasted (profile lift_fasted); None = DEFAULT_FASTED."""
+    fasted = fasted if isinstance(fasted, bool) else DEFAULT_FASTED
     out = {}
 
     def day(d):
         return out.setdefault(d, {"late_set_drop_pct": None, "intra_lift_carbs_g": None,
+                                  "intra_run_carbs_g": None,
                                   "run_pace_per_hr": None, "lifted": False})
+
+    long_run_days = set()
+    for a in runs or []:
+        if not isinstance(a, dict) or not a.get("activity_date"):
+            continue
+        if not any(t in (a.get("activity_type") or "").lower() for t in RUN_TYPES):
+            continue
+        secs = _num(a.get("duration_seconds"))
+        if secs is not None and secs > INTRA_RUN_MIN_SECONDS:
+            long_run_days.add(str(a["activity_date"])[:10])
 
     for log in workout_logs or []:
         if not isinstance(log, dict) or not log.get("log_date"):
@@ -79,13 +105,21 @@ def day_outcomes(workout_logs, food_entries, runs):
     for f in food_entries or []:
         if not isinstance(f, dict) or not f.get("date") or f.get("planned") is True:
             continue
-        if (f.get("tag") or "").lower() not in INTRA_TAGS:
+        d = str(f["date"])[:10]
+        name = f.get("food_name") or ""
+        lifted = d in out and out[d]["lifted"]
+        if (f.get("tag") or "").lower() in INTRA_TAGS or (
+                name in INTRA_LIFT_FOODS and fasted and lifted):
+            key = "intra_lift_carbs_g"
+        elif name in INTRA_RUN_FOODS and d in long_run_days:
+            key = "intra_run_carbs_g"
+        else:
             continue
         c = _num(f.get("carbs_grams"))
         if c is None:
             continue
-        rec = day(str(f["date"])[:10])
-        rec["intra_lift_carbs_g"] = (rec["intra_lift_carbs_g"] or 0) + c
+        rec = day(d)
+        rec[key] = (rec[key] or 0) + c
 
     for a in runs or []:
         if not isinstance(a, dict) or not a.get("activity_date"):
@@ -108,9 +142,9 @@ def _median_delta(with_vals, without_vals):
     return round(statistics.median(a) - statistics.median(b), 4)
 
 
-def compute_fuel_feedback(workout_logs, food_entries, runs):
+def compute_fuel_feedback(workout_logs, food_entries, runs, fasted=None):
     try:
-        days = day_outcomes(workout_logs, food_entries, runs)
+        days = day_outcomes(workout_logs, food_entries, runs, fasted)
     except Exception:
         days = {}
     lift_days = [days[d] for d in sorted(days) if days[d]["lifted"]]
@@ -145,19 +179,19 @@ def write_outcome(upsert, date, outcome, slots=None):
 LOOKBACK_DAYS = 90  # tunable: matches the engine's 90-day workout_logs window
 
 
-def run(sb_get, sb_upsert, user_id, workout_logs, today):
+def run(sb_get, sb_upsert, user_id, workout_logs, today, fasted=None):
     """Engine entry: read food + Garmin runs, upsert today's fuel_outcomes row,
     return the FuelFeedback dict. Never raises."""
     import datetime
     try:
         since = (today - datetime.timedelta(days=LOOKBACK_DAYS)).isoformat()
-        foods = sb_get("food_entries", {"select": "date,tag,carbs_grams,planned",
+        foods = sb_get("food_entries", {"select": "date,food_name,tag,carbs_grams,planned",
                                         "date": f"gte.{since}"}) or []
         runs = sb_get("garmin_activities", {
-            "select": "activity_date,activity_type,avg_speed_mps,avg_hr",
+            "select": "activity_date,activity_type,avg_speed_mps,avg_hr,duration_seconds",
             "activity_date": f"gte.{since}"}) or []
-        fb = compute_fuel_feedback(workout_logs, foods, runs)
-        o = day_outcomes(workout_logs, foods, runs).get(today.isoformat())
+        fb = compute_fuel_feedback(workout_logs, foods, runs, fasted)
+        o = day_outcomes(workout_logs, foods, runs, fasted).get(today.isoformat())
         if o:
             write_outcome(lambda t, row: sb_upsert(t, {"created_by": user_id, **row}),
                           today.isoformat(), o)
