@@ -5,6 +5,7 @@ import FoodTracker from "./FoodTracker";
 import Supplements from "./Supplements";
 import Progress from "./Progress";
 import WeeklyPlanCard from "@/components/nutrition/WeeklyPlanCard";
+import { TodaySlotTimeline } from "@/components/nutrition/SlotTimeline";
 import { Droplets, Utensils, CalendarRange, LineChart } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SubTabs } from "@/components/ui/system";
@@ -44,6 +45,10 @@ export default function Fuel() {
                 plan (carb cycle, shopping list, approve) is a navigate-elsewhere
                 row, so it sits BELOW the daily log where it never crowds it. */}
             <FoodTracker />
+            {/* Read-only fuel timing for the rest of today: slot, why, tier. */}
+            <div className="max-w-3xl mx-auto bg-charcoal-surface">
+              <TodaySlotTimeline />
+            </div>
             <div className="pb-[var(--dock-clearance)] max-w-3xl mx-auto border-t border-charcoal-border bg-charcoal-surface">
               <ListRow
                 onClick={() => setShowWeekPlan(true)}
