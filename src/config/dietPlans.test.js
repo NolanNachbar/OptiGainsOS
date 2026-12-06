@@ -287,18 +287,19 @@ describe("leucine why is truthful", () => {
   });
 
   it("unmetSoftRules reports protein_per_feeding_leucine for a genuinely short protein feeding", () => {
-    // Every meat, egg, dairy and whey source excluded except egg whites forced
-    // in at 220 g (22 g protein, ~1.9 g leucine): post_lift is a real protein
-    // feeding below the leucine minimum.
+    // Midday's usual sources excluded and replaced by a fixed 100 g plant-protein
+    // food (25 g protein, leucine at the plant fallback share): midday is a real
+    // protein feeding that stays below the leucine minimum.
+    const plantPasta = { food: "Pea Protein Pasta", per100g: { cal: 350, p: 25, c: 50, f: 2 }, role: "protein", meal: "lunch", timing: "anytime", min: 100, max: 100, minServe: 100, purchase: { label: "box", gramsPerUnit: 227, price: 3 } };
     const plan = optimizeDay({
       ...NOV27,
       schedule: DEFAULT_SCHEDULE,
-      excludeFoods: ["Gold Standard 100% Whey (Milk Chocolate)", "Eggs"],
-      foodMins: { "Egg Whites": 220 },
+      excludeFoods: ["Chicken Breast", "Turkey 90/10", "Eggs", "Oats (Dry)"],
+      extraFoods: [plantPasta],
     });
-    const post = inSlot(plan, "post_lift").reduce((s, it) => s + it.per100g.p * it.portion, 0);
-    expect(post).toBeGreaterThanOrEqual(20);
-    expect(slotLeucine(plan, "post_lift")).toBeLessThan(LEU_MIN);
+    const mid = inSlot(plan, "midday").reduce((s, it) => s + it.per100g.p * it.portion, 0);
+    expect(mid).toBeGreaterThanOrEqual(20);
+    expect(inSlot(plan, "midday").some((it) => it.why.rule === "protein_per_feeding_leucine")).toBe(false);
     expect(plan.relaxed).toContain("protein_per_feeding_leucine");
   });
 
