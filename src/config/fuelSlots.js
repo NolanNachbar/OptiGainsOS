@@ -29,9 +29,12 @@ export const RULES = [
   {
     id: 'post_exercise_carbs',
     tier: EVIDENCE_TIERS.STRONG,
-    text: 'Put carbs right after training when the next session is within about 12 h.',
+    text: 'Put carbs right after training when the next session is within about 14 h.',
     source: 'Ivy 1988 (PMID 3132449); Voldstedlund 2024 (PMID 38662135)',
-    tunable: { next_session_within_h: 12 }, // tunable
+    // The cited evidence (Ivy 1988; Voldstedlund 2024) concerns short recovery windows, so between
+    // about 8 and 14 h the STRONG tier is a judgment tuned to Nolan's daily double sessions 12.5 h
+    // apart, and the threshold is deliberately a single tunable.
+    tunable: { next_session_within_h: 14 }, // tunable
   },
   {
     id: 'intra_session_carbs_only_if_long_or_fasted',
