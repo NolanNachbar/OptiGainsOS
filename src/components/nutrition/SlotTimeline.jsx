@@ -26,6 +26,8 @@ const LEUCINE_PCT = Object.fromEntries(FOOD_CATALOG.map((f) => [f.food, f.leucin
 const RULE_TEXT = Object.fromEntries(RULES.map((r) => [r.id, r.text]));
 const TIER_RANK = { STRONG: 3, SOFT: 2, HARD: 1 };
 const TIER_VARIANT = { STRONG: "volt", SOFT: "default", HARD: "outline" };
+// SOFT steps back (no border, muted ink) so STRONG reads first at a glance.
+const TIER_CLASS = { STRONG: "", SOFT: "border-transparent bg-transparent text-ink-muted", HARD: "" };
 
 const toMin = (hhmm) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 const toHHMM = (min) => {
@@ -108,20 +110,23 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
   return (
     <section aria-label="Fuel timing" className="px-3.5 py-3 space-y-3">
       <ol className="relative space-y-3 border-l border-charcoal-border ml-[2.75rem]">
-        {timeline.map((s) => (
+        {timeline.map((s, i) => (
           <li key={s.id} className="relative pl-3">
             <span className="absolute -left-[2.9rem] top-0 w-10 text-right font-technical text-micro text-ink-muted tabular-nums">{s.time}</span>
             <span aria-hidden className={`absolute -left-[4px] top-1 h-2 w-2 rounded-full ${s.why?.tier === "STRONG" ? "bg-brand" : "bg-charcoal-border"}`} />
             <div className="flex items-center gap-2">
               <span className="text-caption font-semibold text-ink flex-1">{s.label}</span>
-              {s.why?.tier && <Badge variant={TIER_VARIANT[s.why.tier]}>{s.why.tier}</Badge>}
+              {s.why?.tier && <Badge variant={TIER_VARIANT[s.why.tier]} className={`shrink-0 ${TIER_CLASS[s.why.tier] || ""}`}>{s.why.tier}</Badge>}
             </div>
-            {s.why?.text && <p className="text-micro text-ink-muted mt-0.5">{s.why.text}</p>}
+            {/* Same why as the slot above: say it once, the badge still marks the tier. */}
+            {s.why?.text && s.why.text !== timeline[i - 1]?.why?.text && (
+              <p className="text-micro text-ink-muted mt-0.5 text-pretty">{s.why.text}</p>
+            )}
             <ul className="mt-1">
               {s.rows.map((r) => (
-                <li key={r.food_name} className="flex items-center gap-2 text-caption">
-                  <span className="text-ink-secondary flex-1 truncate">{r.food_name}</span>
-                  <span className="font-technical text-ink-muted tabular-nums">{`${r.serving_size} g`}</span>
+                <li key={r.food_name} className="flex items-baseline gap-2 text-caption py-px">
+                  <span className="text-ink-secondary flex-1 min-w-0 break-words">{r.food_name}</span>
+                  <span className="shrink-0 font-technical text-ink-muted tabular-nums">{`${r.serving_size} g`}</span>
                 </li>
               ))}
             </ul>
@@ -136,11 +141,11 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
         ))}
       </ol>
       {relaxed.length > 0 && (
-        <p className="text-caption text-ink-secondary">
-          Relaxed to hit macros: {relaxed.map((id) => RULE_TEXT[id] || id).join(" ")}
+        <p className="ml-[3.5rem] text-caption text-ink-muted">
+          <span className="text-ink-secondary">Relaxed to hit macros:</span> {relaxed.map((id) => RULE_TEXT[id] || id).join(" ")}
         </p>
       )}
-      <FeedbackLine feedback={feedback} />
+      <div className="ml-[3.5rem]"><FeedbackLine feedback={feedback} /></div>
     </section>
   );
 }
