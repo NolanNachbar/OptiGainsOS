@@ -206,3 +206,44 @@ describe("HARD beats SOFT", () => {
     expect(rows.relaxed).toContain("casein_pre_bed");
   });
 });
+
+// relaxed list must describe the FINAL plan: a SOFT rule is listed only when the
+// rows returned do not satisfy it (qa finding, 2026-12-05).
+const caseinBedProtein = (plan) =>
+  inSlot(plan, "pre_bed").filter((it) => (it.caseinShare || 0) >= 0.5).reduce((s, it) => s + it.per100g.p * it.portion, 0);
+
+describe("relaxed list is truthful", () => {
+  const SPLIT_HARD = sched({ runMinutes: 75, runHard: true, nextSessionGapH: 12 });
+
+  it("does not list casein_pre_bed when pre_bed already holds the casein minimum (split day, aggressive cut)", () => {
+    const plan = optimizeDay({ calorieTarget: 1700, proteinTarget: 200, fatTarget: 71, aggressiveCut: true, schedule: SPLIT_HARD });
+    expect(caseinBedProtein(plan)).toBeGreaterThanOrEqual(CASEIN_MIN_P);
+    expect(plan.relaxed).not.toContain("casein_pre_bed");
+  });
+
+  it("relaxed is [] whenever a casein food in pre_bed meets the minimum", () => {
+    let checked = 0;
+    for (let cal = 1700; cal <= 3000; cal += 100) {
+      for (const proteinTarget of [180, 200, 228, 254]) {
+        for (const aggressiveCut of [false, true]) {
+          const plan = optimizeDay({ calorieTarget: cal, proteinTarget, fatTarget: 71, aggressiveCut, schedule: SPLIT_HARD });
+          if (caseinBedProtein(plan) < CASEIN_MIN_P) continue;
+          checked++;
+          expect(plan.relaxed, `${cal}/${proteinTarget}/${aggressiveCut}`).toEqual([]);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("no-run day dinner starch copy does not mention a run", () => {
+    const noRun = sched({ runTime: "06:00", liftTime: "06:00", nextSessionGapH: 12 });
+    const plan = optimizeDay({ ...NOV27, schedule: noRun });
+    const starch = inSlot(plan, "dinner").filter((it) => ["Pasta (Cooked)", "Potatoes"].includes(it.food));
+    expect(starch.length).toBeGreaterThan(0);
+    for (const it of starch) {
+      expect(it.why.text).not.toMatch(/run/i);
+      expect(it.why.text).toMatch(/after training/);
+    }
+  });
+});

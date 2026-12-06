@@ -117,3 +117,29 @@ test('a swapped-in food keeps the slot of the food it replaced', async ({ page }
   const preBed = slot(page, 'Pre-bed');
   await expect(preBed.getByText(SWAP_FOOD)).toBeVisible();
 });
+
+test('split day: relaxed list does not name casein while Pre-bed shows a casein food', async ({ page }) => {
+  await stubDay(page, { timing: { ...SPLIT, run_hard: true } });
+  await signIn(page, '/fuel');
+  const tl = timeline(page);
+  await expect(tl).toBeVisible({ timeout: 20_000 });
+  const preBed = slot(page, 'Pre-bed');
+  let caseinShown = false;
+  for (const food of ['Greek Yogurt', 'Cottage Cheese', '2% Milk']) {
+    if (await preBed.getByText(food, { exact: true }).count()) caseinShown = true;
+  }
+  if (caseinShown) {
+    const relaxedLine = tl.locator('p, div').filter({ hasText: /^Relaxed to hit macros:/ });
+    for (const t of await relaxedLine.allTextContents()) expect(t).not.toMatch(/casein/i);
+  }
+});
+
+test('single-block day: Dinner why text does not say "after the run"', async ({ page }) => {
+  await stubDay(page, { timing: { ...SINGLE, next_session_gap_h: 12 } });
+  await signIn(page, '/fuel');
+  const tl = timeline(page);
+  await expect(tl).toBeVisible({ timeout: 20_000 });
+  const dinner = slot(page, 'Dinner');
+  await expect(dinner).toBeVisible();
+  await expect(dinner.getByText(/after the run/i)).toHaveCount(0);
+});
