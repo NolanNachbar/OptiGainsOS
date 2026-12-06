@@ -614,7 +614,8 @@ function whyFor(item, slot, schedule) {
     text = "Slow casein protein before bed.";
   } else if (slot === "dinner" && STARCHES.has(item.food) && postCarbsActive(schedule)) {
     rule = "post_exercise_carbs";
-    text = `Starch after the run to refuel; next session in ${schedule.nextSessionGapH} h.`;
+    const after = hasRun(schedule) ? "the run" : "training";
+    text = `Starch after ${after} to refuel; next session in ${schedule.nextSessionGapH} h.`;
   } else if (p >= 8) {
     rule = "protein_per_feeding_leucine";
     text = "Protein spread so this feeding reaches about 2.5 to 3 g leucine.";
@@ -636,6 +637,24 @@ function attachSlots(plan, schedule) {
 // Fat ceiling in slot mode: the HARD macro_targets buffer (tunable in fuelSlots).
 const FAT_CEILING_PCT = RULE_BY_ID.macro_targets.tunable.buffer_pct / 100 - 0.01; // tunable
 
+// SOFT rules judged on the FINAL rows: a rule is reported relaxed only when the
+// plan returned does not satisfy it. Dropping a forced minimum is not enough,
+// because the greedy fill can still pick the same food on its own.
+function unmetSoftRules(plan, softRules) {
+  const out = [];
+  if (softRules) {
+    const minP = RULE_BY_ID.casein_pre_bed.tunable.min_protein_g;
+    const bedCasein = plan
+      .filter((it) => it.slot === "pre_bed" && (it.caseinShare || 0) >= 0.5)
+      .reduce((s, it) => s + it.per100g.p * it.portion, 0);
+    if (bedCasein < minP - 1e-6) out.push("casein_pre_bed");
+  }
+  const peri = RULE_BY_ID.no_fat_peri_workout.tunable;
+  const fatIn = (slot) => plan.filter((it) => it.slot === slot).reduce((s, it) => s + it.per100g.f * it.portion, 0);
+  if (peri.slots.some((s) => fatIn(s) > peri.fat_cap_g_per_slot + 1e-6)) out.push("no_fat_peri_workout");
+  return out;
+}
+
 const hardOk = (plan, args) => {
   const t = (k) => plan.reduce((s, it) => s + it.per100g[k] * it.portion, 0);
   const tol = RULE_BY_ID.macro_targets.tunable.buffer_pct / 100;
@@ -648,7 +667,8 @@ const hardOk = (plan, args) => {
  * slots: STRONG rules (fasted intra-lift dextrose, intra-run carbs, post-run
  * starch) and SOFT rules (casein pre-bed; peri-workout fat and protein spread
  * hold by the slot table) are added as per-food minimums. HARD macro targets win:
- * a SOFT rule that breaks them is dropped and listed in `relaxed`.
+ * a SOFT rule that breaks them is dropped; `relaxed` lists the SOFT rules the
+ * final plan does not satisfy.
  * Without `schedule` the legacy plan is returned, slotted with DEFAULT_SCHEDULE.
  */
 export function optimizeDay({ schedule = null, softRules = true, ...args } = {}) {
@@ -694,19 +714,14 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   };
   const run = (mins) => optimizeCore({ ...args, foodMins: mins, fatCeilingPct: FAT_CEILING_PCT });
 
-  const relaxed = [];
-  let active = soft.filter((r) => {
-    if (r.mins) return true;
-    relaxed.push(r.id);
-    return false;
-  });
+  let active = soft.filter((r) => r.mins);
   let plan = run(merge(strongMins, ...active.map((r) => r.mins)));
   while (active.length && !hardOk(plan, args)) {
-    relaxed.push(active.shift().id);
+    active.shift();
     plan = run(merge(strongMins, ...active.map((r) => r.mins)));
   }
   attachSlots(plan, sch);
-  plan.relaxed = relaxed;
+  plan.relaxed = unmetSoftRules(plan, softRules);
   return plan;
 }
 
