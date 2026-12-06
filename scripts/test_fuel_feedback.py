@@ -107,7 +107,64 @@ def test_upsert_tolerates_missing_table():
     check("writes fuel_outcomes", seen.get("t") == "fuel_outcomes" and seen["row"]["date"] == _day(0), seen)
 
 
-for t in [test_day_outcome, test_insufficient, test_sufficient_deterministic,
+# ── intra carb arm from REAL saved row shapes ────────────────────────────────
+# The app saves plan rows with tag = catalog timing ('pre'/'post'/null), never
+# 'intra'. Nutricost Dextrose (the intra-lift food) lands with tag 'pre'.
+
+def _real(date, food="Nutricost Dextrose", carbs=28, tag="pre", planned=False, meal="breakfast"):
+    return {"date": date, "food_name": food, "tag": tag, "carbs_grams": carbs,
+            "planned": planned, "meal_type": meal}
+
+
+def test_real_rows_with_arm():
+    d = _day(0)
+    o = ff.day_outcomes([_log(d, [10, 10, 9])], [_real(d)], [])
+    check("real dextrose row (tag pre) counts as intra_lift",
+          o[d]["intra_lift_carbs_g"] == 28, o)
+    logs, foods, runs = [], [], []
+    for i in range(ff.MIN_DAYS_PER_ARM):
+        d = _day(i)
+        logs.append(_log(d, [10, 10, 9]))
+        foods.append(_real(d))
+        foods.append(_real(d, food="Bananas", carbs=23))
+    for j in range(ff.MIN_DAYS_PER_ARM):
+        d = _day(100 + j)
+        logs.append(_log(d, [10, 9, 8]))
+        foods.append(_real(d, food="Bananas", carbs=23))   # pre, not intra
+        foods.append(_real(d, planned=True))               # planned, never eaten
+    r = ff.compute_fuel_feedback(logs, foods, runs)
+    check("dextrose days land in the 'with' arm", r["n_with"] == ff.MIN_DAYS_PER_ARM, r)
+    check("other days land in 'without'", r["n_without"] == ff.MIN_DAYS_PER_ARM, r)
+    check("real rows reach status ok", r["status"] == "ok", r)
+
+
+def test_planned_and_non_fasted_do_not_count():
+    d = _day(0)
+    o = ff.day_outcomes([_log(d, [10, 10, 9])], [_real(d, planned=True)], [])
+    check("planned=true dextrose not counted", not o[d]["intra_lift_carbs_g"], o)
+    o2 = ff.day_outcomes([_log(d, [10, 10, 9])], [_real(d)], [], fasted=False)
+    check("non-fasted lift: dextrose is post_lift, not intra", not o2[d]["intra_lift_carbs_g"], o2)
+    o3 = ff.day_outcomes([], [_real(d)], [])
+    check("no lift that day: dextrose not intra", not (o3.get(d) or {}).get("intra_lift_carbs_g"), o3)
+    o4 = ff.day_outcomes([_log(d, [10, 10, 9])], [_food(d, 20, tag="intra_lift")], [])
+    check("legacy intra_lift tag still counts", o4[d]["intra_lift_carbs_g"] == 20, o4)
+
+
+def test_intra_run_honey_raisins():
+    d = _day(0)
+    long_run = dict(_run(d, 3.0, 150), duration_seconds=4500)
+    o = ff.day_outcomes([], [_real(d, food="Honey", carbs=25, tag="post"),
+                              _real(d, food="Raisins", carbs=24, tag="post")], [long_run])
+    check("honey+raisins on a >60 min run day are intra_run",
+          o[d].get("intra_run_carbs_g") == 49, o)
+    check("intra_run does not feed the lift arm", not o[d]["intra_lift_carbs_g"], o)
+    o2 = ff.day_outcomes([], [_real(d, food="Honey", carbs=25, tag="post")], [_run(d, 3.0, 150)])
+    check("honey on a 45 min run day is not intra_run", not o2[d].get("intra_run_carbs_g"), o2)
+
+
+for t in [test_real_rows_with_arm, test_planned_and_non_fasted_do_not_count,
+          test_intra_run_honey_raisins,
+          test_day_outcome, test_insufficient, test_sufficient_deterministic,
           test_missing_neutral, test_upsert_tolerates_missing_table]:
     try:
         t()
