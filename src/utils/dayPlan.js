@@ -3,7 +3,8 @@
 // single-day rebuild after a food swap solves the day EXACTLY the way the week
 // view does — two copies of this arithmetic would drift the moment either moved.
 
-import { buildDayEntries, entriesCost, entriesUnpriced, swapCatalogItem, FOOD_CATALOG } from "@/config/dietPlans";
+import { buildDayEntries, entriesCost, entriesUnpriced, swapCatalogItem, slotForRow, FOOD_CATALOG } from "@/config/dietPlans";
+import { fromFuelTiming } from "@/config/fuelSlots";
 import { clampCutProtein, profileWeightLb, CUT_PROTEIN_HARD_FLOOR_PER_LB } from "@/hooks/useDailyTargets";
 
 // A day needs at least this much un-eaten budget before we bother planning food
@@ -11,6 +12,25 @@ import { clampCutProtein, profileWeightLb, CUT_PROTEIN_HARD_FLOOR_PER_LB } from 
 export const MIN_DAY_BUDGET = 150;
 
 const CATALOG_BY_NAME = Object.fromEntries(FOOD_CATALOG.map((f) => [f.food, f]));
+
+/**
+ * The day's fuel schedule from the per-date fuel_timing the engine wrote.
+ * Missing or malformed fuel_timing falls back to the defaults field by field
+ * (fromFuelTiming). run_time equal to lift_time means a single block with no
+ * separate run; the optimizer reads that, so it is passed through untouched.
+ */
+export const scheduleForDate = (dayContext, date) => fromFuelTiming(dayContext?.fuelTiming?.[date]);
+
+/** athlete_state rows ({ date, nutrition }) -> per-date fuel_timing / fuel_feedback maps. */
+export function extractFuelContext(states) {
+  const fuelTiming = {};
+  const fuelFeedback = {};
+  for (const s of states || []) {
+    if (s?.nutrition?.fuel_timing) fuelTiming[s.date] = s.nutrition.fuel_timing;
+    if (s?.nutrition?.fuel_feedback) fuelFeedback[s.date] = s.nutrition.fuel_feedback;
+  }
+  return { fuelTiming, fuelFeedback };
+}
 
 export const sumRows = (rows) =>
   rows.reduce(
@@ -51,6 +71,7 @@ export function resolveSwaps(swaps, customFoods = []) {
       meal: slot.meal || "snack",
       timing: slot.timing || "anytime",
     });
+    if (item) item.swappedFor = original;
     if (!item) {
       unresolved.push({ original, replacement });
       continue;
@@ -96,7 +117,14 @@ export function resolveDayPlan({
   const swaps = dayContext?.foodSwaps?.[date] || {};
   const { excludeFoods, extraFoods, unresolved } = resolveSwaps(swaps, customFoods);
 
-  const rows = budget >= MIN_DAY_BUDGET
+  const schedule = scheduleForDate(dayContext, date);
+  const originalSlot = {};
+  for (const x of extraFoods) {
+    const o = CATALOG_BY_NAME[x.swappedFor];
+    if (o) originalSlot[x.food] = { slot: slotForRow({ food: o.food, meal: o.meal, timing: o.timing }, schedule), from: o.food };
+  }
+
+  const planned = budget >= MIN_DAY_BUDGET
     ? buildDayEntries({
         date,
         trainingDay,
@@ -108,8 +136,17 @@ export function resolveDayPlan({
         foodMins: dayContext?.foodMins?.[date] || {},
         excludeFoods,
         extraFoods,
+        schedule,
       })
     : [];
+  // A swapped-in food keeps the slot of the food it replaced (a swap for the
+  // pre-bed dairy stays pre-bed). Derived at render; never written to the DB.
+  const rows = planned.map((r) => {
+    const o = originalSlot[r.food_name];
+    if (!o || r.slot === o.slot) return r;
+    return { ...r, slot: o.slot, why: { tier: "HARD", rule: "macro_targets", text: `Swapped in for ${o.from}; keeps its ${o.slot.replace("_", " ")} slot.` } };
+  });
+  rows.relaxed = planned.relaxed || [];
 
   return {
     date,
@@ -119,6 +156,8 @@ export function resolveDayPlan({
     eatenCal,
     budget,
     rows,
+    relaxed: rows.relaxed,
+    schedule,
     totals: sumRows(rows),
     cost: entriesCost(rows),
     // A hand-swapped food has no purchase price, so the cost is a floor, not a

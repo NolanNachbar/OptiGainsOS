@@ -4,6 +4,9 @@ import { Button } from "@/components/ui/button";
 import { RefreshCw, UtensilsCrossed, X, Bookmark } from "lucide-react";
 import { SaveAsTemplateDialog } from "@/components/nutrition/MealTemplates";
 import { buildDayEntries } from "@/config/dietPlans";
+import { useDayPlanContext } from "@/hooks/useDayPlanContext";
+import { scheduleForDate } from "@/utils/dayPlan";
+import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 
 const MEAL_LABELS = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
@@ -14,7 +17,7 @@ const PLAN_DAYS   = 3;
 // on the calorie / protein / fat targets instead of depending on whichever past
 // meals happened to be in the log. Variety comes from taking a different main
 // protein off the menu each day.
-function buildIdeaDay(dayNo, { cal, prot, fat, aggressiveCut, excludeFoods }) {
+function buildIdeaDay(dayNo, { cal, prot, fat, aggressiveCut, excludeFoods, schedule }) {
   const rows = buildDayEntries({
     date: null,
     trainingDay: true,
@@ -24,6 +27,7 @@ function buildIdeaDay(dayNo, { cal, prot, fat, aggressiveCut, excludeFoods }) {
     aggressiveCut,
     excludeFoods,
     floorBufferPct: 0.01,
+    schedule,
   });
   const day = {};
   for (const mt of MEAL_ORDER) {
@@ -113,13 +117,20 @@ export default function MealPlanIdeas({ calorieGoal, proteinGoal, carbsGoal, fat
   const [activeDay,  setActiveDay]  = useState(0);
   const [saveDialog, setSaveDialog] = useState(null);       // { entries, mealType }
 
+  // Ideas are planned around today's fuel_timing (lift/run times from the
+  // engine); missing data falls back to the default schedule.
+  const todayKey = useMemo(() => format(new Date(), "yyyy-MM-dd"), []);
+  const todayDates = useMemo(() => [todayKey], [todayKey]);
+  const { dayContext } = useDayPlanContext(todayDates, { enabled: !!user });
+  const schedule = useMemo(() => scheduleForDate(dayContext, todayKey), [dayContext, todayKey]);
+
   const cal  = calorieGoal || 2000;
   const prot = proteinGoal || 0;
   const fat  = fatsGoal    || 0;
 
   const plan = useMemo(
-    () => generatePlan({ cal, prot, fat, aggressiveCut }, hidden, seed),
-    [cal, prot, fat, aggressiveCut, hidden, seed]
+    () => generatePlan({ cal, prot, fat, aggressiveCut, schedule }, hidden, seed),
+    [cal, prot, fat, aggressiveCut, schedule, hidden, seed]
   );
 
   const regenerate = useCallback(() => { setSeed((s) => s + 1); setActiveDay(0); }, []);
