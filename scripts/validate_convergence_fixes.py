@@ -706,43 +706,64 @@ _bad_rt = [(e["name"], e.get("rep_target")) for e in _CAT + _PRT
 check("CATALOG every rep_target is numeric enough for the reps input",
       _bad_rt == [], f"non-numeric rep_target: {_bad_rt}")
 
-# ── OCS/PRT prep block rides every training day, after the lift ───────────────
-# Nolan, 2026-12-04: hypertrophy stays the priority, OCS prep goes after the
-# regular workout (this replaces the 2026-09-10 "conditioning days only" rule).
-# These pin: the block never editing the lift, never landing on a rest day,
-# never outliving its window, and never appearing twice because the knapsack
-# already picked the same movement.
+# ── OCS/PRT prep rides every training day, after the lift ────────────────────
+# Nolan, 2026-12-06: his own add-on plan replaces the flat daily block. These pin
+# the ways it can break: editing the lift, landing on a rest day, outliving its
+# window, doubling a movement the knapsack already picked, counting as volume,
+# and the per-split / mock-day / run-note behaviour his plan specifies.
 from datetime import date as _date, timedelta as _td
 from engine.session_generator import (_add_prt_block, PRT_WINDOW_START,
-                                      PRT_WINDOW_END)
+                                      PRT_WINDOW_END, MOCK_PRT_DATES, PRT_NAMES)
 _run  = [{"activity_type": "run", "run_type": "easy", "duration_minutes": 50}]
+_thr  = [{"activity_type": "run", "run_type": "threshold", "duration_minutes": 34, "notes": "x"}]
 _lift = [{"name": "Bench Press"}, {"name": "Barbell Row"}]
-_inw  = _date(2026, 12, 9)
+_inw  = _date(2026, 12, 9)          # a normal (non-mock) day inside the window
+_nm   = lambda xs: [e["name"] for e in xs]
+_fresh = lambda: [dict(_run[0])]   # _add_prt_block annotates the run in place
 
-check("PRT a conditioning day in the window gets push-ups and plank",
-      [e["name"] for e in _add_prt_block(_inw, list(_lift), _run)]
-      == ["Bench Press", "Barbell Row", "Push-ups", "Plank"],
-      str([e["name"] for e in _add_prt_block(_inw, list(_lift), _run)]))
-check("PRT a lift day with NO run also gets the block, after the lift",
-      [e["name"] for e in _add_prt_block(_inw, list(_lift), [])]
-      == ["Bench Press", "Barbell Row", "Push-ups", "Plank"],
-      str([e["name"] for e in _add_prt_block(_inw, list(_lift), [])]))
+check("PRT a lift day in the window keeps the lift first, add-ons after it",
+      _add_prt_block(_inw, list(_lift), _fresh(), "upper_b")[:2] == _lift
+      and len(_add_prt_block(_inw, list(_lift), _fresh(), "upper_b")) > 2)
 check("PRT a rest day (no lift, no run) is left alone",
-      _add_prt_block(_inw, [], []) == [])
-check("PRT the block expires after the test window",
-      _add_prt_block(PRT_WINDOW_END + _td(days=1), list(_lift), _run) == _lift)
+      _add_prt_block(_inw, [], [], "upper_b") == [])
+check("PRT the block expires after the window",
+      _add_prt_block(PRT_WINDOW_END + _td(days=1), list(_lift), _fresh(), "upper_b") == _lift)
 check("PRT the block does not fire before the window opens",
-      _add_prt_block(PRT_WINDOW_START - _td(days=1), list(_lift), _run) == _lift)
+      _add_prt_block(PRT_WINDOW_START - _td(days=1), list(_lift), _fresh(), "upper_b") == _lift)
+check("PRT upper_a (his Tuesday) gets a paced 2-min set, planks and the HIIT circuit",
+      any("paced 2-min" in n for n in _nm(_add_prt_block(_inw, [], _fresh(), "upper_a")))
+      and "Plank" in _nm(_add_prt_block(_inw, [], _fresh(), "upper_a"))
+      and any("HIIT" in n for n in _nm(_add_prt_block(_inw, [], _fresh(), "upper_a"))),
+      str(_nm(_add_prt_block(_inw, [], _fresh(), "upper_a"))))
+check("PRT upper_b is the high push-up day (5+ sets)",
+      next(e for e in _add_prt_block(_inw, [], _fresh(), "upper_b") if e["name"] == "Push-ups")["sets"] >= 5)
+check("PRT lower_squat_primary leads with extra plank (4+ holds)",
+      next(e for e in _add_prt_block(_inw, [], _fresh(), "lower_squat_primary") if e["name"] == "Plank")["sets"] >= 4)
+check("PRT a run-only / unknown-split day gets the daily base (push-ups + plank)",
+      _nm(_add_prt_block(_inw, [], _fresh(), None)) == ["Push-ups", "Plank"])
 check("PRT no duplicate when the knapsack already picked the same movement",
-      [e["name"] for e in _add_prt_block(_inw, [{"name": "Push-ups"}], _run)]
-      == ["Push-ups", "Plank"],
-      str([e["name"] for e in _add_prt_block(_inw, [{"name": "Push-ups"}], _run)]))
-check("PRT the injected block never edits the lift it was appended to",
-      _add_prt_block(_inw, list(_lift), _run)[:2] == _lift)
+      _nm(_add_prt_block(_inw, [{"name": "Push-ups"}], _fresh(), None)) == ["Push-ups", "Plank"])
+check("PRT a mock-PRT day is the test in order: push-ups, then plank",
+      all(d >= PRT_WINDOW_START and d <= PRT_WINDOW_END for d in MOCK_PRT_DATES)
+      and _nm(_add_prt_block(MOCK_PRT_DATES[0], [], _fresh(), "upper_a"))
+      == ["Mock PRT push-ups (2 min max)", "Mock PRT plank (max hold)"],
+      str(_nm(_add_prt_block(MOCK_PRT_DATES[0], [], _fresh(), "upper_a"))))
+_mr = _fresh(); _add_prt_block(MOCK_PRT_DATES[0], [], _mr, "upper_a")
+check("PRT a mock-PRT day turns the run into the timed 1.5 miles",
+      "timed 1.5 miles" in _mr[0]["notes"], str(_mr[0].get("notes")))
+_tr = [dict(_thr[0])]; _add_prt_block(_inw, [], _tr, "upper_a")
+check("PRT the threshold run gets goal-pace pieces", "goal-pace" in _tr[0]["notes"], _tr[0]["notes"])
+_er = _fresh(); _add_prt_block(_inw, [], _er, "upper_a")
+check("PRT an easy run is left as programmed", "notes" not in _er[0])
+check("PRT progression: later weeks carry more plank time",
+      next(e for e in _add_prt_block(_date(2026, 12, 23), [], _fresh(), "lower_squat_primary") if e["name"] == "Plank")["rep_target"]
+      > next(e for e in _add_prt_block(_date(2026, 12, 5), [], _fresh(), "lower_squat_primary") if e["name"] == "Plank")["rep_target"])
+_all_prt = [e for d in (_inw, MOCK_PRT_DATES[0], _date(2026, 12, 23))
+            for sp in ("upper_a", "upper_b", "lower_squat_primary", "lower_hinge_primary", None)
+            for e in _add_prt_block(d, [], _fresh(), sp)]
 check("PRT everything the block adds is volume-exempt",
-      all(get_muscle_credit(e["name"]) == {}
-          for e in _add_prt_block(_inw, [], _run)),
-      str([(e["name"], get_muscle_credit(e["name"])) for e in _add_prt_block(_inw, [], _run)]))
+      all(get_muscle_credit(e["name"]) == {} for e in _all_prt),
+      str([(e["name"], get_muscle_credit(e["name"])) for e in _all_prt if get_muscle_credit(e["name"]) != {}]))
 check("MAP Hamstring Curl is a LEG movement, not biceps",
       hypertrophy_muscles("Hamstring Curl") == ["hamstrings"],
       str(hypertrophy_muscles("Hamstring Curl")))
@@ -1278,7 +1299,7 @@ def _upper_session(split):
 # F19 measures the LIFT's press/pull structure. The OCS/PRT calisthenics are
 # appended after the lift inside the prep window (and today may fall in it), so
 # strip them here; their own behaviour is pinned in the PRT checks above.
-_PRT_NAMES = {e["name"] for e in _PRT}
+_PRT_NAMES = set(PRT_NAMES)
 def _lift_only(exercises):
     return [e for e in exercises if e["name"] not in _PRT_NAMES]
 

@@ -2384,58 +2384,144 @@ def _build_session(
 
 # ── Public API ────────────────────────────────────────────────────────────────
 
-# ── Navy OCS / PRT prep block ─────────────────────────────────────────────────
-# Retargeted 2026-12-04 from the old Sep 29 PRT to the Navy OCS report date
-# (2027-01-01); the initial PFA is week 1 of OCS. OCS scores the same three
-# events as the PRT: 2-minute push-ups, forearm plank, 1.5-mile run. Practice
-# stops two days out so he arrives fresh. Baseline from the 2026-12-02 PRT:
-# push-ups 66, plank 2:45, 1.5 mile 9:50. Max (100 pts) for males 20-24 in
-# Guide-5 (Jan 2025): 87 push-ups, 3:20 plank, 8:30 run. Verify against the
-# current Guide-5A before relying on those targets.
+# ── Navy OCS / PRT prep ───────────────────────────────────────────────────────
+# Rebuilt 2026-12-06 from Nolan's own add-on plan (replaces the flat 3x30-40
+# push-ups + 2x120 plank after every lift). Target: Navy OCS report date
+# 2027-01-01; the initial PFA is week 1. OCS scores 2-minute push-ups, forearm
+# plank and a 1.5-mile run. Baseline, 2026-12-02 PRT: 66 push-ups, 2:45 plank,
+# 9:50 run. Hypertrophy stays the priority: everything here is appended AFTER the
+# lift the knapsack / hypertrophy block already chose, and none of it counts as
+# hypertrophy volume (muscle_map.VOLUME_EXEMPT_KEYWORDS zeroes push-ups/plank).
 #
-# Rides EVERY training day, appended after the lift the knapsack or the
-# hypertrophy block already chose: hypertrophy stays the priority and OCS work
-# comes after it ("I want to focus on hypertrophy still but ... after my regular
-# workouts, I can work on OCS prep", Nolan, 2026-12-04). This replaces the
-# 2026-09-10 rule that kept the block off lift days. Nothing here edits the lift.
+# What it does, by session (his plan keyed to the split, not the weekday, because
+# the 7-day rotation Lower A / Upper A / Lower B / Upper B does not follow weekdays):
+#   lower_squat_primary (his "Mon"): extra plank, 4-5 holds; light push-ups
+#   upper_a             (his "Tue"): ONE paced 2-minute push-up set, 3-4 planks,
+#                                    short HIIT circuit; goal-pace run pieces
+#   lower_hinge_primary (his "Wed"): plank + core, light-moderate push-ups
+#   upper_b             (his "Thu"): the high push-up day, 5-6 x 35-45, plank
+#                                    held right after the hardest set
+#   anything else / a run-only day:  the daily base, 4 x 30-40 push-ups + 3 planks
+# Mock PRT days (MOCK_PRT_DATES) replace the above with the full test in test order.
 #
-# Neither counts toward hypertrophy volume -- muscle_map.VOLUME_EXEMPT_KEYWORDS
-# zeroes both -- so this adds PRT practice without buying it with bench sets.
+# Progression: push-up reps and plank seconds step up each week of the window.
+# Sizes follow his plan's rules (push-ups ~50-65% of max, plank ~70-80% of max)
+# against the 66 / 2:45 baseline. They are TUNABLE [COACH] starting points.
 #
-# Window-gated so it expires on its own after the test instead of silently
-# becoming a permanent rule nobody remembers to remove. [COACH]
+# Window-gated so it expires on its own instead of becoming a rule nobody
+# remembers to remove. Stops two days out so he arrives fresh.
 PRT_TEST_DATE    = date(2027, 1, 1)
 PRT_WINDOW_START = date(2026, 12, 4)
 PRT_WINDOW_END   = PRT_TEST_DATE - timedelta(days=2)
 
-# Submaximal on purpose. Daily max-rep sets before a max-rep test dig a hole he
-# would still be in on test day; practice volume is the point, not a rehearsal
-# of the test itself. Sizes are scaled to the 2026-12-02 baseline (66 push-ups,
-# 2:45 plank), and are TUNABLE: [COACH] starting points, not learned values.
-_PRT_BLOCK = [
-    {"name": "Push-ups", "pattern": "horizontal_push", "type": "COMPOUND_PERIPHERAL",
-     "fatigue_cost": 2.0, "muscles": ["chest", "triceps"], "sets": 3,
-     "rep_target": "30-40", "rir_target": 3, "rest_seconds": 60, "is_bodyweight": True,
-     "notes": "OCS prep. Submaximal, stop 3 short of failure. Not counted as volume."},
-    {"name": "Plank", "pattern": "isolation_lower", "type": "ISOLATION",
-     "fatigue_cost": 1.0, "muscles": ["core"], "sets": 2,
-     "rep_target": "120", "rir_target": 2, "rest_seconds": 45,
-     "notes": "OCS prep. Reps field is SECONDS held. Not counted as volume."},
-]
+# Full mock PRT every 7 days ("every 7-10 days, score it, track it"). Tunable.
+MOCK_PRT_DATES = (date(2026, 12, 12), date(2026, 12, 19), date(2026, 12, 26))
+
+_PRT_PLANK_BASE_SECONDS = 115   # ~70% of the 2:45 baseline; +5 s per week of the window
 
 
-def _add_prt_block(sim_date: date, exercises: list, cardio: list) -> list:
-    """Append the OCS/PRT calisthenics to any training day inside the window.
+def _prt_week(sim_date: date) -> int:
+    return max(0, min(3, (sim_date - PRT_WINDOW_START).days // 7))
+
+
+def _prt_ex(name, pattern, typ, muscles, sets, rep, rir, rest, note, **kw):
+    ex = {"name": name, "pattern": pattern, "type": typ,
+          "fatigue_cost": kw.pop("fatigue_cost", 1.0), "muscles": muscles,
+          "sets": sets, "rep_target": str(rep), "rir_target": rir,
+          "rest_seconds": rest, "notes": note + " Not counted as volume."}
+    ex.update(kw)
+    return ex
+
+
+def _prt_pushups(sets, lo, hi, rir=3, rest=75, note="OCS prep. Stop short of failure."):
+    return _prt_ex("Push-ups", "horizontal_push", "COMPOUND_PERIPHERAL", ["chest", "triceps"],
+                   sets, f"{lo}-{hi}", rir, rest, note, fatigue_cost=2.0, is_bodyweight=True)
+
+
+def _prt_plank(holds, secs, rest=75, note="OCS prep. Reps field is SECONDS held."):
+    return _prt_ex("Plank", "isolation_lower", "ISOLATION", ["core"], holds, secs, 1, rest, note)
+
+
+def _prt_session(sim_date: date, split) -> list:
+    """The OCS/PRT additions for one training day (before dedupe)."""
+    w = _prt_week(sim_date)
+    secs = _PRT_PLANK_BASE_SECONDS + 5 * w
+    lo, hi = 30 + 2 * w, 40 + 2 * w            # push-up rep band climbs 2/week
+
+    if sim_date in MOCK_PRT_DATES:
+        return [
+            _prt_ex("Mock PRT push-ups (2 min max)", "horizontal_push", "COMPOUND_PERIPHERAL",
+                    ["chest", "triceps"], 1, 70, 0, 300,
+                    "FULL MOCK PRT, step 1 of 3. 2:00 timer, max reps, even cadence, no redlining "
+                    "early. Log the rep count. Then rest 5-10 min.",
+                    fatigue_cost=2.5, is_bodyweight=True),
+            _prt_ex("Mock PRT plank (max hold)", "isolation_lower", "ISOLATION", ["core"],
+                    1, 200, 0, 300,
+                    "FULL MOCK PRT, step 2 of 3. Forearm plank to failure. Reps field is SECONDS. "
+                    "Rest 5-10 min, then the 1.5-mile run."),
+        ]
+
+    if split == "lower_squat_primary":
+        return [_prt_plank(4 + (w >= 2), secs, note="OCS prep. 4-5 holds. Reps field is SECONDS."),
+                _prt_pushups(3, lo, lo + 5, note="OCS prep. Light, only if energy is good.")]
+    if split == "upper_a":
+        return [
+            _prt_ex("Push-ups (paced 2-min set)", "horizontal_push", "COMPOUND_PERIPHERAL",
+                    ["chest", "triceps"], 1, 55 + 2 * w, 2, 120,
+                    "OCS prep. One paced 2:00 set: practise a steady cadence, do not redline early.",
+                    fatigue_cost=2.0, is_bodyweight=True),
+            _prt_plank(3 + (w >= 2), secs, note="OCS prep. 3-4 holds, the first right after the paced "
+                                                 "push-up set. Reps field is SECONDS."),
+            _prt_ex("Push-up and plank HIIT circuit", "isolation_lower", "ISOLATION", ["core"],
+                    3, 10, 2, 30,
+                    "OCS prep. 8-12 min, short rest: push-ups, plank variations, mountain climbers, "
+                    "burpees. Reps field is rounds. Skip if not recovered."),
+        ]
+    if split == "lower_hinge_primary":
+        return [_prt_plank(3 + (w >= 2), secs, note="OCS prep. Plus side planks and hard-style holds. "
+                                                     "Reps field is SECONDS."),
+                _prt_pushups(3, lo, lo + 5, note="OCS prep. Light-to-moderate.")]
+    if split == "upper_b":
+        return [_prt_pushups(5 + (w >= 2), lo + 5, hi + 5,
+                             note="OCS prep. The high push-up day. Follow the hardest set straight "
+                                  "into a plank hold. Drop the hard sets if front delts complain."),
+                _prt_plank(3, secs, note="OCS prep. Do one hold immediately after the hardest "
+                                          "push-up set. Reps field is SECONDS.")]
+    # Run-only days and any other split: the daily base.
+    return [_prt_pushups(4, lo, hi), _prt_plank(3, secs)]
+
+
+# Every name this module can append, for the validator's "strip the add-on" helpers.
+_PRT_BLOCK = (_prt_session(PRT_WINDOW_START, None)
+              + _prt_session(PRT_WINDOW_START, "upper_a")
+              + _prt_session(MOCK_PRT_DATES[0], None))
+PRT_NAMES = {e["name"] for e in _PRT_BLOCK} | {"Push-ups", "Plank"}
+
+_GOAL_PACE_NOTE = (" OCS prep: include goal-pace pieces (1.5-mile goal pace, 9:00 = 6:00/mi, "
+                   "e.g. 3 x 800 m or one continuous 1-mile piece) inside the run.")
+_MOCK_RUN_NOTE = (" FULL MOCK PRT, step 3 of 3: after the push-ups and plank, replace this run with "
+                  "an all-out timed 1.5 miles (warm up first). Log the time.")
+
+
+def _add_prt_block(sim_date: date, exercises: list, cardio: list, split=None) -> list:
+    """Append the OCS/PRT additions for the day's split inside the window.
 
     A day with neither a lift nor a run (rest) gets nothing. Deduped by
-    normalised name: the knapsack can pick "Push-ups" or "Plank" out of the
-    catalog on its own, and appending blindly would render the movement twice
-    on the same day.
+    normalised name so a movement the knapsack already chose is not rendered
+    twice. Also annotates the day's run IN PLACE: goal-pace pieces on the
+    threshold run, the timed 1.5 miles on a mock-PRT day.
     """
     if not (exercises or cardio) or not (PRT_WINDOW_START <= sim_date <= PRT_WINDOW_END):
         return exercises
+    for c in cardio or []:
+        if c.get("activity_type") != "run":
+            continue
+        if sim_date in MOCK_PRT_DATES:
+            c["notes"] = (c.get("notes") or "") + _MOCK_RUN_NOTE
+        elif c.get("run_type") == "threshold":
+            c["notes"] = (c.get("notes") or "") + _GOAL_PACE_NOTE
     have = {_mm_norm(e.get("name", "")) for e in exercises}
-    return exercises + [copy.deepcopy(ex) for ex in _PRT_BLOCK
+    return exercises + [copy.deepcopy(ex) for ex in _prt_session(sim_date, split)
                         if _mm_norm(ex["name"]) not in have]
 
 
@@ -2506,7 +2592,7 @@ def generate(
     if action == "CARDIO":
         cardio = _build_cardio(sim_date, intensity, ampk, recent_run_tss,
                                readiness_z, quad_soreness_avg, vdot, slot=run_slot)
-        return _add_prt_block(sim_date, [], cardio), cardio
+        return _add_prt_block(sim_date, [], cardio, None), cardio
 
     # All other actions: build strength session via knapsack.
     # The MPC intensity scalar already encodes the physiological prescription —
@@ -2539,7 +2625,7 @@ def generate(
                             readiness_z, quad_soreness_avg, vdot, slot=run_slot)
               if action in ("TWO_A_DAY", "MIXED") else [])
 
-    return _add_prt_block(sim_date, exercises, cardio), cardio
+    return _add_prt_block(sim_date, exercises, cardio, split), cardio
 
 
 def get_split(action: str, intensity: float, sim_date: date,
