@@ -1,0 +1,192 @@
+[
+ {
+  "calorie_target": 1711,
+  "fat_floor_g": 63,
+  "maintenance": 3200.0,
+  "protein_g": 256,
+  "signals": {
+   "bodyweight_lb": 190,
+   "phase": "cut"
+  }
+ },
+ {
+  "calorie_target": 1711,
+  "fat_floor_g": 63,
+  "maintenance": 3200.0,
+  "protein_g": 256,
+  "signals": {
+   "bodyweight_lb": 190,
+   "hrv_z": -1.5,
+   "phase": "cut",
+   "sleep_score": 50
+  }
+ },
+ {
+  "calorie_target": 2817,
+  "fat_floor_g": 61,
+  "maintenance": 3200.0,
+  "protein_g": 250,
+  "signals": {
+   "bodyweight_lb": 185,
+   "phase": "cut",
+   "weeks_in_cut": 7
+  }
+ },
+ {
+  "calorie_target": 1669,
+  "fat_floor_g": 61,
+  "maintenance": 3200.0,
+  "protein_g": 250,
+  "signals": {
+   "bodyweight_lb": 185,
+   "overreaching": true,
+   "phase": "cut",
+   "tsb_banister": -30
+  }
+ },
+ {
+  "calorie_target": 2221,
+  "fat_floor_g": 62,
+  "maintenance": 3200.0,
+  "protein_g": 254,
+  "signals": {
+   "bodyweight_lb": 188,
+   "ease_today": true,
+   "phase": "cut",
+   "strength_min_slope": -2.0
+  }
+ },
+ {
+  "calorie_target": 1694,
+  "fat_floor_g": 62,
+  "maintenance": 3200.0,
+  "protein_g": 254,
+  "signals": {
+   "bodyweight_lb": 188,
+   "force_full_deficit": true,
+   "phase": "cut"
+  }
+ },
+ {
+  "calorie_target": 3200,
+  "fat_floor_g": 63,
+  "maintenance": 3200.0,
+  "protein_g": 190,
+  "signals": {
+   "bodyweight_lb": 190,
+   "phase": "maintenance"
+  }
+ },
+ {
+  "calorie_target": 3300,
+  "fat_floor_g": 58,
+  "maintenance": 3200.0,
+  "protein_g": 175,
+  "signals": {
+   "bodyweight_lb": 175,
+   "phase": "bulk"
+  }
+ },
+ {
+  "calorie_target": 3200,
+  "fat_floor_g": 50,
+  "maintenance": 3200.0,
+  "protein_g": null,
+  "signals": {}
+ },
+ {
+  "calorie_target": 1711,
+  "fat_floor_g": 63,
+  "maintenance": 2900.0,
+  "protein_g": 256,
+  "signals": {
+   "bodyweight_lb": 190,
+   "phase": "cut"
+  }
+ },
+ {
+  "calorie_target": 1711,
+  "fat_floor_g": 63,
+  "maintenance": 2900.0,
+  "protein_g": 256,
+  "signals": {
+   "bodyweight_lb": 190,
+   "hrv_z": -1.5,
+   "phase": "cut",
+   "sleep_score": 50
+  }
+ },
+ {
+  "calorie_target": 2592,
+  "fat_floor_g": 61,
+  "maintenance": 2900.0,
+  "protein_g": 250,
+  "signals": {
+   "bodyweight_lb": 185,
+   "phase": "cut",
+   "weeks_in_cut": 7
+  }
+ },
+ {
+  "calorie_target": 1669,
+  "fat_floor_g": 61,
+  "maintenance": 2900.0,
+  "protein_g": 250,
+  "signals": {
+   "bodyweight_lb": 185,
+   "overreaching": true,
+   "phase": "cut",
+   "tsb_banister": -30
+  }
+ },
+ {
+  "calorie_target": 2116,
+  "fat_floor_g": 62,
+  "maintenance": 2900.0,
+  "protein_g": 254,
+  "signals": {
+   "bodyweight_lb": 188,
+   "ease_today": true,
+   "phase": "cut",
+   "strength_min_slope": -2.0
+  }
+ },
+ {
+  "calorie_target": 1694,
+  "fat_floor_g": 62,
+  "maintenance": 2900.0,
+  "protein_g": 254,
+  "signals": {
+   "bodyweight_lb": 188,
+   "force_full_deficit": true,
+   "phase": "cut"
+  }
+ },
+ {
+  "calorie_target": 2900,
+  "fat_floor_g": 63,
+  "maintenance": 2900.0,
+  "protein_g": 190,
+  "signals": {
+   "bodyweight_lb": 190,
+   "phase": "maintenance"
+  }
+ },
+ {
+  "calorie_target": 3000,
+  "fat_floor_g": 58,
+  "maintenance": 2900.0,
+  "protein_g": 175,
+  "signals": {
+   "bodyweight_lb": 175,
+   "phase": "bulk"
+  }
+ },
+ {
+  "calorie_target": 2900,
+  "fat_floor_g": 50,
+  "maintenance": 2900.0,
+  "protein_g": null,
+  "signals": {}
+ }
+]

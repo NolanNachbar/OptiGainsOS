@@ -341,6 +341,55 @@ generic penalty.
   2017/2018 (PMC5752732); Hickson 1981 (PMID 7219129); Androulakis-Korakakis 2020 (PMID
   31797219); Stoggl/Sperlich 2014 (fphys.2015.00295).
 
+## Timing-aware fuel planning (E14, diet-timing goal 2026-12-04)
+
+### [DONE] E14 [med]: Slot model, evidence-tiered fuel rules, engine fuel_timing and fuel_feedback
+- *Done:* (1) `src/config/fuelSlots.js` holds the slots (pre_lift, intra_lift, post_lift, midday,
+  afternoon, intra_run, dinner, pre_bed), the rule table and `DEFAULT_SCHEDULE` (lift 06:00
+  fasted, run 17:30, 45 min easy, 12.5 h to the next session). (2) `dietPlans.js` `optimizeDay`
+  steers foods into slots; calorie, protein and fat targets stay the engine's. (3) The engine
+  writes `athlete_state.nutrition.fuel_timing` (`engine/fuel_timing.py`), reusing the session
+  detection behind `carb_windows`, which is unchanged. When `run_time` equals `lift_time` it
+  returns a single block. (4) `engine/fuel_feedback.py` writes `fuel_feedback`. (5) /fuel
+  renders the slot timeline with tier badges and the why line. Integration coverage:
+  `src/config/fuelIntegration.test.js`.
+- *Tiers and sources:*
+  - HARD `macro_targets`: engine kcal/protein/carb/fat within the 3% buffer. Wins every conflict.
+  - STRONG `post_exercise_carbs`: starch and protein after the run when the next session is
+    within 14 h. Ivy 1988 (PMID 3132449), Voldstedlund 2024 (PMID 38662135).
+  - STRONG `intra_session_carbs_only_if_long_or_fasted`: fasted lift over 45 min (King 2022,
+    PMID 35809162; Haff 1999, DOI 10.1519/00124278-199905000-00003); run over 60 min or hard.
+  - SOFT `protein_per_feeding_leucine`: about 2.5 to 3 g leucine per feeding. Moore 2009
+    (PMID 19056590), Wolfson 2016 (PMID 26449471), Areta 2013 (PMID 23459753).
+  - SOFT `casein_pre_bed`: at least 30 g slow protein before bed.
+  - SOFT `no_fat_peri_workout`: at most 5 g fat in pre_lift, intra_lift, post_lift, intra_run.
+- *Tunables (all `// tunable` in code):* post-run window 14 h; intra-lift fasted minimum 45 min;
+  run minimum 60 min and hard runs qualify; leucine 2.5 to 3 g; casein minimum 30 g protein;
+  peri-workout fat cap 5 g; default schedule times and durations; `HARD_ZONE_MIN`,
+  `HARD_RUN_TYPES`, `MIN_DAYS_PER_ARM` (10), `MIN_INTRA_CARBS_G` (10) in the engine.
+- *Behavior worth knowing:* SOFT rules relax weakest first and are listed in `relaxed` rather than
+  breaking HARD targets. Casein pre-bed relaxes on the 2800 kcal and the 1730 kcal
+  aggressive-cut fixtures at zero floor buffer. Creator-derived rules (casein, peri-workout fat,
+  protein spread) are SOFT, never HARD; the creator digest is pointers, not proof. `slot` and
+  `why` are derived at render (`slotForRow`) and never stored on `food_entries`. A swapped-in
+  food keeps the slot of the food it replaced. `fuel_feedback` reports `insufficient_data` until
+  each arm (with vs without intra-session carbs) has 10 days, and is labelled association, not
+  causal.
+- *Open-evidence caveats (which rules are weak):*
+  - The 14 h post-run window is a judgment tuned to Nolan's 12.5 h daily double. The cited
+    evidence is about shorter recovery windows (roughly 8 h or less), so between about 8 and
+    14 h the STRONG label is an extrapolation, held in one tunable. Total daily carbs and
+    protein likely matter more than timing at 12.5 h.
+  - The intra-run threshold (60 min or hard) is general sports-nutrition practice, not a trial
+    result for this athlete.
+  - Per-feeding leucine: evidence that many small feedings beat the same daily total is weak;
+    total daily protein dominates. SOFT only shapes the spread.
+  - Pre-sleep casein: small effect on total gains; SOFT.
+  - Peri-workout fat restriction is the weakest rule: a gastric-emptying rationale with no
+    outcome trials. SOFT, first in line to be dropped.
+  - Feedback learner: observational, confounded by training and sleep; no effect is reported
+    below the sample threshold and none is causal.
+
 ## Engine → implementation map
 
 | Engine | Implemented | Python module | Surfaced on |

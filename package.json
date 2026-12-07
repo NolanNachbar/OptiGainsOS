@@ -18,7 +18,7 @@
     "mobile:android": "npx cap open android",
     "mobile:ios": "npx cap open ios",
     "test:e2e": "playwright test -c e2e/playwright.config.mjs",
-    "test:unit": "vitest run src/utils",
+    "test:unit": "vitest run src/utils src/config",
     "gate": "bash scripts/gate.sh"
   },
   "dependencies": {

@@ -10,6 +10,7 @@ import { useDailyTargets } from "@/hooks/useDailyTargets";
 import { useSetDietPhase } from "@/hooks/useSetDietPhase";
 import { useDayPlanContext } from "@/hooks/useDayPlanContext";
 import { resolveDayPlan } from "@/utils/dayPlan";
+import SlotTimeline from "@/components/nutrition/SlotTimeline";
 import { getTodayString } from "@/utils/dateUtils";
 import { invalidateFood } from "@/lib/queryKeys";
 import { buildShoppingList, FOOD_CATALOG } from "@/config/dietPlans";
@@ -699,6 +700,10 @@ export default function WeeklyPlanCard({ bare = false }) {
                   ))}
                 </div>
               ))}
+              <div className="border-b hairline">
+                <div className="px-3.5 pt-2 text-micro text-ink-faint font-semibold">Timing</div>
+                <SlotTimeline rows={openDayData.rows} schedule={openDayData.schedule} relaxed={openDayData.relaxed} feedback={dayContext?.fuelFeedback?.[openDayData.date]} />
+              </div>
               <div className="px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-caption mb-1">
                   <span className="text-ink-muted font-semibold">Day macros</span>
