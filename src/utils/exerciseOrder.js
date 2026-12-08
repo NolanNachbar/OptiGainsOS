@@ -54,8 +54,21 @@ function beats(a, b) {
   return false;
 }
 
+// The engine's OCS/PRT add-ons (push-ups, then plank, then the circuit) are a
+// sequence of their own, appended after the lift. They must not be interleaved
+// with the lifts by the alternation below: a plank would land between sets of
+// presses, or ahead of the push-ups it is meant to follow. Keep them last, in the
+// order the engine wrote them. Flagged rows carry ocs_prep; rows written before
+// the flag existed are recognised by their notes.
+const isOcsAddOn = (ex) => !!ex?.ocs_prep || /^(OCS prep|FULL MOCK PRT)/i.test(ex?.notes || "");
+
 export function orderExercisesForFatigue(exercises) {
-  if (!Array.isArray(exercises) || exercises.length < 3) return exercises;
+  if (!Array.isArray(exercises)) return exercises;
+  const tail = exercises.filter(isOcsAddOn);
+  if (tail.length) {
+    return [...orderExercisesForFatigue(exercises.filter((e) => !isOcsAddOn(e))), ...tail];
+  }
+  if (exercises.length < 3) return exercises;
 
   // Units: a lead-in drill travels with the next movement.
   const units = [];

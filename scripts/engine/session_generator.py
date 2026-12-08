@@ -2428,7 +2428,8 @@ def _prt_ex(name, pattern, typ, muscles, sets, rep, rir, rest, note, **kw):
     ex = {"name": name, "pattern": pattern, "type": typ,
           "fatigue_cost": kw.pop("fatigue_cost", 1.0), "muscles": muscles,
           "sets": sets, "rep_target": str(rep), "rir_target": rir,
-          "rest_seconds": rest, "notes": note + " Not counted as volume."}
+          "rest_seconds": rest, "notes": note + " Not counted as volume.",
+          "ocs_prep": True}   # the app keeps these together at the end, in this order
     ex.update(kw)
     return ex
 
@@ -2462,8 +2463,9 @@ def _prt_session(sim_date: date, split) -> list:
         ]
 
     if split == "lower_squat_primary":
-        return [_prt_plank(4 + (w >= 2), secs, note="OCS prep. 4-5 holds. Reps field is SECONDS."),
-                _prt_pushups(3, lo, lo + 5, note="OCS prep. Light, only if energy is good.")]
+        return [_prt_pushups(3, lo, lo + 5, note="OCS prep. Light, only if energy is good."),
+                _prt_plank(4 + (w >= 2), secs, note="OCS prep. 4-5 holds, after the push-ups. "
+                                                     "Reps field is SECONDS.")]
     if split == "upper_a":
         return [
             _prt_ex("Push-ups (paced 2-min set)", "horizontal_push", "COMPOUND_PERIPHERAL",
@@ -2478,9 +2480,9 @@ def _prt_session(sim_date: date, split) -> list:
                     "burpees. Reps field is rounds. Skip if not recovered."),
         ]
     if split == "lower_hinge_primary":
-        return [_prt_plank(3 + (w >= 2), secs, note="OCS prep. Plus side planks and hard-style holds. "
-                                                     "Reps field is SECONDS."),
-                _prt_pushups(3, lo, lo + 5, note="OCS prep. Light-to-moderate.")]
+        return [_prt_pushups(3, lo, lo + 5, note="OCS prep. Light-to-moderate."),
+                _prt_plank(3 + (w >= 2), secs, note="OCS prep. After the push-ups. Plus side planks "
+                                                     "and hard-style holds. Reps field is SECONDS.")]
     if split == "upper_b":
         return [_prt_pushups(5 + (w >= 2), lo + 5, hi + 5,
                              note="OCS prep. The high push-up day. Follow the hardest set straight "

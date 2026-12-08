@@ -739,6 +739,15 @@ check("PRT upper_b is the high push-up day (5+ sets)",
       next(e for e in _add_prt_block(_inw, [], _fresh(), "upper_b") if e["name"] == "Push-ups")["sets"] >= 5)
 check("PRT lower_squat_primary leads with extra plank (4+ holds)",
       next(e for e in _add_prt_block(_inw, [], _fresh(), "lower_squat_primary") if e["name"] == "Plank")["sets"] >= 4)
+check("PRT push-ups always come before the plank, on every split and on mock days",
+      all(([n for n in _nm(_add_prt_block(d, [], _fresh(), sp)) if "ush" in n and "HIIT" not in n]
+           and [i for i, n in enumerate(_nm(_add_prt_block(d, [], _fresh(), sp))) if "lank" in n][0]
+           > [i for i, n in enumerate(_nm(_add_prt_block(d, [], _fresh(), sp))) if "ush" in n and "HIIT" not in n][-1])
+          for d in (_inw, MOCK_PRT_DATES[0], _date(2026, 12, 23))
+          for sp in ("upper_a", "upper_b", "lower_squat_primary", "lower_hinge_primary", None)),
+      str({sp: _nm(_add_prt_block(_inw, [], _fresh(), sp)) for sp in ("lower_squat_primary", "lower_hinge_primary")}))
+check("PRT every add-on row is flagged ocs_prep so the app keeps them last",
+      all(e.get("ocs_prep") for e in _add_prt_block(_inw, [], _fresh(), "upper_a")))
 check("PRT a run-only / unknown-split day gets the daily base (push-ups + plank)",
       _nm(_add_prt_block(_inw, [], _fresh(), None)) == ["Push-ups", "Plank"])
 check("PRT no duplicate when the knapsack already picked the same movement",

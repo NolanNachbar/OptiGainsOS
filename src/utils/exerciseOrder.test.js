@@ -26,4 +26,40 @@ describe("orderExercisesForFatigue", () => {
     expect(orderExercisesForFatigue([])).toEqual([]);
     expect(orderExercisesForFatigue(undefined)).toBeUndefined();
   });
+
+  describe("OCS prep add-ons", () => {
+    const lifts = ["Back Squat", "Lateral Raise", "Leg Extension", "Skull Crushers", "Calf Raise", "Bicep Curl", "Hamstring Curl"]
+      .map((name) => ({ name }));
+    const addOns = [
+      { name: "Push-ups", notes: "OCS prep. Light.", ocs_prep: true },
+      { name: "Plank", notes: "OCS prep. After the push-ups.", ocs_prep: true },
+    ];
+
+    it("stay together at the end, push-ups before plank, never interleaved with the lifts", () => {
+      const out = names(orderExercisesForFatigue([...lifts, ...addOns]));
+      expect(out.slice(-2)).toEqual(["Push-ups", "Plank"]);
+      expect(out.slice(0, -2).sort()).toEqual(names(lifts).sort());
+    });
+    it("hold their given order even if the list arrives shuffled", () => {
+      const shuffled = [lifts[0], addOns[0], lifts[1], lifts[2], addOns[1], lifts[3]];
+      const out = names(orderExercisesForFatigue(shuffled));
+      expect(out.slice(-2)).toEqual(["Push-ups", "Plank"]);
+    });
+    it("are recognised by their notes on rows written before the flag existed", () => {
+      const old = addOns.map((e) => ({ name: e.name, notes: e.notes }));
+      const out = names(orderExercisesForFatigue([...lifts, ...old]));
+      expect(out.slice(-2)).toEqual(["Push-ups", "Plank"]);
+    });
+    it("a mock PRT day keeps push-ups, then plank, after the lifts", () => {
+      const mock = [
+        { name: "Mock PRT push-ups (2 min max)", notes: "FULL MOCK PRT, step 1 of 3." },
+        { name: "Mock PRT plank (max hold)", notes: "FULL MOCK PRT, step 2 of 3." },
+      ];
+      const out = names(orderExercisesForFatigue([...lifts, ...mock]));
+      expect(out.slice(-2)).toEqual(["Mock PRT push-ups (2 min max)", "Mock PRT plank (max hold)"]);
+    });
+    it("a list that is only add-ons is returned in order", () => {
+      expect(names(orderExercisesForFatigue(addOns))).toEqual(["Push-ups", "Plank"]);
+    });
+  });
 });
