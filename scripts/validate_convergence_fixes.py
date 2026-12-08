@@ -764,6 +764,29 @@ _all_prt = [e for d in (_inw, MOCK_PRT_DATES[0], _date(2026, 12, 23))
 check("PRT everything the block adds is volume-exempt",
       all(get_muscle_credit(e["name"]) == {} for e in _all_prt),
       str([(e["name"], get_muscle_credit(e["name"])) for e in _all_prt if get_muscle_credit(e["name"]) != {}]))
+# ── Permanent exercise swaps (exercise_preferences.swaps) ─────────────────────
+# Nolan, 2026-12-06: a swap is one-time or "always"; "always" is stored as
+# {"Old": "New"} and the engine substitutes it in every session it builds.
+from engine.exercise_prefs import canon_swaps
+from engine.session_generator import _apply_swaps
+from engine.log_ingest import canon as _canon_name
+_sw = canon_swaps({"swaps": {"Lat Pulldown": "Wide Grip Pulldown", "bad": 3, "": "x", "Face Pull": "Face Pull"}})
+check("SWAP canon_swaps keeps good entries and skips malformed or self-swaps",
+      _sw == {_canon_name("Lat Pulldown"): "Wide Grip Pulldown"}, str(_sw))
+check("SWAP canon_swaps tolerates no swaps at all",
+      canon_swaps(None) == {} and canon_swaps({}) == {} and canon_swaps({"swaps": []}) == {})
+_base = [{"name": "Weighted Pull-up", "sets": 2}, {"name": "Lat Pulldown", "sets": 1, "rep_target": "8-10", "rir_target": 1, "rest_seconds": 90}, {"name": "Face Pull", "sets": 1}]
+_out = _apply_swaps([dict(e) for e in _base], _sw)
+check("SWAP a permanent swap replaces the slot in place, keeping sets/reps/RIR/rest",
+      [e["name"] for e in _out] == ["Weighted Pull-up", "Wide Grip Pulldown", "Face Pull"]
+      and _out[1]["sets"] == 1 and _out[1]["rep_target"] == "8-10" and _out[1]["rir_target"] == 1
+      and _out[1]["rest_seconds"] == 90 and _out[1]["swapped_from"] == "Lat Pulldown", str(_out[1]))
+check("SWAP no swaps leaves the session untouched",
+      _apply_swaps([dict(e) for e in _base], {}) == _base and _apply_swaps([dict(e) for e in _base], None) == _base)
+_dup = _apply_swaps([{"name": "Lat Pulldown", "sets": 1}, {"name": "Wide Grip Pulldown", "sets": 2}], _sw)
+check("SWAP a swap whose target is already in the session drops the old, no duplicate",
+      [e["name"] for e in _dup] == ["Wide Grip Pulldown"], str([e["name"] for e in _dup]))
+
 check("MAP Hamstring Curl is a LEG movement, not biceps",
       hypertrophy_muscles("Hamstring Curl") == ["hamstrings"],
       str(hypertrophy_muscles("Hamstring Curl")))

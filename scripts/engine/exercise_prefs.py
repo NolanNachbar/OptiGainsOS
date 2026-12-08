@@ -45,3 +45,22 @@ def canon_prefs(ex_prefs, catalog_names, label=""):
                       f"Fix the name in user_profiles.exercise_preferences.", flush=True)
         out.append(resolved)
     return out[0], out[1]
+
+
+def canon_swaps(ex_prefs):
+    """Permanent swaps from user_profiles.exercise_preferences.swaps.
+
+    The app writes {"Old name": "New name"} when Nolan picks "Always use this
+    instead" in the swap dialog. Returns {canon(old): new_name}, new_name kept as
+    typed (it may not be in the catalog; the engine copes). Malformed entries are
+    skipped, never raised, for the same reason as canon_prefs.
+    """
+    raw = (ex_prefs or {}).get("swaps")
+    if not isinstance(raw, dict):
+        return {}
+    out = {}
+    for old, new in raw.items():
+        if isinstance(old, str) and isinstance(new, str) and old.strip() and new.strip():
+            if canon(old) != canon(new):
+                out[canon(old)] = new.strip()
+    return out

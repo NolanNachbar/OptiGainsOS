@@ -720,10 +720,11 @@ def main():
     # weekly schedule surface the same movements (no Box Squat / Trap Bar, etc.).
     # A name that resolves to no catalog exercise is reported rather than dropped
     # on the floor — see engine/exercise_prefs.py.
-    from engine.exercise_prefs import canon_prefs
+    from engine.exercise_prefs import canon_prefs, canon_swaps
     from engine.session_generator import _EX_BY_NAME as _ALL_EX_NAMES
     _blocked_ex, _preferred_ex = canon_prefs(
         profile.get("exercise_preferences"), _ALL_EX_NAMES.keys(), label="daily")
+    _swaps = canon_swaps(profile.get("exercise_preferences"))
 
     # Equipment/location profile (e.g. no-gym Casper trips) — unions on top of
     # the manual blocked/preferred sets above, never overrides them. Read fresh
@@ -826,6 +827,7 @@ def main():
         block = load_active_block(),
         blocked_exercises = _blocked_ex,
         preferred_exercises = _preferred_ex,
+        swaps = _swaps,
         split_override = _today_split,
         frequency_targets = weekly_freq_targets,
         week_muscle_counts = _week_muscle_counts,

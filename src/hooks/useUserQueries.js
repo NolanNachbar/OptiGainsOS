@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { queryKeys, invalidateProfile } from "@/lib/queryKeys";
 import { format, subDays } from "date-fns";
 import { getTodayString, setUserTimezone } from "@/utils/dateUtils";
+import { applySwapChoice } from "@/utils/swapMemory";
 
 // One shared empty array, so "no rows" keeps a stable identity across renders
 // and doesn't retrigger every memo downstream of it.
@@ -84,6 +85,27 @@ export function useToggleExerciseLike() {
       const next = { ...prefs, preferred };
       await db.entities.UserProfile.update(profile.id, { exercise_preferences: next });
       return next;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.userProfile(user?.id) });
+    },
+  });
+}
+
+// Remember a mid-workout exercise swap: 'always' stores it as a permanent swap
+// (user_profiles.exercise_preferences.swaps, which the engine substitutes into every
+// session it builds); 'today' only counts the pair so a repeat can suggest making it
+// permanent. Resolves to { suggestPermanent } for the caller to show a nudge.
+export function useRememberSwap() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ profile, oldName, newName, scope }) => {
+      if (!profile?.id) return { suggestPermanent: false };
+      const { prefs, suggestPermanent } = applySwapChoice(profile.exercise_preferences, oldName, newName, scope);
+      await db.entities.UserProfile.update(profile.id, { exercise_preferences: prefs });
+      return { suggestPermanent };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.userProfile(user?.id) });

@@ -2503,6 +2503,38 @@ _MOCK_RUN_NOTE = (" FULL MOCK PRT, step 3 of 3: after the push-ups and plank, re
                   "an all-out timed 1.5 miles (warm up first). Log the time.")
 
 
+def _apply_swaps(exercises: list, swaps: dict = None) -> list:
+    """Replace a programmed exercise with the one Nolan permanently swapped it for.
+
+    `swaps` is {canon(old): new_name} from exercise_preferences.swaps. The
+    replacement keeps the slot's position, sets, rep target, RIR and rest; when
+    the new movement is in the catalog it also takes the catalog's pattern,
+    muscles and type, otherwise it inherits the old slot's. A swap whose target is
+    already in the session just drops the old entry (no duplicate). Marks the row
+    with `swapped_from` so the app and logs can show where it came from.
+    """
+    if not swaps or not exercises:
+        return exercises
+    present = {canon(e.get("name", "")) for e in exercises}
+    out = []
+    for ex in exercises:
+        new = swaps.get(canon(ex.get("name", "")))
+        if not new:
+            out.append(ex)
+            continue
+        if canon(new) in present:
+            continue
+        base = copy.deepcopy(_EX_BY_NAME.get(new) or _EX_BY_NAME.get(canon(new)) or ex)
+        base["name"] = new
+        for k in ("sets", "rep_target", "rir_target", "rest_seconds", "block"):
+            if k in ex:
+                base[k] = ex[k]
+        base["swapped_from"] = ex.get("name")
+        out.append(base)
+        present.add(canon(new))
+    return out
+
+
 def _add_prt_block(sim_date: date, exercises: list, cardio: list, split=None) -> list:
     """Append the OCS/PRT additions for the day's split inside the window.
 
@@ -2546,6 +2578,7 @@ def generate(
     block: str = None,
     blocked_exercises: set = None,
     preferred_exercises: set = None,
+    swaps: dict = None,
     split_override: str = None,
     joint_action_volume: dict = None,
     phase: str = None,
@@ -2625,6 +2658,7 @@ def generate(
                             readiness_z, quad_soreness_avg, vdot, slot=run_slot)
               if action in ("TWO_A_DAY", "MIXED") else [])
 
+    exercises = _apply_swaps(exercises, swaps)
     return _add_prt_block(sim_date, exercises, cardio, split), cardio
 
 
@@ -2774,6 +2808,7 @@ class SessionGenerator:
         block: str = None,
         blocked_exercises: set = None,
         preferred_exercises: set = None,
+        swaps: dict = None,
         split_override: str = None,
         frequency_targets: dict = None,
         week_muscle_counts: dict = None,
@@ -2856,6 +2891,7 @@ class SessionGenerator:
             block=block,
             blocked_exercises=blocked_exercises,
             preferred_exercises=preferred_exercises,
+            swaps=swaps,
             split_override=resolved_split,
             joint_action_volume=joint_action_volume,
             phase=phase,

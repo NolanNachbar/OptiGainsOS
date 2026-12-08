@@ -641,10 +641,11 @@ def main():
     # prescriber so both engines surface the same movements.
     # A name that resolves to no catalog exercise is reported rather than dropped
     # on the floor — see engine/exercise_prefs.py.
-    from engine.exercise_prefs import canon_prefs
+    from engine.exercise_prefs import canon_prefs, canon_swaps
     from engine.session_generator import _EX_BY_NAME as _ALL_EX_NAMES
     blocked_ex, preferred_ex = canon_prefs(
         profile.get("exercise_preferences"), _ALL_EX_NAMES.keys(), label="weekly")
+    swaps_ex = canon_swaps(profile.get("exercise_preferences"))
 
     # Equipment/location profile is deliberately NOT applied here. The weekly
     # template is the full-gym plan — the athlete's home base and what he trains
@@ -1577,6 +1578,7 @@ def main():
             block=load_active_block(),
             blocked_exercises=blocked_ex,
             preferred_exercises=preferred_ex,
+            swaps=swaps_ex,
             split_override=split,   # honor the convergent split (title + session agree)
             joint_action_volume=joint_action_volume,
             phase=phase_now,               # a cut shrinks the session, not the sets
