@@ -853,7 +853,7 @@ export default function ExerciseCard({
                   handleInputFocus(e);
                   if (useKeypad) setActiveField({ setIndex, field: 'reps' });
                 }}
-                placeholder={isHold ? "30" : (lastPerformance?.lastReps ? String(lastPerformance.lastReps) : "0")}
+                placeholder={isHold ? String(parseInt(programExercise?.rep_target, 10) || 60) : (lastPerformance?.lastReps ? String(lastPerformance.lastReps) : "0")}
                 min="0"
                 // Holds are seconds, reps are reps, so the ceiling differs: an
                 // hour-long plank and a 500-rep set are both absurd, and either

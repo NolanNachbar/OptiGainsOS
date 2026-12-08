@@ -2472,7 +2472,7 @@ def _prt_session(sim_date: date, split) -> list:
                     fatigue_cost=2.0, is_bodyweight=True),
             _prt_plank(3 + (w >= 2), secs, note="OCS prep. 3-4 holds, the first right after the paced "
                                                  "push-up set. Reps field is SECONDS."),
-            _prt_ex("Push-up and plank HIIT circuit", "isolation_lower", "ISOLATION", ["core"],
+            _prt_ex("Push-up HIIT circuit", "isolation_lower", "ISOLATION", ["core"],
                     3, 10, 2, 30,
                     "OCS prep. 8-12 min, short rest: push-ups, plank variations, mountain climbers, "
                     "burpees. Reps field is rounds. Skip if not recovered."),

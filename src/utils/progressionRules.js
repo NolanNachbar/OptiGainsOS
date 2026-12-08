@@ -26,7 +26,7 @@ const createdTime = (log) => {
 };
 
 /** Logs newest first (log_date, then created_at), within the anchor, with this exercise's sets. */
-const historyFor = (logs, exercise) => {
+export const historyFor = (logs, exercise) => {
   const names = [exercise?.name, ...(exercise?.components || [])].map(norm);
   const anchor = exercise?.e1rm_anchor;
   const aT = anchor && Number(anchor.value) > 0 ? new Date(anchor.date).getTime() : NaN;

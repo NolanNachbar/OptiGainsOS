@@ -1,6 +1,8 @@
 import { getLastExercisePerformance } from "@/utils/exerciseStats";
 import { currentE1rm, loadForTarget } from "@/utils/e1rm";
 import { blockProgressionWeight, exerciseProgressionWeight, doubleSeed } from "@/utils/progressionRules";
+import { flatProgressionSeed } from "@/utils/flatProgression";
+import { inferSetKind } from "@/utils/exerciseLibrary";
 import { applyEquipmentProfile } from "@/utils/equipmentProfile";
 import { orderExercisesForFatigue } from "@/utils/exerciseOrder";
 import { isRunEx, scaleWeightToReps, parseRepTarget, parseRirFromNotes, parseRirTarget, baseLiftName } from "./workoutDetailUtils";
@@ -77,6 +79,7 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
         );
         const targets = progressionTargetsMap[ex.name];
         const numSets = resolveSetCount(ex.sets);
+        const isHold = (ex.kind || inferSetKind(ex.name)) === 'hold';
 
         // Get last performance for autofill. A merged lift is logged under its
         // base name ("Bench Press") but everything before the merge was logged
@@ -93,6 +96,8 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
         // Double progression: prefill per-set rep targets (last reps + 1, or lo after a weight jump).
         const dSeed = !ex.set_scheme && ex.progression?.type === 'double'
           ? doubleSeed(allWorkoutLogs, ex) : null;
+        const flat = !ex.set_scheme && !ex.progression
+          ? flatProgressionSeed(allWorkoutLogs, ex, { isHold, loadStep }) : null;
         const scaledWeight = lastPerf?.lastWeight && lastPerf?.lastReps
           ? scaleWeightToReps(lastPerf.lastWeight, lastPerf.lastReps, targetReps)
           : lastPerf?.lastWeight || 0;
@@ -127,17 +132,41 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
               }));
             }).map((s, setIndex) => ({ ...s, set_number: setIndex + 1 }))
           // All sets default to working type at working weight
-          : Array.from({ length: numSets }, (_, setIndex) => ({
-              set_number: setIndex + 1,
-              reps: dSeed?.reps[setIndex] ?? targetReps,
-              weight: exerciseProgressionWeight(allWorkoutLogs, ex)
-                || e1Load(targetReps, ex.rir_target) || targets?.workingWeight || scaledWeight,
-              completed: false,
-              rpe: null,
-              rir: null, // never prefill the target as a logged value
-              rir_target: ex.rir_target ?? null,
-              set_type: 'working',
-            }));
+          : Array.from({ length: numSets }, (_, setIndex) => {
+              const seedWeight = exerciseProgressionWeight(allWorkoutLogs, ex)
+                || e1Load(targetReps, ex.rir_target) || targets?.workingWeight || scaledWeight;
+              let reps = dSeed?.reps[setIndex] ?? targetReps;
+              let weight = seedWeight;
+              // Flat history autoprogresses: when the last two sessions were
+              // identical, seed the next step instead of the same numbers a third
+              // time. Only when the normal seed would just repeat (a deliberate
+              // lighter seed, e.g. a deload, is left alone), and never for an
+              // exercise with its own progression rule.
+              if (flat?.kind === 'lift' && seedWeight > 0
+                  && Math.abs(seedWeight - flat.flatWeight) <= loadStep / 2) {
+                weight = flat.weight;
+                reps = flat.reps[setIndex] ?? flat.reps[flat.reps.length - 1];
+              }
+              const row = {
+                set_number: setIndex + 1,
+                reps,
+                weight,
+                completed: false,
+                rpe: null,
+                rir: null, // never prefill the target as a logged value
+                rir_target: ex.rir_target ?? null,
+                set_type: 'working',
+              };
+              // A timed hold (plank, hang, carry) logs SECONDS in duration_s, not
+              // reps, so seed the prescribed seconds there; otherwise the box shows
+              // only a grey placeholder. Flat history nudges it up.
+              if (isHold) {
+                const prescribed = targetReps;
+                const next = flat?.kind === 'hold' ? flat.durations[setIndex] ?? flat.durations[flat.durations.length - 1] : 0;
+                row.duration_s = Math.max(prescribed, next || 0);
+              }
+              return row;
+            });
 
         return {
           name: ex.name,
