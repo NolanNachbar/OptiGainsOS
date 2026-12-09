@@ -1071,34 +1071,12 @@ def _glycogen_demand(user_id: str):
     return round(today_d, 2), round(week_d, 2)
 
 
-def _carb_windows(user_id: str, carb_target_g):
+def _carb_windows(user_id: str, carb_target_g, profile=None):
     """
-    Split today's carb target into timing windows around today's scheduled
-    session(s) — pre / post on a single-session day, or pre / between / post on
-    a genuine two-a-day. Rest days get no windows; there's no session to time
-    carbs around. Split percentages are engineering defaults, not a researched
-    protocol. [ENG]
-
-    "Genuine two-a-day" means the lift and the cardio are stamped with DIFFERENT
-    `time_of_day` values. This used to branch on "the day has a lift AND has
-    cardio", which is a different question: evaluate_two_a_day_split() in
-    generate_weekly_program.py decides separately whether the two halves are
-    actually pulled apart, and only stamps time_of_day when they are. On a
-    combined day the app was showing a "Between sessions" window for a between
-    that does not exist. Rows carrying no stamps at all (hand-created, or staged
-    before the stamping existed) read as one block — the conservative call, since
-    nothing in the data says there are two sessions.
-
-    Labels name the MODALITY rather than AM/PM, because "eat 25g between
-    sessions" does not tell you which side of the run it belongs on. Order comes
-    off the stamps, so this stays correct if lift-before-endurance ever flips.
-
-    The final window gets extra weight when TOMORROW is also a training day —
-    top off glycogen tonight rather than split it evenly, since there's
-    back-to-back demand coming. (The originally-sketched <4h same-day gap-merge
-    rule is dormant: generate_weekly_program.py already enforces >=6h between a
-    two-a-day's own halves by design, so that gap never occurs under
-    engine-generated plans.)
+    Split today's carb target into AV timing windows (engine/fuel_timing.carb_windows):
+    protein-only pre-lift (no carbs), glucose intra-lift when fasted, intra-run
+    when the run is long or hard, starch after each session. Rest days get [].
+    profile: user_profiles dict (lift_time, run_time, lift_fasted) or None.
     """
     if not carb_target_g:
         return []
@@ -1115,44 +1093,11 @@ def _carb_windows(user_id: str, carb_target_g):
     except Exception:
         return []
 
-    # Session detection is shared with engine/fuel_timing.py so carb_windows and
-    # fuel_timing can never disagree on the day's layout.
-    from engine.fuel_timing import detect_sessions, rows_for
-    today_row = rows_for(rows, today)
-    tomorrow_row = rows_for(rows, tomorrow)
-
-    _today = detect_sessions(today_row)
-    _tom = detect_sessions(tomorrow_row)
-    lifts, cardio = _today["lifts"], _today["cardio"]
-    tomorrow_trains = bool(_tom["lifts"] or _tom["cardio"])
-
-    if not lifts and not cardio:
-        return []  # rest day — nothing to time carbs around
-
-    # Split only when both halves are stamped AND the stamps disagree. Equal
-    # stamps (both "am") mean one block that happens to contain both, which is
-    # exactly the combined day the old has_lift-and-has_cardio test misread.
-    is_split = _today["is_split"]
-
-    # "am" sorts before "pm", which is the order the generator stamps (E13
-    # lift-before-endurance). Comparing the stamps rather than assuming the lift
-    # is first keeps the labels honest if that ever changes.
-    lift_label, cardio_label = "lift", "cardio"
-    if is_split:
-        first, second = ((lift_label, cardio_label)
-                         if _today["first"] == "lift"
-                         else (cardio_label, lift_label))
-        pre_pct, mid_pct, post_pct = (0.30, 0.20, 0.50) if tomorrow_trains else (0.35, 0.25, 0.40)
-        return _windows([
-            (f"Pre-{first}", pre_pct),
-            (f"Between (post-{first}, pre-{second})", mid_pct),
-            (f"Post-{second}", post_pct),
-        ], carb_target_g)
-
-    # One block: a lift, a cardio session, or both done together.
-    what = (f"{lift_label}+{cardio_label}" if lifts and cardio
-            else (lift_label if lifts else cardio_label))
-    return _windows([(f"Pre-{what}", 0.55), (f"Post-{what}", 0.45)], carb_target_g)
+    # Routing and session detection (detect_sessions) live in engine/fuel_timing.py
+    # so carb_windows and fuel_timing can never disagree on the day's layout.
+    # AV routing since 2026-12-09: no carbs pre-lift, glucose intra, starch after.
+    from engine.fuel_timing import carb_windows
+    return carb_windows(rows, today, profile, carb_target_g)
 
 
 def _fuel_timing(user_id: str, profile):
@@ -1787,7 +1732,7 @@ def main():
         print(f"  Deficit rec: target={_rec['calorie_target']} kcal  "
               f"deficit={round(_rec['deficit_ratio']*100)}%  "
               f"gates={_rec['gates'] or ['clear']}")
-        nutrition["carb_windows"] = _carb_windows(USER_ID, _rec.get("carb_target_g"))
+        nutrition["carb_windows"] = _carb_windows(USER_ID, _rec.get("carb_target_g"), profile)
         # Session times for the diet optimizer's slot model; targets untouched.
         nutrition["fuel_timing"] = _fuel_timing(USER_ID, profile)
         # Intra-carb vs training-outcome association (fuel_outcomes table); never raises.

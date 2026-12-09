@@ -199,3 +199,109 @@ def compute_fuel_timing(rows, today, profile):
         "source": "prescription",
         "fasted": fasted if has_lift else False,
     }
+
+
+# ── Carb windows (AV routing) ────────────────────────────────────────────────
+#
+# Aesthetic Villain: "I don't eat carbs before training, I take them with me.
+# Before training protein; during training glucose; after training starch with
+# protein." (DgduFOBCNaG, DgQz7K2CAJJ; avProtocol glucose_during_training).
+# Pre-workout is protein only, zero carbs (DTL5MyUCM8E; protein_only_preworkout),
+# 30-40 g per feeding for the leucine trigger (DWZ6fNHCIOB). After training, fast
+# low-fat starch (post_workout_fast_low_fat_carbs). So: Pre-lift gets no carbs
+# and is omitted, Intra-lift gets a glucose dose when the lift is fasted, the
+# starch goes after. Intra-run follows the intra_session_carbs_only_if_long_or_fasted
+# rule in src/config/fuelSlots.js (run >= 60 min, or hard).
+INTRA_LIFT_GLUCOSE_G = 30        # tunable; AV dose 25-40 g (DgduFOBCNaG, DgQz7K2CAJJ)
+INTRA_RUN_MIN_G = 25             # tunable; floor of a qualifying run's dose
+INTRA_RUN_G_PER_H = 30           # tunable; glucose per hour of a qualifying run
+INTRA_RUN_MAX_G = 60             # tunable
+INTRA_RUN_MIN_MINUTES = 60       # mirrors fuelSlots.js run_min_minutes (tunable)
+INTRA_DOSE_MAX_SHARE = 0.30      # tunable; doses never take more than this of the day
+POST_LIFT_SHARE_NO_RUN = 0.65    # tunable; rest of starch goes to a Midday window
+POST_LIFT_SHARE_WITH_RUN = 0.55  # tunable; rest goes to the post-run window
+POST_LIFT_SHARE_TOMORROW = 0.45  # tunable; tomorrow trains: weight the final window
+POST_RUN_EVENING_FROM = "15:00"  # tunable; a run starting after this feeds into Dinner
+
+
+def carb_windows(rows, today, profile, carb_target_g):
+    """
+    athlete_state.nutrition.carb_windows: [{label, pct, grams}], pct summing to 1,
+    grams summing to carb_target_g, labels from src/config/fuelSlots.js SLOTS,
+    in clock order. Rest day or no target gives []. Never raises.
+    """
+    try:
+        total = int(round(float(carb_target_g or 0)))
+    except (TypeError, ValueError):
+        return []
+    if total <= 0:
+        return []
+    try:
+        today_row = rows_for(rows, today)
+        lay = detect_sessions(today_row)
+        tomorrow_lay = detect_sessions(rows_for(rows, today + datetime.timedelta(days=1)))
+        timing = compute_fuel_timing(rows, today, profile)
+    except Exception:
+        return []
+    if not lay["lifts"] and not lay["cardio"]:
+        return []
+    tomorrow_trains = bool(tomorrow_lay["lifts"] or tomorrow_lay["cardio"])
+    has_lift = bool(lay["lifts"])
+    has_run = bool(lay["cardio"])
+    run_min = timing.get("run_minutes") or 0
+    run_qualifies = has_run and (run_min >= INTRA_RUN_MIN_MINUTES or bool(timing.get("run_hard")))
+    cap = total * INTRA_DOSE_MAX_SHARE
+
+    # Each entry: (clock minutes, label, grams or None for a starch share).
+    doses, starch = [], []
+    lift_t = timing.get("lift_time")
+    run_t = timing.get("run_time")
+    separate_run = has_run and (lay["is_split"] or not has_lift)
+
+    if has_lift:
+        lt = _mins(lift_t)
+        lift_first = not (lay["is_split"] and lay["first"] == "cardio")
+        # Fasted applies to the day's first session; a one-block lift+run counts long.
+        if (timing.get("fasted") and lift_first) or (has_run and not separate_run and run_qualifies):
+            doses.append((lt + 30, "Intra-lift", INTRA_LIFT_GLUCOSE_G))
+        starch.append((lt + 90, "Post-lift"))
+    if separate_run:
+        rt = _mins(run_t)
+        if run_qualifies:
+            g = max(INTRA_RUN_MIN_G, min(INTRA_RUN_MAX_G, round(INTRA_RUN_G_PER_H * run_min / 60.0)))
+            doses.append((rt + 20, "Intra-run", g))
+        post_label = "Dinner" if rt >= _mins(POST_RUN_EVENING_FROM) else "Midday"
+        starch.append((rt + 90, post_label))
+    elif has_lift:
+        # Second starch window after the lift: Midday for a morning lift, else Pre-bed.
+        noon = _mins("12:00")
+        starch.append((noon, "Midday") if lt + 90 < noon else (lt + 240, "Pre-bed"))
+
+    # Doses, scaled down together if they would eat more than `cap`.
+    dose_sum = sum(g for _, _, g in doses)
+    scale = min(1.0, cap / dose_sum) if dose_sum else 1.0
+    dose_rows = [(t, lab, int(g * scale)) for t, lab, g in doses]
+    rest = total - sum(g for _, _, g in dose_rows)
+
+    starch.sort()
+    if len(starch) == 1:
+        shares = [1.0]
+    else:
+        if separate_run and has_lift:
+            first = POST_LIFT_SHARE_TOMORROW if tomorrow_trains else POST_LIFT_SHARE_WITH_RUN
+        else:
+            first = POST_LIFT_SHARE_TOMORROW if tomorrow_trains else POST_LIFT_SHARE_NO_RUN
+        shares = [first, 1.0 - first]
+    starch_rows, used = [], 0
+    for i, ((t, lab), sh) in enumerate(zip(starch, shares)):
+        g = rest - used if i == len(starch) - 1 else int(round(rest * sh))
+        used += g
+        starch_rows.append((t, lab, g))
+
+    ordered = sorted(dose_rows + starch_rows)
+    out, pct_used = [], 0.0
+    for i, (_, lab, g) in enumerate(ordered):
+        pct = round(1.0 - pct_used, 4) if i == len(ordered) - 1 else round(g / total, 4)
+        pct_used += pct
+        out.append({"label": lab, "pct": pct, "grams": g})
+    return out

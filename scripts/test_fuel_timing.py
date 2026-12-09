@@ -166,7 +166,15 @@ def test_agrees_with_carb_windows():
     tree = ast.parse(src)
     fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_carb_windows")
     body = ast.get_source_segment(src, fn)
-    assert "detect_sessions(" in body, "_carb_windows must reuse fuel_timing.detect_sessions"
+    # Either it calls detect_sessions itself, or it delegates to
+    # engine.fuel_timing.carb_windows, which must (asserted below).
+    delegates = bool(re.search(r"from engine\.fuel_timing import[^\n]*\bcarb_windows\b", body)
+                     and re.search(r"return carb_windows\(", body))
+    assert "detect_sessions(" in body or delegates, "_carb_windows must reuse fuel_timing.detect_sessions"
+    # The AV window routing (engine/fuel_timing.carb_windows) uses the same helpers.
+    import inspect
+    cw = inspect.getsource(ftm.carb_windows)
+    assert "detect_sessions(" in cw and "rows_for(" in cw, "carb_windows must reuse detect_sessions/rows_for"
 
 
 def test_wired():
