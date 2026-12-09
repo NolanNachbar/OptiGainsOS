@@ -20,6 +20,12 @@
 //                 casein:whey ratio of milk is ~80:20), whey supplement ~0.2.
 //   fastCarb    - rapidly absorbed carbohydrate (high glycemic, low fiber/fat);
 //                 candidates for post-lift and intra-run slots.
+// Nolan's real menu (his 2026-11-27 plan plus the day worked out 2026-12-08). The
+// optimizer plans only from these; everything else in the catalog is off the menu, so
+// cost alone can never put oats, pasta, pork or peanut butter back in the plan.
+// Aesthetic Villain's carb list is rice and well-cooked potatoes. Edit this list, not the catalog.
+export const MENU_FOODS = ["Bananas", "Honey", "Raisins", "Oranges", "Potatoes", "Eggs", "Chicken Breast", "Beef 85/15", "Greek Yogurt"];
+
 export const FOOD_CATALOG = [
   // role: protein | carb | fat | dairy | fruit | veg  (drives carb-cycling + fills)
   { food: "Bananas",               per100g: { cal: 89,  p: 1.1,  c: 22.8, f: 0.3 },  role: "fruit",   meal: "breakfast", timing: "pre",     min: 0,  max: 140, minServe: 50,            purchase: { label: "lb",             gramsPerUnit: 453,  price: 0.50 }, fastCarb: true },
@@ -83,3 +89,11 @@ export const FIXED_ITEMS = [
     purchase: { label: "10 lb bag", gramsPerUnit: 4540, price: 26.95 },
   },
 ];
+
+// Per-food bounds that apply only on the menu (kept out of the catalog rows so the legacy
+// no-menu behavior stays pinned). `// tunable`: Nolan's 11-27 day eats ~266 g chicken, 200 g
+// beef and 250 g Greek yogurt, and the caps keep protein spread over feedings.
+export const MENU_TUNING = { "Chicken Breast": { max: 270 }, "Beef 85/15": { max: 200 }, "Greek Yogurt": { min: 250 }, Eggs: { min: 150 } };
+
+// Catalog foods outside the menu (supplements in FIXED_ITEMS are separate and unaffected).
+export const DISLIKED_FOODS = FOOD_CATALOG.map((f) => f.food).filter((n) => !MENU_FOODS.includes(n));

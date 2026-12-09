@@ -27,7 +27,7 @@ const NO_SOFT_FIXTURES = [
 
 describe("2026-11-27 targets through the full chain", () => {
   it("optimizer totals are within 3% of 2512 kcal, 228 g P, 248 g C, 71 g F", () => {
-    const plan = optimizeDay({ calorieTarget: 2512, proteinTarget: 228, fatTarget: 71, schedule: fromFuelTiming(EASY) });
+    const plan = optimizeDay({ calorieTarget: 2512, proteinTarget: 228, fatTarget: 71, schedule: fromFuelTiming(EASY), restrictToMenu: false });
     const t = (k) => plan.reduce((s, it) => s + it.per100g[k] * it.portion, 0);
     expect(within(t("cal"), 2512)).toBe(true);
     expect(within(t("p"), 228)).toBe(true);
@@ -126,8 +126,8 @@ describe("SOFT rules relax in order and are reported", () => {
   it.each(NO_SOFT_FIXTURES.map((a) => [a.calorieTarget, a]))(
     "%i kcal fixture: casein pre-bed relaxes, targets still hold within 3% of the SOFT-off plan",
     (_k, args) => {
-      const on = optimizeDay({ ...args, schedule: DEFAULT_SCHEDULE });
-      const off = optimizeDay({ ...args, schedule: DEFAULT_SCHEDULE, softRules: false });
+      const on = optimizeDay({ ...args, schedule: DEFAULT_SCHEDULE, restrictToMenu: false });
+      const off = optimizeDay({ ...args, schedule: DEFAULT_SCHEDULE, softRules: false, restrictToMenu: false });
       expect(on.relaxed).toContain("casein_pre_bed");
       const t = (p, k) => p.reduce((s, it) => s + it.per100g[k] * it.portion, 0);
       for (const k of ["cal", "p", "f"]) expect(within(t(on, k), t(off, k))).toBe(true);
@@ -135,7 +135,7 @@ describe("SOFT rules relax in order and are reported", () => {
   );
 
   it("buildDayEntries carries relaxed through (zero buffer: the default 3% buffer widens the budget so casein holds)", () => {
-    const rows = buildDayEntries({ ...NO_SOFT_FIXTURES[1], floorBufferPct: 0, schedule: DEFAULT_SCHEDULE });
+    const rows = buildDayEntries({ ...NO_SOFT_FIXTURES[1], floorBufferPct: 0, schedule: DEFAULT_SCHEDULE, restrictToMenu: false });
     expect(rows.relaxed).toContain("casein_pre_bed");
   });
 });
