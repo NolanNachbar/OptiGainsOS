@@ -65,13 +65,16 @@ describe("2026-11-27 reproduction", () => {
     expect(within(t.c, 248)).toBe(true);
     expect(within(t.f, 71)).toBe(true);
   });
-  // On Nolan's real menu (no oats, pasta, pork or peanut butter) carbs run a little
-  // higher because the fat comes from eggs and beef instead of peanut butter.
-  it("on his menu: kcal, protein and fat within 3%, carbs within 5%", () => {
+  // On Nolan's real menu the AV planner meets the protein anchor and fat floor exactly and
+  // carbs are the remainder (TNF: total protein dominates). Rice carries a few more kcal than
+  // its Atwater macros, so this 2512 kcal day lands ~227 g carbs: was "within 5% of 248",
+  // now within 10% of 248 and within 6% of the energy left after protein and fat.
+  it("on his menu: kcal, protein and fat within 3%, carbs are the remainder", () => {
     const t = planTotals(optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE }));
     expect(within(t.cal, 2512)).toBe(true);
     expect(within(t.p, 228)).toBe(true);
-    expect(within(t.c, 248, 0.05)).toBe(true);
+    expect(within(t.c, 248, 0.1)).toBe(true);
+    expect(within(t.c, (t.cal - 4 * t.p - 9 * t.f) / 4, 0.06)).toBe(true);
     expect(within(t.f, 71)).toBe(true);
   });
 });
@@ -175,7 +178,13 @@ describe("slotForRow", () => {
   });
 
   it("maps legacy rows deterministically with the default schedule", () => {
-    expect(slotForRow({ meal_type: "lunch", timing: "anytime", food_name: "Chicken Breast" })).toBe("midday");
+    // AV Randle split: on a run day chicken is the lean protein beside the post-run potatoes
+    // (was midday); on a no-run day it is the midday starch meal and beef/eggs go to dinner.
+    expect(slotForRow({ meal_type: "lunch", timing: "anytime", food_name: "Chicken Breast" })).toBe("dinner");
+    expect(slotForRow({ food_name: "Chicken Breast" }, sched({ runTime: null }))).toBe("midday");
+    expect(slotForRow({ food_name: "Beef 85/15" }, sched({ runTime: null }))).toBe("dinner");
+    expect(slotForRow({ food_name: "Gold Standard 100% Whey (Milk Chocolate)" })).toBe("pre_lift");
+    expect(slotForRow({ food_name: "Dextrose (Run Bottle)" }, sched({ runHard: false, runMinutes: 30 }))).toBe("afternoon");
     expect(slotForRow({ meal_type: "dinner", timing: "anytime", food_name: "Pork Loin" })).toBe("dinner");
     expect(slotForRow({ meal_type: "snack", timing: "anytime", food_name: "Greek Yogurt" })).toBe("pre_bed");
     expect(slotForRow({ meal_type: "breakfast", timing: "post", food_name: "Nutricost Dextrose" })).toBe("intra_lift");
@@ -245,10 +254,13 @@ describe("relaxed list is truthful", () => {
     expect(checked).toBeGreaterThan(0);
   });
 
-  it("no-run day dinner starch copy does not mention a run", () => {
+  // No-run day: the starch meal moved from dinner to midday (AV DgNuqHwEfxF, last meal is
+  // protein and fat), so the copy check follows it there.
+  it("no-run day starch copy does not mention a run", () => {
     const noRun = sched({ runTime: "06:00", liftTime: "06:00", nextSessionGapH: 12 });
     const plan = optimizeDay({ ...NOV27, schedule: noRun });
-    const starch = inSlot(plan, "dinner").filter((it) => ["Pasta (Cooked)", "Potatoes"].includes(it.food));
+    expect(inSlot(plan, "dinner").some((it) => ["Pasta (Cooked)", "Potatoes"].includes(it.food))).toBe(false);
+    const starch = inSlot(plan, "midday").filter((it) => ["Pasta (Cooked)", "Potatoes"].includes(it.food));
     expect(starch.length).toBeGreaterThan(0);
     for (const it of starch) {
       expect(it.why.text).not.toMatch(/run/i);
@@ -312,8 +324,20 @@ describe("leucine why is truthful", () => {
     expect(plan.relaxed).toContain("protein_per_feeding_leucine");
   });
 
+  // Was: the legacy whole-catalog plan's relaxed list is empty. Chicken now sits at the
+  // run-day dinner (AV Randle split), so that legacy plan's midday is eggs + oats, a real
+  // feeding short on leucine, and the flag is truthful. What this test guards still holds:
+  // the afternoon peanut butter is incidental protein, never counted as a feeding.
   it("incidental protein (peanut butter in afternoon) is not flagged", () => {
-    expect(nov27().relaxed).not.toContain("protein_per_feeding_leucine");
+    const plan = nov27();
+    const srcP = (slot) => inSlot(plan, slot).filter((it) => it.per100g.p >= 8).reduce((s, it) => s + it.per100g.p * it.portion, 0);
+    expect(inSlot(plan, "afternoon").some((it) => it.food === "Peanut Butter")).toBe(true);
+    expect(srcP("afternoon")).toBeLessThan(20);
+    const short = ["pre_lift", "post_lift", "midday", "afternoon", "dinner", "pre_bed"].filter(
+      (s) => srcP(s) >= 20 && slotLeucine(plan, s) < LEU_MIN,
+    );
+    expect(short).not.toContain("afternoon");
+    expect(nov27().relaxed.includes("protein_per_feeding_leucine")).toBe(short.length > 0);
   });
 });
 

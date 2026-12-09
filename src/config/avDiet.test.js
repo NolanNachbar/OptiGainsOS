@@ -79,9 +79,14 @@ describe.each(Object.entries(PHASES))("%s training day on the real menu", (_name
       expect(big, s).toBe(false);
     }
   });
+  // Was "pre_lift empty" (0 carbs / 0 fat). The whey scoop now sits pre-lift per AV DTL5MyUCM8E
+  // (20-40 g whey before training), so the bound is the whey's own trace carbs and fat.
   it("protein_only_preworkout: nothing but protein before the lift", () => {
-    expect(slotSum(rows, "pre_lift", "carbs_grams")).toBe(0);
-    expect(slotSum(rows, "pre_lift", "fats_grams")).toBe(0);
+    const t = T("protein_only_preworkout");
+    expect(slotSum(rows, "pre_lift", "protein_grams")).toBeGreaterThanOrEqual(t.whey_g_min);
+    expect(slotSum(rows, "pre_lift", "protein_grams")).toBeLessThanOrEqual(t.whey_g_max);
+    expect(slotSum(rows, "pre_lift", "carbs_grams")).toBeLessThanOrEqual(5);
+    expect(slotSum(rows, "pre_lift", "fats_grams")).toBeLessThanOrEqual(3);
   });
   it("glucose_during_training: glucose during the lift and the hard run", () => {
     expect(rows.some((r) => r.slot === "intra_lift" && r.food_name === "Nutricost Dextrose")).toBe(true);
