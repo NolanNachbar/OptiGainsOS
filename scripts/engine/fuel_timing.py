@@ -273,9 +273,16 @@ def carb_windows(rows, today, profile, carb_target_g):
         post_label = "Dinner" if rt >= _mins(POST_RUN_EVENING_FROM) else "Midday"
         starch.append((rt + 90, post_label))
     elif has_lift:
-        # Second starch window after the lift: Midday for a morning lift, else Pre-bed.
+        # Second starch window after the lift: Midday for a morning lift, else
+        # labelled by the clock time it lands at (~4 h after the lift).
         noon = _mins("12:00")
-        starch.append((noon, "Midday") if lt + 90 < noon else (lt + 240, "Pre-bed"))
+        if lt + 90 < noon:
+            starch.append((noon, "Midday"))
+        else:
+            t2 = lt + 240
+            lab = ("Afternoon" if t2 < _mins("17:00") else
+                   "Dinner" if t2 < _mins("21:00") else "Pre-bed")
+            starch.append((t2, lab))
 
     # Doses, scaled down together if they would eat more than `cap`.
     dose_sum = sum(g for _, _, g in doses)
