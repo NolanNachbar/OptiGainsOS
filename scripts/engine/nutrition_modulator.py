@@ -114,18 +114,19 @@ class NutritionModulator:
     POOR_SLEEP_FACTOR         = 0.70
     CUT_PROTEIN_G_PER_LB      = 1.35   # 1.2-1.5 g/lb to retain muscle ON A CUT (TNF cutting philosophy)
     BASE_PROTEIN_G_PER_LB     = 1.0    # ~1 g/lb when not cutting
-    # Bulk surplus over the adaptive TDEE. TNF's small-surplus prior: ~100 kcal
-    # over a scale-derived maintenance, 40-50 kcal minimum for any growth, aiming
-    # at a 0.25-0.75 lb/week gain (BBrain 30-Resources/Training-Science/concepts/
-    # "Bulking & Lean Gaining.md"). A tunable prior, not a rule; the scale trend
-    # is what should move it.
-    BULK_SURPLUS_KCAL         = 100
+    # Lean surplus (AV: DVHmtOjCAND / DTln6X-DRLL nutrient partitioning,
+    # DgV8JoVCJ5y skinny-fat lean first): maintenance +100..+250 kcal. # tunable
+    LEAN_SURPLUS_MIN_KCAL     = 100    # tunable
+    LEAN_SURPLUS_MAX_KCAL     = 250    # tunable
+    BULK_SURPLUS_KCAL         = 175    # tunable; the "bulk" phase target, inside the band
     MIN_FAT_G_PER_LB          = 0.33   # ~1/3 g/lb hormonal floor on fat (TNF); floored at 50g absolute
-    CARB_FLOOR_G_PER_DAY      = 30     # avg cut carbs/day; ×7 = the weekly budget that gets cycled
-    # On a cut the calorie target IS this floor (protein×4 + fat×9 + carbs×4), so these
-    # three constants ARE the prescription: at 183 lb they give 247p / 61f / 30c = 1657
-    # kcal, which is the TNF cutting protocol Nolan is running. Move one and you have
-    # moved his calorie target — they are not independent dials.
+    # Carbs are never cut (AV, De-frr9CIWu / DXNUR3qDTAd): no low-carb floor; carbs
+    # are the calorie remainder after protein and the fat floor on every phase.
+    # Protein feedings (AV, DWZ6fNHCIOB / DgQz7K2CAJJ): ~4 x ~35 g, ~2.5-3 g leucine each.
+    PROTEIN_FEEDINGS          = 4
+    PROTEIN_G_PER_FEEDING     = 35
+    LEUCINE_G_PER_FEEDING_MIN = 2.5
+    LEUCINE_G_PER_FEEDING_MAX = 3.0
     CARB_PREWORKOUT_MIN_G     = 20     # min carbs on any real training day (pre-workout fuel)
     # Non-cut (bulk/maintain) carb cycling (Nolan's call, 2026-07-27): the SAME
     # deficit-neutral mechanism as the cut branch below — carbs move to hard days,
@@ -249,102 +250,64 @@ class NutritionModulator:
 
         headroom = self._clamp(headroom, 0.0, 1.0)
 
-        # Muscle-preservation macros (computed first — they set the cut floor).
+        # Protein anchor (AV, DWZ6fNHCIOB / DgQz7K2CAJJ): the trigger is leucine per
+        # feeding, so the day's protein is spread over PROTEIN_FEEDINGS feedings of
+        # ~35 g (~2.5-3 g leucine each) instead of one or two big hits.
         protein_per_lb = self.CUT_PROTEIN_G_PER_LB if phase == "cut" else self.BASE_PROTEIN_G_PER_LB
         protein_g = round(protein_per_lb * bw) if bw > 0 else None
         fat_floor_g = max(50, round(self.MIN_FAT_G_PER_LB * bw)) if bw > 0 else 50
-        # Carbs: deficit-neutral cycling (Nolan's call, 2026-06-07). The week's carb
-        # budget (CARB_FLOOR_G_PER_DAY × 7) is distributed across days by glycogen
-        # demand: hard training days (volume + long cardio) get the carbs, rest days
-        # drop near zero. Weekly carbs — and therefore the weekly deficit — are
-        # unchanged; the carbs just land where they fuel performance. Falls back to
-        # a flat pre-workout target if the week's demand profile isn't available.
-        carb_target_g = None
-        if phase == "cut":
-            glyco_today = float(signals.get("glyco_today") or 0.0)
-            glyco_week  = float(signals.get("glyco_week") or 0.0)
-            weekly_carb_budget = self.CARB_FLOOR_G_PER_DAY * 7
-            if glyco_week > 0:
-                carb_target_g = round(weekly_carb_budget * glyco_today / glyco_week)
-                # Pre-workout minimum on any real training day so there's fuel in the tank.
-                if glyco_today > 0:
-                    carb_target_g = max(carb_target_g, self.CARB_PREWORKOUT_MIN_G)
-            else:
-                carb_target_g = self.CARB_FLOOR_G_PER_DAY
 
-        if phase == "cut" and bw > 0:
-            # Goal on a cut: lose fat as fast as possible. Drive the deficit as deep
-            # as possible DOWN TO the calorie floor that still hits the muscle-
-            # preservation macros (protein + fat floor + pre-workout carbs). No
-            # loss-rate cap — the only brakes are the recovery/strength gates
-            # (headroom) and the 4-6 week duration cap enforced elsewhere.
-            # The floor is the plain macro arithmetic. The optimizer's fixed staples
-            # live INSIDE these macros, not on top of them: the whey scoop (~120 kcal)
-            # is ~24g of protein already counted in protein_g, and the training-day
-            # dextrose (~28g, 112 kcal) IS the pre-workout carb budget counted in
-            # carb_target_g. Likewise the fat that rides along with real protein
-            # sources (beef, salmon, eggs) is fat grams counted against fat_floor_g.
-            # The only true feasibility pad is the sliver of dextrose the optimizer
-            # prepends beyond the day's carb target.
-            # (Historical: a 1.10 "real food overhead" plus a flat 232 kcal staple
-            # add-on double-counted these and inflated the cut target by ~400 kcal —
-            # ~2000 instead of the ~1600 the TNF macro floor implies. Removed 2026-07-06.)
-            DEXTROSE_G = 28
-            dextrose_overshoot_kcal = (
-                max(0, DEXTROSE_G - carb_target_g) * 4
-                if carb_target_g and carb_target_g > 0 else 0
-            )
-            floor_kcal   = (protein_g * 4 + fat_floor_g * 9
-                            + (carb_target_g or 0) * 4 + dextrose_overshoot_kcal)
-            max_deficit  = max(0.0, self.maintenance_kcal - floor_kcal)
-            kcal_deficit = round(max_deficit * headroom)
+        if phase == "cut":
+            # Cut: a plain calorie deficit off the adaptive TDEE, scaled by the cut
+            # gates (strength, ease, crash, cut_too_long). Carbs are NEVER cut
+            # (AV, De-frr9CIWu / DXNUR3qDTAd): the deficit comes out of total
+            # calories, and carbs are whatever remains after the protein anchor and
+            # the fat floor. The old keto-style CARB_FLOOR_G_PER_DAY = 30 cut is gone.
+            kcal_deficit = round(self.maintenance_kcal * target * headroom)
             calorie_target = round(self.maintenance_kcal - kcal_deficit)
-            deficit_ratio = round(kcal_deficit / self.maintenance_kcal, 3) if self.maintenance_kcal else 0.0
         else:
-            # Maintain and bulk (Nolan's call, 2026-09-27, the diet phase picker).
-            # These used to run the capped target-deficit model, so with no caller
-            # passing a target, "maintain" and "bulk" both ate ~25% under TDEE.
-            # Maintain is now the adaptive TDEE itself; bulk is TDEE plus a small
-            # surplus. The recovery gates exist to trim a deficit, and scaling a
-            # surplus by them runs backwards, so they don't touch these targets.
-            # phase arrives as "maintenance" from compute_athlete_state and as
-            # "maintain" from the profile; anything not "bulk" is maintain here.
+            # Maintain and bulk. "bulk" is the AV lean surplus: maintenance plus
+            # LEAN_SURPLUS_KCAL (DVHmtOjCAND / DTln6X-DRLL partitioning, DgV8JoVCJ5y
+            # lean first). The recovery gates trim deficits only, so they don't
+            # scale a surplus. phase arrives as "maintenance" or "maintain";
+            # anything not "bulk" is maintain here.
             target = 0.0
             headroom = 1.0
             gates = []
             kcal_deficit = -self.BULK_SURPLUS_KCAL if phase == "bulk" else 0
             calorie_target = round(self.maintenance_kcal - kcal_deficit)
-            deficit_ratio = round(kcal_deficit / self.maintenance_kcal, 3) if self.maintenance_kcal else 0.0
 
-            # Non-cut carb cycling (Nolan's call, 2026-07-27): same demand-weighted
-            # redistribution as the cut branch above, blended toward flat (see
-            # CARB_CYCLE_BLEND_NONCUT) since there's no deficit pushing a rest day
-            # toward near-zero carbs — just emphasis on hard days. `baseline_carbs`
-            # is the exact remainder useDailyTargets.js already derives today
-            # (calories − protein×4 − fat×9)/4, so this reproduces today's flat
-            # output whenever glyco data is missing or the blend is 0. The week's
-            # carb total — and by construction the week's average calorie target —
-            # is unchanged; only which day carries them moves.
-            if bw > 0:
-                baseline_carbs = max(0, round((calorie_target - protein_g * 4 - fat_floor_g * 9) / 4))
-                glyco_today_nc = float(signals.get("glyco_today") or 0.0)
-                glyco_week_nc  = float(signals.get("glyco_week") or 0.0)
-                weekly_carb_total = baseline_carbs * 7
-                raw_share = (glyco_today_nc / glyco_week_nc) if glyco_week_nc > 0 else (1.0 / 7)
-                blended_share = (self.CARB_CYCLE_BLEND_NONCUT * raw_share
-                                  + (1 - self.CARB_CYCLE_BLEND_NONCUT) * (1.0 / 7))
-                carb_target_g = round(weekly_carb_total * blended_share)
-                # Calorie target flexes with the day's carb allocation (mirrors the
-                # cut branch) — the swing nets to zero across the week since
-                # Σ blended_share = 1 for any blend value.
-                calorie_target += (carb_target_g - baseline_carbs) * 4
-                kcal_deficit = round(self.maintenance_kcal - calorie_target)
-                deficit_ratio = round(kcal_deficit / self.maintenance_kcal, 3) if self.maintenance_kcal else 0.0
+        carb_target_g = None
+        if bw > 0:
+            # Carbs = the remainder (De-frr9CIWu / DXNUR3qDTAd), cycled toward hard
+            # days with the weekly total held flat (Nolan's call, 2026-07-27; blend
+            # is # tunable). Same mechanism on every phase now.
+            baseline_carbs = max(0, round((calorie_target - protein_g * 4 - fat_floor_g * 9) / 4))
+            glyco_today_nc = float(signals.get("glyco_today") or 0.0)
+            glyco_week_nc  = float(signals.get("glyco_week") or 0.0)
+            weekly_carb_total = baseline_carbs * 7
+            raw_share = (glyco_today_nc / glyco_week_nc) if glyco_week_nc > 0 else (1.0 / 7)
+            blended_share = (self.CARB_CYCLE_BLEND_NONCUT * raw_share
+                              + (1 - self.CARB_CYCLE_BLEND_NONCUT) * (1.0 / 7))
+            carb_target_g = round(weekly_carb_total * blended_share)
+            calorie_target += (carb_target_g - baseline_carbs) * 4
+            kcal_deficit = round(self.maintenance_kcal - calorie_target)
+        deficit_ratio = round(kcal_deficit / self.maintenance_kcal, 3) if self.maintenance_kcal else 0.0
+
+        protein_feedings = None
+        if protein_g:
+            protein_feedings = {
+                "count": self.PROTEIN_FEEDINGS,
+                "g_per_feeding": round(protein_g / self.PROTEIN_FEEDINGS),
+                "target_g_per_feeding": self.PROTEIN_G_PER_FEEDING,
+                "leucine_g_min": self.LEUCINE_G_PER_FEEDING_MIN,
+                "leucine_g_max": self.LEUCINE_G_PER_FEEDING_MAX,
+            }
 
         if phase == "bulk":
             rationale = (f"Bulking: maintenance ({round(self.maintenance_kcal)} kcal) plus a "
-                         f"{self.BULK_SURPLUS_KCAL} kcal surplus. Aim for 0.25 to 0.75 lb a week "
-                         "on the scale trend.")
+                         f"{self.BULK_SURPLUS_KCAL} kcal lean surplus (AV: +100 to +250). Protein over "
+                         f"{self.PROTEIN_FEEDINGS} feedings; carbs stay in.")
         elif phase != "cut":
             rationale = (f"Maintaining: eating at your estimated maintenance "
                          f"({round(self.maintenance_kcal)} kcal).")
@@ -383,6 +346,7 @@ class NutritionModulator:
             "carb_target_g":         carb_target_g,
             "gates":                 gates,
             "rationale":             rationale,
+            "protein_feedings":      protein_feedings,
         }
 
     def to_dict(self) -> dict:

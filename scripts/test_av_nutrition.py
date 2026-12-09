@@ -54,7 +54,9 @@ for name, r in (("bulk", bulk), ("cut", cut)):
     check(f"{name} has protein_feedings", isinstance(f, dict))
     if isinstance(f, dict):
         check(f"{name} 4 feedings", f.get("count") == 4)
-        check(f"{name} ~35 g per feeding", 30 <= f.get("g_per_feeding", 0) <= 40)
+        check(f"{name} feedings target ~35 g", f.get("target_g_per_feeding") == 35)
+        check(f"{name} feedings cover the anchor, each >= 35 g",
+              f.get("g_per_feeding", 0) >= 35 and abs(f["g_per_feeding"] * 4 - r["protein_g"]) <= 4)
         check(f"{name} leucine 2.5..3 g", f.get("leucine_g_min") == 2.5 and f.get("leucine_g_max") == 3.0)
 maint = nm.recommend_deficit({"phase": "maintain", "bodyweight_lb": BW})
 check("maintain at maintenance", maint["calorie_target"] == round(M))
