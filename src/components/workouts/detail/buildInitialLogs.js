@@ -1,11 +1,15 @@
 import { getLastExercisePerformance } from "@/utils/exerciseStats";
 import { currentE1rm, loadForTarget } from "@/utils/e1rm";
-import { blockProgressionWeight, exerciseProgressionWeight, doubleSeed } from "@/utils/progressionRules";
+import { blockProgressionWeight, exerciseProgressionWeight, effectiveProgression, doubleE1rmSeed } from "@/utils/progressionRules";
+import { lookupExercise } from "@/ml/exerciseDB";
 import { flatProgressionSeed } from "@/utils/flatProgression";
 import { inferSetKind } from "@/utils/exerciseLibrary";
 import { applyEquipmentProfile } from "@/utils/equipmentProfile";
 import { orderExercisesForFatigue } from "@/utils/exerciseOrder";
 import { isRunEx, scaleWeightToReps, parseRepTarget, parseRirFromNotes, parseRirTarget, baseLiftName } from "./workoutDetailUtils";
+
+// Same lower-body set as programProgression.deriveSuggestedIncrement.
+const LOWER_PATTERNS = new Set(['Squat', 'Hinge', 'Lunge', 'Step', 'Bridge', 'Split Squat']);
 
 // Seeds the logger's exercise rows when a logging session starts.
 // Extracted verbatim from WorkoutDetail.jsx's init effect (no behavior change).
@@ -93,10 +97,15 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
         const e1 = currentE1rm(allWorkoutLogs, ex.name, { components: ex.components || [], anchor: ex.e1rm_anchor });
         const e1Load = (reps, rir) => loadForTarget(e1, reps, parseRirTarget(rir), loadStep);
         const targetReps = parseRepTarget(ex.rep_target);
-        // Double progression: prefill per-set rep targets (last reps + 1, or lo after a weight jump).
-        const dSeed = !ex.set_scheme && ex.progression?.type === 'double'
-          ? doubleSeed(allWorkoutLogs, ex) : null;
-        const flat = !ex.set_scheme && !ex.progression
+        // Double progression + e1RM: any lo-hi range progresses by default (last reps + 1,
+        // +step once every set hits hi), and a failure set whose e1RM is a full step
+        // ahead jumps the load straight there.
+        const prog = !ex.set_scheme
+          ? effectiveProgression(ex, { isLower: LOWER_PATTERNS.has(lookupExercise(ex.name)?.pattern), unit: weightUnit })
+          : null;
+        const dSeed = prog?.type === 'double'
+          ? doubleE1rmSeed(allWorkoutLogs, ex, prog, (reps) => e1Load(reps, ex.rir_target ?? 0)) : null;
+        const flat = !ex.set_scheme && !ex.progression && !prog
           ? flatProgressionSeed(allWorkoutLogs, ex, { isHold, loadStep }) : null;
         const scaledWeight = lastPerf?.lastWeight && lastPerf?.lastReps
           ? scaleWeightToReps(lastPerf.lastWeight, lastPerf.lastReps, targetReps)
@@ -133,7 +142,7 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
             }).map((s, setIndex) => ({ ...s, set_number: setIndex + 1 }))
           // All sets default to working type at working weight
           : Array.from({ length: numSets }, (_, setIndex) => {
-              const seedWeight = exerciseProgressionWeight(allWorkoutLogs, ex)
+              const seedWeight = dSeed?.weight || exerciseProgressionWeight(allWorkoutLogs, ex)
                 || e1Load(targetReps, ex.rir_target) || targets?.workingWeight || scaledWeight;
               let reps = dSeed?.reps[setIndex] ?? targetReps;
               let weight = seedWeight;

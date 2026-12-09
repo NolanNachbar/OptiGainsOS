@@ -286,9 +286,10 @@ def simulate_and_score(kalman, action, load_history, w_pst, w_str):
     load_seq = [ACTION_TSS[action]] + [ACTION_TSS[default[d % len(default)]] for d in range(1, 14)]
     snaps    = kalman.simulate_forward(load_seq)
     hist     = list(load_history[-28:]) + load_seq
+    h        = len(hist) - len(load_seq)  # real days in hist (<= 28), not len(load_history)
     max_acwr = 0.0
     for i in range(len(load_seq)):
-        win = hist[max(0, len(load_history)-28+i): len(load_history)+i+1]
+        win = hist[max(0, h-28+i): h+i+1]
         if len(win) >= 7:
             acwr = (sum(win[-7:])/7.0) / (sum(win)/len(win) + 1e-5)
             max_acwr = max(max_acwr, acwr)
@@ -313,10 +314,8 @@ def simulate_and_score(kalman, action, load_history, w_pst, w_str):
 
 def select_action(kalman, load_history, acwr, overreaching):
     # Matches the daily prescriber's athlete preferences: NO intensity downscaling
-    # (always full working weight), NO auto-LIGHT on ACWR, NO deloads. Only a true
-    # HRV-crash overreach rests; ACWR is informational here.
-    if overreaching:
-        return "REST", 1.0
+    # (always full working weight), NO auto-LIGHT on ACWR, NO deloads, NO forced
+    # rest on overreach. ACWR and overreach are informational only.
     w_pst, w_str = deadline_weights()
     scores      = {a: simulate_and_score(kalman, a, load_history, w_pst, w_str) for a in ACTION_TSS}
     best        = max(scores, key=scores.get)
@@ -1275,9 +1274,10 @@ def main():
     #     already-calibrated overreach detector — same intent, grounded constants.
     _test_running = bool(active_vol)
     _fatigue_state = guardrail.check_overreaching([], [], acwr_global)["fatigue_state"]
-    _fatigue_halt = _fatigue_state != "NORMAL"
-    if _fatigue_halt:
-        print(f"  Exploration probe suppressed — guardrail fatigue_state={_fatigue_state}.")
+    # Advisory only: fatigue state is logged, never suppresses the probe.
+    _fatigue_halt = False
+    if _fatigue_state != "NORMAL":
+        print(f"  Fatigue state {_fatigue_state} (advisory, probe still runs).")
     if not already_ran and not _test_running and not _fatigue_halt:
         # A running specialization block locks BOTH its arms out of the bandit. A
         # +1-set probe on the control would destroy the contrast the block exists to
@@ -1368,7 +1368,7 @@ def main():
     recovery_cost_mult = 1.0 / max(0.5, 1.0 - ETA_DEFICIT * _deficit_ratio)
 
     plan = plan_week(landmarks_lc, tsb_now, phase_now, goal_prio, deadline_mult,
-                     days_available=6, vdot_gap=vdot_gap, learned_freq=learned_freq,
+                     days_available=7, vdot_gap=vdot_gap, learned_freq=learned_freq,
                      muscle_emphasis=emphasis, recovery_cost_mult=recovery_cost_mult)
     if _deficit_ratio > 0:
         print(f"  E9 deficit coupling: deficit_ratio={_deficit_ratio:.2f} → "
@@ -1385,7 +1385,7 @@ def main():
     # it just guarantees the probe is actually visible instead of silently dropped.
     if exploration_delta:
         baseline_plan = plan_week(landmarks_lc_unprobed, tsb_now, phase_now, goal_prio,
-                                   deadline_mult, days_available=6, vdot_gap=vdot_gap,
+                                   deadline_mult, days_available=7, vdot_gap=vdot_gap,
                                    learned_freq=learned_freq, muscle_emphasis=emphasis,
                                    recovery_cost_mult=recovery_cost_mult)
         baseline_targets = {m: int(v) for m, v in baseline_plan["set_targets"].items()}

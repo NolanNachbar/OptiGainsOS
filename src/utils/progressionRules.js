@@ -97,6 +97,39 @@ export const doubleSeed = (logs, exercise, progression = exercise?.progression) 
   return null;
 };
 
+/**
+ * The rule a scheme-less exercise actually runs. An explicit `type` wins. Otherwise
+ * any "lo-hi" rep range defaults to double progression, so program exercises (the
+ * builder writes {weight_increment, daily_min_pct}, never a type) still progress.
+ * Default step: +5 lb upper / +10 lb lower (2.5 / 5 kg), or the builder's
+ * weight_increment when set. Returns null when no rule applies.
+ */
+export const effectiveProgression = (exercise, { isLower = false, unit = 'lbs' } = {}) => {
+  const p = exercise?.progression;
+  if (p?.type) return p;
+  if (!/^\d+\s*-\s*\d+/.test(String(exercise?.rep_target ?? ''))) return null;
+  const fallback = unit === 'kg' ? (isLower ? 5 : 2.5) : (isLower ? 10 : 5);
+  return { ...(p || {}), type: 'double', step: Number(p?.weight_increment) > 0 ? Number(p.weight_increment) : fallback };
+};
+
+/**
+ * Double progression, overridden upward by e1RM. Failure sets measure strength
+ * exactly, so when the current e1RM puts the load for `lo` reps at least one step
+ * above the double-progression weight, jump straight there with reps at lo.
+ * e1RM never lowers the load: a short session holds (stall handling lives in
+ * programProgression). `e1Load(reps)` returns a load or null.
+ */
+export const doubleE1rmSeed = (logs, exercise, progression, e1Load) => {
+  const d = doubleSeed(logs, exercise, progression);
+  if (!d) return null;
+  const lo = Number(String(exercise.rep_target).match(/^(\d+)/)[1]);
+  const jump = e1Load?.(lo);
+  if (jump && jump >= d.weight + Number(progression.step)) {
+    return { ...d, weight: jump, reps: d.reps.map(() => lo), e1rmJump: true };
+  }
+  return d;
+};
+
 /** double progression weight (see doubleSeed). */
 export const doubleWeight = (logs, exercise, progression = exercise?.progression) =>
   doubleSeed(logs, exercise, progression)?.weight ?? null;

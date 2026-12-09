@@ -285,12 +285,15 @@ def simulate_trajectory(
 
     # Track ACWR across simulation (EWMA, not exact rolling window)
     hist = list(load_history[-28:]) + load_seq  # extend with simulated loads
+    # Index from the real days actually in hist (<= 28). Using len(load_history)
+    # here pulled simulated future days into the chronic window once history > 28.
+    h          = len(hist) - len(load_seq)
     max_acwr   = 0.0
     min_tsb    = float("inf")
     total_load = sum(load_seq)
 
     for i in range(len(load_seq)):
-        window = hist[max(0, len(load_history) - 28 + i): len(load_history) + i + 1]
+        window = hist[max(0, h - 28 + i): h + i + 1]
         if len(window) >= 7:
             acute   = sum(window[-7:]) / 7.0
             chronic = sum(window) / len(window)
@@ -362,10 +365,9 @@ def select_action(
     """
     Evaluate all candidate actions and return (best_action, best_intensity, scores).
 
-    Returns early with REST if overreaching is detected — no simulation needed.
+    `overreaching` is advisory only: it is surfaced in the engine output and
+    brief but never overrides the chosen action. He trains 7 days and decides.
     """
-    if overreaching:
-        return "REST", 0.7, {}
 
     w_pst, w_str = deadline_weights()
 
