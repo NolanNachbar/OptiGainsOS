@@ -26,7 +26,8 @@ for split, rows in hb.HYPERTROPHY.items():
         assert 4 <= int(lo) <= int(hi) <= 15, reps
 _three = [n for n, s, *_ in hb.HYPERTROPHY["upper_a"] if s == 3]
 assert "Cable Lateral Raise" in _three and "Bench Press" in _three
-assert all(n == "Cable Lateral Raise" or "isolation" not in sg._EX_BY_NAME[hb.catalog_name(n)]["pattern"]
+_WEAK = {"Cable Lateral Raise", "Dumbbell Shrug", "Face Pull"}   # physique weak points (2026-12-08)
+assert all(n in _WEAK or "isolation" not in sg._EX_BY_NAME[hb.catalog_name(n)]["pattern"]
            for n in _three), _three
 
 # 2) the new catalog entry has an equipment profile
@@ -45,7 +46,8 @@ def names(split, **kw):
 ua = sg._build_session("upper_a", 1.0, 0.0, block="hypertrophy")
 assert [e["name"] for e in ua] == [r[0] for r in hb.HYPERTROPHY["upper_a"]]
 assert "Weighted Dip" in names("upper_a"), "Weighted Dip stays on Upper A"
-assert names("upper_a")[0] == "Bench Press", "heavy Bench Press leads Upper A (AV DVrjCumiIdm)"
+assert "Bench Press" in names("upper_a"), "heavy Bench Press stays on Upper A"
+assert "Incline" in names("upper_a")[0], "upper chest (weak point) opens Upper A"
 assert not any("(" in n for n in names("upper_a") + names("upper_b")), \
     "no bench top set / back-off rows in the block: plain working sets"
 assert next(e["sets"] for e in ua if e["name"] == "Bench Press") >= 3

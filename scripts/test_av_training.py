@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""AV size training: heavy Bench Press leads Upper A (DVrjCumiIdm, DfAe7pbkWj3), the
-fixed upper lists stay inside the F19 caps and alternate press/pull, the weekly
+"""Size training (TNF, Nolan 2026-12-08): weak points open each upper session
+(upper chest on A, side delts on B), heavy Bench Press stays on Upper A, no Barbell
+Row (TNF F tier), weak-point weekly direct-set minimums are met, the fixed upper
+lists stay inside the F19 caps and alternate press/pull, the weekly
 interval run is sprint work (DNjPCu5tlle) with the goal-pace piece kept, and the OCS
 add-ons stay last with push-ups before plank.
 
@@ -19,9 +21,13 @@ from engine import hypertrophy_block as hb  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA, UB = hb.HYPERTROPHY["upper_a"], hb.HYPERTROPHY["upper_b"]
 
-# 1) Bench Press is back as the heavy lead lift on Upper A
-assert UA[0][0] == "Bench Press", UA[0]
-_, sets, reps, rir = UA[0]
+# 1) Heavy Bench Press stays on Upper A (no longer the opener); weak points open
+_BENCH = next(r for r in UA if r[0] == "Bench Press")
+assert UA[0][0] != "Bench Press"
+assert "Incline" in UA[0][0], UA[0]             # upper chest first while fresh
+assert UB[0][0] == "Cable Lateral Raise", UB[0]  # side delts first while fresh
+assert not any("Barbell Row" in n or "Behind" in n for n, *_ in UA + UB)
+_, sets, reps, rir = _BENCH
 lo, hi = (int(x) for x in reps.split("-"))
 assert sets >= 3 and lo <= 5 and rir in (1, 2), UA[0]
 src = open(os.path.join(HERE, "engine", "hypertrophy_block.py")).read()
@@ -47,13 +53,30 @@ for rows in (UA, UB):
     assert sum(cat(n) == "press" for n, _ in big) >= 2, big
     assert sum(cat(n) == "pull" for n, _ in big) >= 2, big
 
-# 3) F19 caps and strict press/pull alternation on the fixed lists
+# 3) F19 caps and strict press/pull alternation on the fixed lists; Upper A keeps
+#    the extra on press, Upper B never has fewer pulls than presses
 assert len(UA) <= 9 and len(UB) <= 8, (len(UA), len(UB))
-for rows, lead in ((UA, "press"), (UB, "pull")):
+for rows, more, fewer in ((UA, "press", "pull"), (UB, "pull", "press")):
     c = [cat(n) for n, *_ in rows if cat(n) != "x"]
-    assert c[0] == lead and all(c[i] != c[i + 1] for i in range(len(c) - 1)), c
-    other = "pull" if lead == "press" else "press"
-    assert 0 <= c.count(lead) - c.count(other) <= 1, c
+    assert all(c[i] != c[i + 1] for i in range(len(c) - 1)), c
+    assert 0 <= c.count(more) - c.count(fewer) <= 1, c
+
+# 3b) weak-point weekly direct sets (1.75 x cycle, primary credit), per-session cap
+from engine.muscle_map import get_muscle_credit  # noqa: E402
+weekly = {}
+for rows in (UA, UB):
+    per = {}
+    for n, s_, *_ in rows:
+        for m, c in get_muscle_credit(n).items():
+            if c >= 1.0:
+                weekly[m] = weekly.get(m, 0) + s_
+                per[m] = per.get(m, 0) + s_
+    assert all(v <= 8 for v in per.values()), per   # TNF per-session cap ~6-8
+weekly = {m: v * 1.75 for m, v in weekly.items()}
+for m, need in {"upper_chest": 9, "side_delts": 10, "traps": 8, "rear_delts": 8,
+                "back": 16, "chest": 9}.items():
+    assert weekly.get(m, 0) >= need, (m, weekly.get(m, 0))
+assert any(n == "Dumbbell Shrug" for n, *_ in UA), "traps on Upper A too"
 assert "Weighted Dip" in [r[0] for r in UA] and "Dumbbell Shrug" in [r[0] for r in UB]
 assert "lower_squat_primary" not in hb.HYPERTROPHY
 
