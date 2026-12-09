@@ -135,6 +135,7 @@ export const RULES = [
     tier: EVIDENCE_TIERS.STRONG,
     text: 'After a workout eat fast, low-residue, low-fat carbs: white rice, cream of rice, hot potatoes.',
     source: 'aestheticvillain DTWJD1UjajW, DWZ6fNHCIOB',
+    tunable: { fat_cap_g_per_slot: 5, slots: ['post_lift'] }, // tunable
   },
   {
     id: 'no_fat_around_training',
@@ -148,12 +149,14 @@ export const RULES = [
     tier: EVIDENCE_TIERS.SOFT,
     text: 'Carbs come from white rice and well-cooked potatoes, eaten with protein.',
     source: 'aestheticvillain DXNUR3qDTAd, DVhNwBSiD0c',
+    tunable: { carb_foods: ['white rice', 'potatoes'] }, // tunable
   },
   {
     id: 'avoid_oats_legumes_raw_veg',
     tier: EVIDENCE_TIERS.SOFT,
     text: 'Avoid oats, legumes and raw vegetables; they ferment in a damaged gut.',
     source: 'aestheticvillain DXNUR3qDTAd, DV9jA7gCFc7, DVZb3Z6jaQD',
+    tunable: { avoid: ['oats', 'legumes', 'raw vegetables'] }, // tunable
   },
 ];
 
