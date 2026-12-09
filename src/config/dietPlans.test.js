@@ -178,9 +178,10 @@ describe("slotForRow", () => {
   });
 
   it("maps legacy rows deterministically with the default schedule", () => {
-    // AV Randle split: on a run day chicken is the lean protein beside the post-run potatoes
-    // (was midday); on a no-run day it is the midday starch meal and beef/eggs go to dinner.
-    expect(slotForRow({ meal_type: "lunch", timing: "anytime", food_name: "Chicken Breast" })).toBe("dinner");
+    expect(slotForRow({ meal_type: "lunch", timing: "anytime", food_name: "Chicken Breast" })).toBe("midday");
+    // AV planner rows carry their meal; bare food names follow the run / no-run split.
+    expect(slotForRow({ meal_type: "dinner", timing: "anytime", food_name: "Chicken Breast" })).toBe("dinner");
+    expect(slotForRow({ food_name: "Chicken Breast" })).toBe("dinner");
     expect(slotForRow({ food_name: "Chicken Breast" }, sched({ runTime: null }))).toBe("midday");
     expect(slotForRow({ food_name: "Beef 85/15" }, sched({ runTime: null }))).toBe("dinner");
     expect(slotForRow({ food_name: "Gold Standard 100% Whey (Milk Chocolate)" })).toBe("pre_lift");
