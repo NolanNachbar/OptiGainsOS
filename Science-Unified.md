@@ -9,6 +9,11 @@ origin: distilled
 tags: [optigains, training-science, architecture, hypertrophy, strength, concurrent]
 ---
 
+> SUPERSEDED (2026-12-08) for nutrition, hormones, supplements, sleep and lifestyle by
+> `docs/AV_PROTOCOL.md` (data: `src/data/avProtocol.json`). Training now follows the
+> size-first TNF model (weak points first, fixed hypertrophy block). Kept for history.
+
+
 # OptiGainsOS: Unified System Architecture and Technical Specification
 
 Provenance: this document supersedes `Science.md` and `sciencev2.md` as of 2026-06-18.
