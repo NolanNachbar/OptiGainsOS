@@ -1968,6 +1968,77 @@
         "label": "Vitamin D as metabolic set-point: high D lowers myostatin and improves leptin; k",
         "dose": ""
       }
+    },
+    {
+      "id": "thyroid_t4_to_t3_nutrients",
+      "domain": "supplement",
+      "advice": "A long carb deficit lowers free T3 and raises reverse T3. Daily amounts he shows: selenium 100 to 200 mcg (runs the T4 to T3 conversion enzymes), zinc 15 to 30 mg, copper 1 to 2 mg, iodine about 150 mcg, plus vitamins A, B12 and D. Iodine alone will not fix it. Signs of low T3 he lists: cold, stalled fat loss, rising LDL, hair thinning, low libido and lower testosterone.",
+      "dose": "selenium 100-200 mcg, zinc 15-30 mg, copper 1-2 mg, iodine ~150 mcg",
+      "timing": "daily",
+      "foods": [],
+      "his_caution": "Hammering iodine alone will not fix it.",
+      "sources": [
+        "DgRHKMAIuKT"
+      ],
+      "engine_hook": "checklist",
+      "checklist": {
+        "when": "daily",
+        "label": "Thyroid support: selenium, zinc, copper, iodine, A/B12/D",
+        "dose": "selenium 100-200 mcg, zinc 15-30 mg, copper 1-2 mg, iodine ~150 mcg"
+      }
+    },
+    {
+      "id": "glycine_morning_and_bed",
+      "domain": "supplement",
+      "advice": "Glycine: 5 g in the morning for insulin resistance, 3 to 10 g before bed for sleep. He says it stimulates him so he does not take it at night; test it yourself.",
+      "dose": "5 g morning; 3-10 g before bed",
+      "timing": "morning or bed",
+      "foods": [],
+      "his_caution": "Stimulates him, so he skips it at night; test on yourself.",
+      "sources": [
+        "DgbboNSh3kz",
+        "DgLMQqjkVw5"
+      ],
+      "engine_hook": "checklist",
+      "checklist": {
+        "when": "morning",
+        "label": "Glycine",
+        "dose": "5 g morning (3-10 g before bed if it helps sleep)"
+      }
+    },
+    {
+      "id": "dht_raise_and_avoid",
+      "domain": "hormone",
+      "advice": "To raise DHT: enough testosterone, a working conversion (thyroid T3, enough carbs, low inflammation, sleep, low stress, lean), zinc if deficient; creatine and boron on thin evidence. Avoid finasteride, dutasteride and saw palmetto; lion's mane and reishi are on his avoid list too.",
+      "dose": "",
+      "timing": "",
+      "foods": [],
+      "his_caution": "Finasteride and dutasteride are prescription drugs; stopping them is a medical decision.",
+      "sources": [
+        "DgdJ2OGRHKE"
+      ],
+      "engine_hook": "checklist",
+      "checklist": {
+        "when": "daily",
+        "label": "DHT support: sleep, carbs, zinc; avoid saw palmetto, lion's mane, reishi",
+        "dose": ""
+      }
+    },
+    {
+      "id": "beef_lamb_over_pork",
+      "domain": "avoid",
+      "advice": "Beef and lamb over pork: Trichinella, pork tapeworm cysts, toxoplasma, hepatitis E from undercooked liver, ractopamine and antibiotic use in conventional pork; ruminants convert dietary PUFA to saturated fat, pigs do not (conventional pork fat is 10-20% linoleic acid vs 2-4% in beef and lamb). If you eat pork: pastured or acorn-fed, cooked through.",
+      "dose": "",
+      "timing": "",
+      "foods": [
+        "beef",
+        "lamb"
+      ],
+      "his_caution": "",
+      "sources": [
+        "DgeAdC4hY8-"
+      ],
+      "engine_hook": "menu"
     }
   ]
 }
