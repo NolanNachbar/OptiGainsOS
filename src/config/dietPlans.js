@@ -609,8 +609,15 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   if (food === "Dextrose (Run Bottle)") return intraRunQualifies(s) ? "intra_run" : "afternoon";
   if (food === "Honey") return intraRunQualifies(s) ? "intra_run" : "post_lift";
   if (food === "Raisins") return intraRunQualifies(s) ? "intra_run" : "afternoon";
-  if (FAT_MEAL_FOODS.has(food)) return mealSlots(s).fat;
-  if (STARCH_MEAL_FOODS.has(food)) return mealSlots(s).starch;
+  if (FAT_MEAL_FOODS.has(food) || STARCH_MEAL_FOODS.has(food)) {
+    // The AV planner writes these with timing "anytime" and meal_type lunch/dinner, so a saved
+    // row maps back by its meal. Greedy-path rows (eggs "post", or no meal) keep the classic
+    // layout: protein-and-fat foods and chicken at midday, potatoes at dinner.
+    const meal = row?.meal_type ?? row?.meal;
+    if ((row?.timing ?? "anytime") === "anytime" && (meal === "lunch" || meal === "dinner")) return meal === "lunch" ? "midday" : "dinner";
+    if (!meal) return FAT_MEAL_FOODS.has(food) ? mealSlots(s).fat : mealSlots(s).starch;
+    return food === "Potatoes" ? "dinner" : "midday";
+  }
   if (FOOD_SLOT[food]) return FOOD_SLOT[food];
   const meal = row?.meal_type ?? row?.meal;
   const timing = row?.timing;
@@ -808,12 +815,21 @@ const AV = {
   starchMealFatMaxG: 7.8, // tunable: no_carbs_with_fat_randle, lean protein with the starch (DTWJD1UjajW)
   fatMealCarbMaxG: 9.5, // tunable: carbs_around_training_last_meal_protein_fat (DgNuqHwEfxF)
   lastMealCarbMaxG: 19.5, // tunable: last_meal_carb_cap_g 20 (DgNuqHwEfxF)
-  bedProteinG: [35.5, 44.5], // tunable: casein_before_bed, 40 g (DKnP-YiNfeG)
+  bedProteinG: [40.5, 44.5], // tunable: casein_before_bed, 40 g (DKnP-YiNfeG)
   feedingMinProteinG: 26, // tunable: leucine_every_meal, 30-40 g a feeding (DTOYRhTjcDn)
   feedingMinLeucineG: 2.6, // tunable: leucine_every_meal, 2.5-3 g (DgQz7K2CAJJ)
-  slotProteinCapsG: [54.5, 70, 95], // tunable: 35-40 g a feeding beats 70 g (DQz7uEmjXND); relaxed in order only when the target needs it
+  slotProteinCapsG: [54.5, 70, 95], // tunable: four feedings of 35 g beat two of 70 g (DgQz7K2CAJJ slide 7); relaxed in order only when the target needs it
+  // TNF (Protein & Nutrition for Hypertrophy): total daily protein dominates and nothing is gained
+  // above the anchor, so protein over the anchor is capped and priced above extra fat.
+  proteinCeilingPct: 1.1, // tunable
+  proteinOverPenalty: 0.03, // tunable: $ per g over the anchor; leftover kcal go to carbs, then fat
+  fatOverPenalty: 0.01, // tunable: $ per g over the fat ceiling, only when carbs are capped out
+  bottleCeilPct: 1.25, // tunable: run bottle = rule dose (intraRunCarbsG) up to +25%, never cheap filler
   slotKcalMax: 995, // tunable: practical single-meal size (Nolan)
-  starchCapG: 700, // tunable: practical daily rice / potato portions (Nolan)
+  // Rice and potatoes each sit in ONE meal, so this is both the per-meal and the daily cap per
+  // food. 700 g cooked is a 3000+ kcal bulker's portion (Nolan); AV's own post-workout figure is
+  // smaller, 100-200 g (DTL5MyUCM8E slide 7). Lower it only if the day can still reach 98% kcal.
+  starchCapG: 700, // tunable
   minStarchG: 150, // tunable: carb_sources_rice_potatoes, a real serving (DXNUR3qDTAd)
   starchMealCarbMinG: 40, // tunable: post_exercise_carbs dose at the starch meal (DTWJD1UjajW)
   kcalPenalty: 0.05, // $ per kcal off target: dominates any food cost, so the target wins
@@ -855,7 +871,8 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   const bottle = byFood["Dextrose (Run Bottle)"];
   if (bottle && intraRunQualifies(schedule)) {
     const lo = Math.ceil((intraRunCarbsG(schedule.runMinutes) / bottle.per100g.c) * 100) / 100;
-    base.push(v(bottle, "intra_run", Math.min(lo, bottle.max / 100), bottle.max / 100));
+    const hi = Math.min(bottle.max / 100, Math.floor(lo * AV.bottleCeilPct * 100) / 100);
+    base.push(v(bottle, "intra_run", Math.min(lo, hi), hi));
   }
   const fatHi = fatTarget * (1 + FAT_CEILING_PCT);
   const minCarbs = RULE_BY_ID.carbs_not_cut_energy.tunable.min_carbs_g;
@@ -864,9 +881,9 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   const solveFor = (eggsG, pCap) => {
     const vars = [...base, v(byFood["Eggs"], fatSlot, eggsG / 100, eggsG / 100)];
     const n = vars.length;
-    // extra columns: kcal under, kcal over, carbs under
-    const c = [...vars.map((x) => price100(x.item)), AV.kcalPenalty, AV.kcalPenalty, aggressiveCut ? 0 : AV.carbPenalty];
-    const row = (fn) => [...vars.map(fn), 0, 0, 0];
+    // extra columns: kcal under, kcal over, carbs under, protein over anchor, fat over ceiling
+    const c = [...vars.map((x) => price100(x.item)), AV.kcalPenalty, AV.kcalPenalty, aggressiveCut ? 0 : AV.carbPenalty, AV.proteinOverPenalty, AV.fatOverPenalty];
+    const row = (fn) => [...vars.map(fn), 0, 0, 0, 0, 0];
     const rows = [];
     vars.forEach((x, i) => {
       rows.push({ a: row((_, j) => (j === i ? 1 : 0)), op: ">=", b: x.lo });
@@ -887,11 +904,13 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     rows.push({ a: inSlot(fatSlot, (it) => it.per100g.c), op: "<=", b: AV.fatMealCarbMaxG });
     rows.push({ a: inSlot("pre_bed", (it) => it.per100g.c), op: "<=", b: AV.lastMealCarbMaxG });
     const tot = (k) => row((x) => x.item.per100g[k]);
-    rows.push({ a: [...vars.map((x) => x.item.per100g.cal), 1, -1, 0], op: "=", b: calorieTarget });
+    rows.push({ a: [...vars.map((x) => x.item.per100g.cal), 1, -1, 0, 0, 0], op: "=", b: calorieTarget });
     rows.push({ a: tot("p"), op: ">=", b: proteinTarget });
     rows.push({ a: tot("f"), op: ">=", b: fatTarget });
-    rows.push({ a: tot("f"), op: "<=", b: fatHi });
-    rows.push({ a: [...vars.map((x) => x.item.per100g.c), 0, 0, 1], op: ">=", b: minCarbs });
+    rows.push({ a: [...vars.map((x) => x.item.per100g.p), 0, 0, 0, -1, 0], op: "<=", b: proteinTarget });
+    rows.push({ a: tot("p"), op: "<=", b: proteinTarget * AV.proteinCeilingPct });
+    rows.push({ a: [...vars.map((x) => x.item.per100g.f), 0, 0, 0, 0, -1], op: "<=", b: fatHi });
+    rows.push({ a: [...vars.map((x) => x.item.per100g.c), 0, 0, 1, 0, 0], op: ">=", b: minCarbs });
     const x = lpMin(c, rows);
     if (!x) return null;
     const obj = c.reduce((s, ci, i) => s + ci * x[i], 0);
@@ -909,13 +928,20 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     // Accept this spread cap when it lands within the 2% under-target band of the raw target.
     if (!best || best.under > calorieTarget * 0.045) continue;
     const plan = best.vars
-      .map((x, i) => ({ ...x.item, portion: Math.round(best.x[i] * 100) / 100 }))
+      .map((x, i) => ({
+        ...x.item,
+        // Two-meal foods are written as lunch/dinner + anytime so slotForRow maps a saved row back.
+        ...(FAT_MEAL_FOODS.has(x.item.food) || STARCH_MEAL_FOODS.has(x.item.food)
+          ? { meal: x.slot === "midday" ? "lunch" : "dinner", timing: "anytime" }
+          : {}),
+        portion: Math.round(best.x[i] * 100) / 100,
+      }))
       .filter((it) => it.portion > 0);
     if (best.over > 50) plan.calorieOverage = Math.round(best.over);
     if (ci > 0) {
       plan.proteinSpreadShortfall =
         `Protein target ${Math.round(proteinTarget)} g does not fit in feedings of ${AV.slotProteinCapsG[0]} g; ` +
-        `largest feeding allowed up to ${pCap} g (AV leucine_every_meal, DQz7uEmjXND).`;
+        `largest feeding allowed up to ${pCap} g (AV leucine_every_meal, DgQz7K2CAJJ).`;
     }
     return plan;
   }

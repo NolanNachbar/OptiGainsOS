@@ -201,7 +201,9 @@ export function fromFuelTiming(json) {
   return {
     liftTime: HHMM.test(j.lift_time) ? j.lift_time : DEFAULT_SCHEDULE.liftTime,
     fasted: typeof j.fasted === 'boolean' ? j.fasted : DEFAULT_SCHEDULE.fasted,
-    runTime: HHMM.test(j.run_time) ? j.run_time : DEFAULT_SCHEDULE.runTime,
+    // An engine row with run_time null is a lift-only day: keep the null (no run). The default
+    // run time applies only when the row is missing or carries no run_time at all.
+    runTime: j.run_time === null ? null : HHMM.test(j.run_time) ? j.run_time : DEFAULT_SCHEDULE.runTime,
     runMinutes: posNum(j.run_minutes) ? j.run_minutes : DEFAULT_SCHEDULE.runMinutes,
     runHard: typeof j.run_hard === 'boolean' ? j.run_hard : DEFAULT_SCHEDULE.runHard,
     nextSessionGapH: posNum(j.next_session_gap_h) ? j.next_session_gap_h : DEFAULT_SCHEDULE.nextSessionGapH,
