@@ -10,7 +10,7 @@ What it does:
   2. Runs a 14-day forward simulation using the Banister Kalman model.
   3. Evaluates candidate today-actions (REST / CARDIO / CALISTHENICS / STRENGTH /
      MIXED / DELOAD) against a dual reward function:
-       reward = w_pst × PST_readiness_gain + w_str × strength_progress
+       reward = w_hyp × hypertrophy_value + w_str × strength_progress
                - penalty_fatigue - penalty_acwr
   4. Selects the action that maximizes the 14-day trajectory score.
   5. Calls SessionGenerator to build the full session prescription.
@@ -93,7 +93,7 @@ def _ensure_user_id():
     # Resolving USER_ID makes a live network call, which must never fire just
     # from importing this module — validate_convergence_fixes.py (and CI's
     # placeholder-credential test run) imports it purely for its module-level
-    # constants (PST_READINESS_VALUE etc.), not to run the prescriber.
+    # constants (HYPERTROPHY_VALUE etc.), not to run the prescriber.
     global USER_ID
     if not USER_ID:
         USER_ID = _resolve_user_id()
@@ -120,31 +120,22 @@ ACTION_TSS = {
 # MPC horizon (days to simulate forward)
 HORIZON = 14
 
-# Reward function weights. FLAT — no deadline urgency ramp (Nolan's call,
-# 2026-09-01). The old ramp walked w_pst 0.50 -> 0.90 over the 90 days before
-# Aug 31 and then, because days_left clamps at 0, PINNED it at 0.90 forever once
-# the date passed. At w_pst=0.90 the goal term puts STRENGTH (PST value 0.15)
-# ~2.0 points behind CARDIO (1.0) and no trajectory term can close that, so the
-# engine prescribed run-only weeks indefinitely. The ramp also contradicted the
-# recorded training model: the PST is a SOFT readiness target, hypertrophy is the
-# priority, and there is no peak. Hypertrophy-led concurrent split, no expiry.
-W_PST_BASE = 0.30
-W_STR_BASE = 0.70
+# Reward function weights. FLAT, goal-agnostic, size-first (2026-12-08): hypertrophy
+# and strength only. No date ramp and no conditioning-readiness term. # tunable
+W_HYP_BASE = 0.50
+W_STR_BASE = 0.50
 
 # Penalty constants
 PENALTY_FATIGUE_SCALE  = 0.08   # per unit of f_t above threshold
 PENALTY_ACWR_SCALE     = 2.00   # per unit of ACWR above 1.3
 FATIGUE_THRESHOLD      = 8.0    # f_t above this incurs penalty
 
-# #13: per-action goal-readiness values for the dual reward. simulate_trajectory
-# only sees an action's LOAD (TSS), so two equal-load actions otherwise score
-# identically and w_pst couldn't actually steer toward PST development. These give
-# each action a real PST-readiness vs strength-progress value, weighted by the
-# deadline weights — so as the Aug 31 PST nears (w_pst↑) the MPC genuinely shifts
-# toward conditioning instead of just reweighting the same fitness scalar.
-PST_READINESS_VALUE = {
-    "CARDIO": 1.0, "TWO_A_DAY": 0.9, "CALISTHENICS": 0.85, "MIXED": 0.7,
-    "LIGHT": 0.4, "STRENGTH": 0.15, "REST": 0.0,
+# Per-action goal values for the size-first reward (# tunable priors). The engine is
+# goal-agnostic: only hypertrophy and strength earn reward; conditioning is handled by
+# the daily run / PRT add-ons, not by the action scorer.
+HYPERTROPHY_VALUE = {
+    "STRENGTH": 1.0, "TWO_A_DAY": 0.8, "MIXED": 0.6, "CALISTHENICS": 0.5,
+    "LIGHT": 0.2, "CARDIO": 0.1, "REST": 0.0,
 }
 STRENGTH_PROGRESS_VALUE = {
     "STRENGTH": 1.0, "TWO_A_DAY": 0.7, "MIXED": 0.6,
@@ -152,8 +143,6 @@ STRENGTH_PROGRESS_VALUE = {
 }
 GOAL_REWARD_SCALE      = 3.0    # magnitude of the goal-readiness reward
 
-# Deadline
-DEADLINE = datetime.date(2026, 8, 31)
 
 
 # ── Supabase helpers ──────────────────────────────────────────────────────────
@@ -242,12 +231,10 @@ def sb_patch(table, filt, row):
 
 # ── MPC core ──────────────────────────────────────────────────────────────────
 
-def deadline_weights() -> tuple:
-    """Flat PST/strength reward weights. Kept as a function (and under the old
-    name) because the prescription row records w_pst/w_str per day and the weekly
-    generator mirrors this exactly. No date input: the PST is a standing readiness
-    target, not an event to peak against, so the weights never ramp or expire."""
-    return round(W_PST_BASE, 3), round(W_STR_BASE, 3)
+def goal_weights() -> tuple:
+    """Flat hypertrophy/strength reward weights (w_hyp, w_str). No date input; the
+    weekly generator mirrors this exactly."""
+    return round(W_HYP_BASE, 3), round(W_STR_BASE, 3)
 
 
 def simulate_trajectory(
@@ -315,28 +302,26 @@ def simulate_trajectory(
     }
 
 
-def score_trajectory(traj: dict, w_pst: float, w_str: float, action: str = "REST") -> float:
+def score_trajectory(traj: dict, w_hyp: float, w_str: float, action: str = "REST") -> float:
     """
     Score a 14-day simulated trajectory for the dual reward function.
 
     Higher is better. Components:
-      + Goal-readiness reward: w_pst × PST-readiness(action) + w_str × strength(action)
+      + Goal-readiness reward: w_hyp × hypertrophy(action) + w_str × strength(action)
       + Fitness gain signal (F_t at end of horizon)
-      + TSB quality (want TSB positive at deadline, not just at day 14)
+      + TSB quality (want TSB positive at end of horizon, not just at day 14)
       - Fatigue penalty (excessive f_t slows adaptation and injury risk)
       - ACWR penalty (injury risk)
     """
-    # The dual goal-readiness reward the docstring promised — this is what makes
-    # today's ACTION CHOICE matter beyond its raw load (the trajectory sim is
-    # otherwise load-only). Conditioning actions earn PST readiness, lifting earns
-    # strength progress, each weighted by how close the deadline is.
+    # The goal reward: makes today's ACTION CHOICE matter beyond its raw load (the
+    # trajectory sim is otherwise load-only). Size-first: hypertrophy + strength only.
     goal_term = GOAL_REWARD_SCALE * (
-        w_pst * PST_READINESS_VALUE.get(action, 0.3)
+        w_hyp * HYPERTROPHY_VALUE.get(action, 0.3)
         + w_str * STRENGTH_PROGRESS_VALUE.get(action, 0.3)
     )
 
     # Recovery/health signal: fitness trajectory value
-    fitness_score = traj["final_fitness"] * (w_pst * 0.6 + w_str * 0.4)
+    fitness_score = traj["final_fitness"] * (w_hyp * 0.6 + w_str * 0.4)
 
     # TSB bonus: positive TSB = freshness = better performance expression
     tsb_bonus = max(0.0, traj["final_tsb"]) * 0.4
@@ -367,12 +352,12 @@ def select_action(
     if overreaching:
         return "REST", 0.7, {}
 
-    w_pst, w_str = deadline_weights()
+    w_hyp, w_str = goal_weights()
 
     scores = {}
     for action in ACTION_TSS:
         traj          = simulate_trajectory(kalman, action, load_history)
-        raw_score     = score_trajectory(traj, w_pst, w_str, action)
+        raw_score     = score_trajectory(traj, w_hyp, w_str, action)
         scores[action] = {"score": raw_score, "trajectory": traj}
 
     # Sort by score descending
@@ -849,7 +834,7 @@ def main():
     )
 
     # ── Upsert to Supabase ────────────────────────────────────────────────────
-    w_pst, w_str = deadline_weights()
+    w_hyp, w_str = goal_weights()
 
     row = {
         "created_by":        USER_ID,
@@ -859,7 +844,6 @@ def main():
         "mpc_action":        best_action,
         "mpc_intensity":     intensity,
         "mpc_action_scores": action_scores,
-        "w_pst":             w_pst,
         "w_str":             w_str,
         "acwr":              round(acwr, 3),
         "banister_state":    banister_state,

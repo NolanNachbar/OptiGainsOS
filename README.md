@@ -15,6 +15,18 @@ Voice, naming and visual rules: [`brand/BRAND_GUIDE.md`](brand/BRAND_GUIDE.md).
 - Supabase: Postgres, auth, edge functions in `supabase/functions/`
 - Python engine in `scripts/`, run on a GitHub Actions cron
 
+## What the engine does
+
+- Size-first training (TNF): weak-point-first upper sessions and a fixed
+  hypertrophy block, with a goal-agnostic hypertrophy + strength MPC reward.
+- Aesthetic Villain protocol for diet, supplements and lifestyle
+  (`docs/AV_PROTOCOL.md`, `src/data/avProtocol.json`).
+- OCS add-ons: a daily run and the PRT window.
+- Daily pipeline on GitHub Actions: Garmin sync, `compute_athlete_state.py`,
+  `mpc_prescriber.py`, `generate_weekly_program.py`.
+
+Old audits and reports are in `docs/archive/`.
+
 ## Run locally
 
 Requires Node.js 20 or higher.

@@ -37,10 +37,22 @@ check("E1 hypertrophy carries the top default weight",
 check("E1 PST/strength held at maintenance, not crushed (each ≥ 0.30)",
       _dgp["pst"] >= 0.30 and _dgp["strength"] >= 0.30)
 check("E1 weights still sum to 1.0", abs(sum(_dgp.values()) - 1.0) < 1e-9)
-# BUD/S-prep branch is unchanged (conditioning-weighted for that explicit context).
-_buds = default_goal_priorities("buds_prep")
-check("E1 BUD/S-prep branch still weights conditioning (pst top)",
-      _buds["pst"] > _buds["strength"] and _buds["pst"] > _buds["hypertrophy"])
+# Goal-agnostic: the daily engine and the weekly generator never route through a
+# training_phase-specific goal branch (the old conditioning-weighted prep branch is gone).
+import re as _re_e1
+_e1_dir = os.path.dirname(os.path.abspath(__file__))
+_e1_src = {f: open(os.path.join(_e1_dir, f)).read()
+           for f in ("mpc_prescriber.py", "generate_weekly_program.py", "compute_athlete_state.py")}
+check("E1 engine goal priorities are goal-agnostic (default_goal_priorities(None) only)",
+      all("default_goal_priorities(profile.get" not in t for t in _e1_src.values())
+      and "default_goal_priorities(None)" in _e1_src["compute_athlete_state.py"]
+      and "default_goal_priorities(None)" in _e1_src["generate_weekly_program.py"])
+_e1_pat = _re_e1.compile("BUD/S|buds_" + "prep|deadline_" + "weights|w_" + "pst")
+check("E1 no prep-era reward or goal wiring left in the engine scripts",
+      not any(_e1_pat.search(t) for t in _e1_src.values()),
+      str({f: len(_e1_pat.findall(t)) for f, t in _e1_src.items() if _e1_pat.search(t)}))
+check("E1 engine no longer reads a fixed PST deadline date",
+      all("DEADLINE = datetime.date" not in t for t in _e1_src.values()))
 
 
 # ── E2: proximity-to-failure generates extra fatigue (audit: 0 vs 3 RIR equal) ─
@@ -845,9 +857,9 @@ check("NOTES the INJURY sense of pull still escalates ('pulled a muscle')",
 
 # ── MPC: the two action scorers must not drift apart ─────────────────────────
 # Shipped bug: generate_weekly_program.simulate_and_score had NO action-dependent term,
-# so w_pst/w_str cancelled in the argmax, the score was monotone in TSS load, and
-# TWO_A_DAY (the highest load) won nearly every day. mpc_prescriber.score_trajectory
-# already carried the goal term; the weekly one claimed to "mirror" it and did not.
+# so the reward weights cancelled in the argmax, the score was monotone in TSS load, and
+# TWO_A_DAY (the highest load) won nearly every day. The goal term is now size-first:
+# strength + hypertrophy only, flat weights, no conditioning-readiness reward.
 import importlib.util as _ilu
 _spec = _ilu.spec_from_file_location(
     "gwp", os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -855,31 +867,37 @@ _spec = _ilu.spec_from_file_location(
 _gwp = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_gwp)
 import mpc_prescriber as _mpc
 
-check("MPC weekly and daily scorers share PST_READINESS_VALUE",
-      _gwp.PST_READINESS_VALUE == _mpc.PST_READINESS_VALUE)
+check("MPC weekly and daily scorers share HYPERTROPHY_VALUE",
+      _gwp.HYPERTROPHY_VALUE == _mpc.HYPERTROPHY_VALUE)
 check("MPC weekly and daily scorers share STRENGTH_PROGRESS_VALUE",
       _gwp.STRENGTH_PROGRESS_VALUE == _mpc.STRENGTH_PROGRESS_VALUE)
 check("MPC weekly and daily scorers share GOAL_REWARD_SCALE",
       _gwp.GOAL_REWARD_SCALE == _mpc.GOAL_REWARD_SCALE)
 check("MPC weekly and daily scorers share ACTION_TSS",
       _gwp.ACTION_TSS == _mpc.ACTION_TSS)
+check("MPC no conditioning-readiness reward table remains",
+      not hasattr(_mpc, "PST_READINESS_VALUE") and not hasattr(_gwp, "PST_READINESS_VALUE"))
+check("MPC goal weights are flat, identical in both scorers, and sum to 1",
+      _mpc.goal_weights() == _gwp.goal_weights() and len(_mpc.goal_weights()) == 2
+      and abs(sum(_mpc.goal_weights()) - 1.0) < 1e-9, str(_mpc.goal_weights()))
 
-# The deadline weights must actually STEER the choice. If the goal term is ever dropped
+# The goal weights must actually STEER the choice. If the goal term is ever dropped
 # again they cancel out and this goes flat.
 _k = _gwp.BanisterKalman()
-_pst_heavy = {a: _gwp.simulate_and_score(_k, a, [50] * 28, 0.9, 0.1) for a in _gwp.ACTION_TSS}
+_hyp_heavy = {a: _gwp.simulate_and_score(_k, a, [50] * 28, 0.9, 0.1) for a in _gwp.ACTION_TSS}
 _str_heavy = {a: _gwp.simulate_and_score(_k, a, [50] * 28, 0.1, 0.9) for a in _gwp.ACTION_TSS}
-check("MPC deadline weights actually change the ranking (goal term is live)",
-      max(_pst_heavy, key=_pst_heavy.get) != max(_str_heavy, key=_str_heavy.get)
-      or _pst_heavy != _str_heavy,
-      f"pst-heavy top={max(_pst_heavy, key=_pst_heavy.get)}, "
-      f"str-heavy top={max(_str_heavy, key=_str_heavy.get)}")
-check("MPC a STRENGTH-weighted deadline scores STRENGTH above CARDIO",
+_flat = {a: _gwp.simulate_and_score(_k, a, [50] * 28, *_gwp.goal_weights()) for a in _gwp.ACTION_TSS}
+check("MPC goal weights actually change the scores (goal term is live)",
+      _hyp_heavy != _str_heavy)
+check("MPC a STRENGTH-weighted reward scores STRENGTH above CARDIO",
       _str_heavy["STRENGTH"] > _str_heavy["CARDIO"],
       f"STRENGTH={_str_heavy['STRENGTH']}, CARDIO={_str_heavy['CARDIO']}")
-check("MPC a PST-weighted deadline scores CARDIO above STRENGTH",
-      _pst_heavy["CARDIO"] > _pst_heavy["STRENGTH"],
-      f"CARDIO={_pst_heavy['CARDIO']}, STRENGTH={_pst_heavy['STRENGTH']}")
+check("MPC a HYPERTROPHY-weighted reward scores STRENGTH above CARDIO (size-first)",
+      _hyp_heavy["STRENGTH"] > _hyp_heavy["CARDIO"],
+      f"STRENGTH={_hyp_heavy['STRENGTH']}, CARDIO={_hyp_heavy['CARDIO']}")
+check("MPC flat reward never ranks CARDIO above STRENGTH",
+      _flat["STRENGTH"] > _flat["CARDIO"],
+      f"STRENGTH={_flat['STRENGTH']}, CARDIO={_flat['CARDIO']}")
 
 
 # ── CUT: an open-ended cut must not freeze the MRV learner ───────────────────
