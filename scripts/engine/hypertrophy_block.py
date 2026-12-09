@@ -13,7 +13,7 @@ and the emphasis change. Chest, shoulders, arms, lats and quads are the emphasis
     exercise, never more than 2, because the next session is 24 hours away.
   • Superseded 2026-12-08 (TNF, physique assessment): weak points open each upper
     day; Bench Press is back on Upper A as 3 heavy working sets of 4-6; Larsen is an
-    Upper B accessory; no barbell rowing (TNF F tier). Sets are tunable priors, not claims.
+    Upper B accessory; no bent-over BB rowing (TNF F tier). Sets are tunable priors, not claims.
   • Squat day is NOT templated. Nolan: "keep squat as the default". It falls through
     to the normal builder, so lower_squat_primary is unchanged.
   • Weighted Dip stays on Upper A (Nolan, 2026-09-30).
@@ -36,7 +36,7 @@ from typing import Callable
 HYPERTROPHY: dict[str, list[tuple[str, int, str, int]]] = {
     # TNF (Nolan, 2026-12-08, physique assessment): weak points first while fresh
     # (upper chest, side delts, traps, upper back, rear delts), stable tension-holding
-    # exercises, no barbell rowing (TNF F tier), more sets on key movements rather than
+    # exercises, no bent-over BB rowing (TNF F tier), more sets on key movements rather than
     # more exercises (Training-Science concepts: Exercise Selection, Training Volume
     # (MEV-MRV), Frequency & Split Design; per-session cap ~6-8 direct sets/muscle).
     # Heavy Bench Press stays on Upper A for progressive overload (Progressive
