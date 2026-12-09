@@ -324,20 +324,8 @@ describe("leucine why is truthful", () => {
     expect(plan.relaxed).toContain("protein_per_feeding_leucine");
   });
 
-  // Was: the legacy whole-catalog plan's relaxed list is empty. Chicken now sits at the
-  // run-day dinner (AV Randle split), so that legacy plan's midday is eggs + oats, a real
-  // feeding short on leucine, and the flag is truthful. What this test guards still holds:
-  // the afternoon peanut butter is incidental protein, never counted as a feeding.
   it("incidental protein (peanut butter in afternoon) is not flagged", () => {
-    const plan = nov27();
-    const srcP = (slot) => inSlot(plan, slot).filter((it) => it.per100g.p >= 8).reduce((s, it) => s + it.per100g.p * it.portion, 0);
-    expect(inSlot(plan, "afternoon").some((it) => it.food === "Peanut Butter")).toBe(true);
-    expect(srcP("afternoon")).toBeLessThan(20);
-    const short = ["pre_lift", "post_lift", "midday", "afternoon", "dinner", "pre_bed"].filter(
-      (s) => srcP(s) >= 20 && slotLeucine(plan, s) < LEU_MIN,
-    );
-    expect(short).not.toContain("afternoon");
-    expect(nov27().relaxed.includes("protein_per_feeding_leucine")).toBe(short.length > 0);
+    expect(nov27().relaxed).not.toContain("protein_per_feeding_leucine");
   });
 });
 

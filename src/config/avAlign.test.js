@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { buildDayEntries, slotForRow } from "./dietPlans.js";
 import { DISLIKED_FOODS, MENU_FOODS, FIXED_ITEMS } from "./foodCatalog.js";
-import { RULES } from "./fuelSlots.js";
+import { RULES, fromFuelTiming } from "./fuelSlots.js";
+import { scheduleForDate } from "../utils/dayPlan.js";
 
 // Acceptance for diet-align-js: the menu plan follows @aestheticvillain's timing and
 // TNF's macro guidance. Rule ids/posts: src/config/fuelSlots.js RULES, src/data/avProtocol.json.
@@ -149,5 +150,41 @@ describe("cut and maintenance targets on S1", () => {
     const s = bySlot(rows, S1);
     const over = Object.values(s).some((rs) => sum(rs, "protein_grams") > SLOT_P_MAX);
     if (over) expect(rows.proteinSpreadShortfall).toMatch(/\d/);
+  });
+});
+
+describe("audit fixes", () => {
+  it("a prescribed lift-only fuel_timing row (run_time null) gets the no-run layout end to end", () => {
+    const row = { lift_time: "06:00", run_time: null, fasted: true, source: "prescription", next_session_gap_h: 24 };
+    const sched = scheduleForDate({ fuelTiming: { "2026-12-09": row } }, "2026-12-09");
+    expect(sched.runTime).toBeNull();
+    const rows = plan(sched);
+    const s = bySlot(rows, sched);
+    expect(has(s.midday, "Potatoes") && has(s.midday, "Chicken Breast")).toBe(true);
+    expect(has(s.dinner, "Beef 85/15") || has(s.dinner, "Eggs")).toBe(true);
+    expect(sum(s.dinner, "carbs_grams")).toBeLessThanOrEqual(FAT_MEAL_C_MAX);
+    expect(rows.some((r) => r.food_name === "Dextrose (Run Bottle)")).toBe(false);
+    expect(checkAlignment(rows, sched, BULK, { runDay: false })).toEqual([]);
+  });
+  it("no fuel_timing row at all still falls back to the default run time", () => {
+    expect(fromFuelTiming(null).runTime).toBe("17:30");
+  });
+
+  // TNF Protein & Nutrition for Hypertrophy: total daily protein dominates, nothing gained above it.
+  const P_CEIL = 1.1; // tunable: ceiling over the buffered anchor
+  it.each([["S1", S1], ["S2", S2], ["S3", S3]])("%s: protein stays near the anchor and calories reach 98%%", (_n, sched) => {
+    const rows = plan(sched);
+    expect(sum(rows, "protein_grams")).toBeLessThanOrEqual(Math.round(BULK.proteinTarget * 1.03) * P_CEIL + 0.5);
+    expect(sum(rows, "calories")).toBeGreaterThanOrEqual(BULK.calorieTarget * 0.98);
+  });
+
+  it("hard-run bottle is the rule dose (about 20-25 g carbs), not the bottle max", () => {
+    const c = sum(bySlot(plan(S1), S1).intra_run, "carbs_grams");
+    expect(c).toBeGreaterThanOrEqual(19);
+    expect(c).toBeLessThanOrEqual(26);
+  });
+
+  it("cut still reaches protein under the ceiling rule", () => {
+    expect(sum(plan(S1, CUT), "protein_grams")).toBeGreaterThanOrEqual(CUT.proteinTarget - 0.5);
   });
 });
