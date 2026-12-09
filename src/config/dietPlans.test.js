@@ -320,3 +320,18 @@ describe("intra-run carbs scale with run minutes", () => {
     expect(c120).toBeGreaterThanOrEqual(55);
   });
 });
+
+describe("Nolan's disliked foods", () => {
+  const BANNED = ["Oats (Dry)", "Pasta (Cooked)", "Pork Loin", "Peanut Butter"];
+  it("never appear in the optimized day, with or without a schedule", () => {
+    for (const schedule of [DEFAULT_SCHEDULE, null]) {
+      const plan = optimizeDay({ ...NOV27, schedule });
+      for (const f of BANNED) expect(plan.map((it) => it.food)).not.toContain(f);
+    }
+  });
+  it("still lands within 3% of kcal and protein", () => {
+    const t = planTotals(optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE }));
+    expect(Math.abs(t.cal - 2512) / 2512).toBeLessThan(0.03);
+    expect(Math.abs(t.p - 228) / 228).toBeLessThan(0.03);
+  });
+});
