@@ -1190,23 +1190,32 @@ _CARDIO_PM = [{"duration_minutes": 40, "time_of_day": "pm"}]
 _CARDIO_NO = [{"duration_minutes": 40}]
 
 _split = _windows_for(_LIFT_AM, _CARDIO_PM)
-check("F15 a genuine two-a-day still gets three windows",
-      len(_split) == 3, f"{[w['label'] for w in _split]}")
-check("F15 those windows name the modality, not AM/PM",
-      _split[0]["label"] == "Pre-lift" and _split[-1]["label"] == "Post-cardio",
-      f"{_split[0]['label']} … {_split[-1]['label']}")
-check("F15 a COMBINED lift+cardio block gets two windows, not a phantom 'between'",
-      len(_windows_for(_LIFT_AM, _CARDIO_AM)) == 2,
-      f"{[w['label'] for w in _windows_for(_LIFT_AM, _CARDIO_AM)]}")
+# 2026-12-09: windows follow AV routing (protein before, glucose during, starch
+# after; DgduFOBCNaG / DgQz7K2CAJJ). Labels are the app's slot labels
+# (src/config/fuelSlots.js), so they name the modality AND the side of it.
+_SLOTS = {"Pre-lift", "Intra-lift", "Post-lift", "Midday", "Afternoon", "Intra-run", "Dinner", "Pre-bed"}
+check("F15 a genuine two-a-day gets a post window for EACH session",
+      "Post-lift" in [w["label"] for w in _split] and "Dinner" in [w["label"] for w in _split],
+      f"{[w['label'] for w in _split]}")
+check("F15 those windows are app slot labels, not AM/PM",
+      all(w["label"] in _SLOTS for w in _split), f"{[w['label'] for w in _split]}")
+check("F15 no carbs before the lift (AV protein-only pre-workout)",
+      all(w["grams"] == 0 for w in _split if w["label"] == "Pre-lift"))
+_combined = [w["label"] for w in _windows_for(_LIFT_AM, _CARDIO_AM)]
+check("F15 a COMBINED lift+cardio block gets no separate run windows (no phantom second session)",
+      "Dinner" not in _combined and "Intra-run" not in _combined, f"{_combined}")
+_unstamped = [w["label"] for w in _windows_for(_LIFT_NO, _CARDIO_NO)]
 check("F15 unstamped lift+cardio rows read as ONE block (conservative default)",
-      len(_windows_for(_LIFT_NO, _CARDIO_NO)) == 2)
-check("F15 window order follows the stamps, so a flipped day flips the labels",
-      [w["label"] for w in _windows_for(_LIFT_PM, _CARDIO_AM)][0] == "Pre-cardio")
+      _unstamped == _combined, f"{_unstamped} vs {_combined}")
+_flip = [w["label"] for w in _windows_for(_LIFT_PM, _CARDIO_AM)]
+check("F15 window order follows the stamps, so a flipped day puts the run first",
+      _flip.index("Midday") < _flip.index("Post-lift") and "Dinner" not in _flip, f"{_flip}")
 check("F15 a rest day still gets no windows",
       _windows_for([], []) == [] and _windows_for([{"sets": 0}], []) == [])
-check("F15 lift-only and cardio-only days are labelled distinctly",
-      _windows_for(_LIFT_NO, [])[0]["label"] == "Pre-lift"
-      and _windows_for([], _CARDIO_NO)[0]["label"] == "Pre-cardio")
+_lo, _co = _windows_for(_LIFT_NO, []), _windows_for([], _CARDIO_NO)
+check("F15 lift-only and cardio-only days are routed distinctly",
+      "Post-lift" in [w["label"] for w in _lo] and "Post-lift" not in [w["label"] for w in _co],
+      f"{[w['label'] for w in _lo]} / {[w['label'] for w in _co]}")
 _tomorrow_on = _windows_for(_LIFT_AM, _CARDIO_PM, tomorrow=_LIFT_NO)
 check("F15 back-to-back demand shifts carbs to the final window",
       _tomorrow_on[-1]["grams"] > _split[-1]["grams"],
@@ -1219,6 +1228,8 @@ for _case, _w in (("two-a-day", _split), ("single session", _windows_for(_LIFT_N
     check(f"F15 the {_case} split's percentages sum to exactly 1",
           abs(sum(w["pct"] for w in _w) - 1.0) < 1e-9,
           f"sum={sum(w['pct'] for w in _w)}")
+    check(f"F15 the {_case} split's grams sum to the carb target",
+          sum(w["grams"] for w in _w) == 100, f"sum={sum(w['grams'] for w in _w)}")
 
 
 # ── F17: the approved plan owns exercise SELECTION (2026-08-05) ───────────────
