@@ -106,6 +106,14 @@ small = win([LIFT], [RUN_LONG], target=60)
 shape_ok("small target", small, 60)
 check("small target: every window non-negative", all(w["grams"] >= 0 for w in small))
 
+# noon lift: the second starch window lands ~16:00, so it must not be "Pre-bed"
+noon = win([LIFT], [], profile={"lift_time": "12:00", "lift_fasted": False})
+shape_ok("noon lift", noon, 350)
+check("noon lift: second window is not Pre-bed", noon[-1]["label"] != "Pre-bed", noon)
+check("noon lift: second window is Afternoon/Dinner", noon[-1]["label"] in ("Afternoon", "Dinner"), noon)
+late = win([LIFT], [], profile={"lift_time": "18:00"})
+check("18:00 lift: second window is Pre-bed (22:00)", late[-1]["label"] == "Pre-bed", late)
+
 src = inspect.getsource(ft)
 for pid in ("DgduFOBCNaG", "DgQz7K2CAJJ", "DTL5MyUCM8E", "DWZ6fNHCIOB"):
     check(f"cites {pid}", pid in src)
