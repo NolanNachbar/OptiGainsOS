@@ -1,0 +1,1204 @@
+{
+ "items": [
+  {
+   "id": "stress-raises-micronutrient-demand",
+   "domain": "lifestyle",
+   "advice": "Stress (hard training, poor sleep, work, cutting) raises demand for zinc, B vitamins (B5, B2, B3) and glycine; extra careful in a calorie deficit, and don't pair stress with a low-fat cut.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "Calorie deficit intensifies the stress drain.",
+   "sources": [
+    "DTv8yHfiBV8"
+   ]
+  },
+  {
+   "id": "stress-sleep-supplements-adaptogens",
+   "domain": "sleep",
+   "advice": "Focus on sleep and stress; take adaptogens if needed and sleep supplements to ease the nervous system before bed.",
+   "dose": "",
+   "timing": "before bed",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DTv8yHfiBV8"
+   ]
+  },
+  {
+   "id": "avoid-pasta",
+   "domain": "avoid",
+   "advice": "Stop eating pasta: anti-nutrients (phytic acid binds Zn/Mg/Fe), gut irritants, FODMAPs, slow gastric emptying. Potatoes and white rice deliver more potassium for better ROI.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "pasta",
+    "wheat"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DTWJD1UjajW"
+   ]
+  },
+  {
+   "id": "pasta-if-you-must",
+   "domain": "nutrition",
+   "advice": "If you have to eat pasta: keep it out of the workout window, plain semolina not whole-wheat, cook thoroughly, cool then reheat, ultra-lean sauce, vinegar/lemon pre-meal, mineral backfill (oysters for Zn).",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "semolina pasta",
+    "vinegar",
+    "lemon",
+    "oysters"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DTWJD1UjajW"
+   ]
+  },
+  {
+   "id": "post-workout-fast-low-fat-carbs",
+   "domain": "carb_timing",
+   "advice": "After a workout eat fast-emptying, low-residue, low-fat carbs: white rice, cream of rice, hot potatoes. They optimize partitioning, pumps and recovery.",
+   "dose": "",
+   "timing": "post-workout",
+   "foods": [
+    "white rice",
+    "cream of rice",
+    "potatoes"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DTWJD1UjajW",
+    "DWZ6fNHCIOB"
+   ]
+  },
+  {
+   "id": "no-carbs-with-fat-randle",
+   "domain": "carb_timing",
+   "advice": "Don't combine big carbs with fats (oil, cheese) in one meal: the Randle cycle impairs glucose partitioning into muscle. High carb + low fat is the scenario that works for you; high fat + high carb (pizza, pastries, fried food) is the worst.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "pizza",
+    "pastries",
+    "fried foods"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DTWJD1UjajW",
+    "DVj6LwQiDhE",
+    "DVHmtOjCAND",
+    "DWzco7gDXJd"
+   ]
+  },
+  {
+   "id": "no-fat-around-training",
+   "domain": "carb_timing",
+   "advice": "Keep fat out of the training window for maximum glucose utilisation; carbs plus a proper insulin response refill glycogen.",
+   "dose": "",
+   "timing": "peri-workout",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "dht-cut-seed-oils-pufa",
+   "domain": "avoid",
+   "advice": "PUFAs are the #1 dietary DHT killer (inhibit 5a-reductase). Cut all seed oils (soy, canola, sunflower), walnuts, flax, pumpkin seed oil; also avoid iron overload.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "soy oil",
+    "canola oil",
+    "sunflower oil",
+    "walnuts",
+    "flax",
+    "pumpkin seed oil"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DTygVZXCNEk",
+    "DUMSlCKjYiR",
+    "DUoiiE8jYcp",
+    "DXScHeDjYlZ"
+   ]
+  },
+  {
+   "id": "dht-avoid-finasteride-saw-palmetto",
+   "domain": "avoid",
+   "advice": "Don't take finasteride or saw palmetto; they block the enzyme that makes DHT.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "Post-finasteride: libido crash, ED, depression, brain fog.",
+   "sources": [
+    "DTygVZXCNEk",
+    "DUMSlCKjYiR",
+    "DXXlE9YDaw-"
+   ]
+  },
+  {
+   "id": "dht-lower-estrogen-stress",
+   "domain": "hormone",
+   "advice": "Protect DHT: fix inflammation and gut, lower estrogen (lose body fat, avoid xenoestrogens), manage stress (cortisol kills DHT), fix sleep, fix thyroid.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DTygVZXCNEk",
+    "DWkHiakDQ5w"
+   ]
+  },
+  {
+   "id": "creatine-dht-dose",
+   "domain": "supplement",
+   "advice": "Creatine raises DHT (rugby study 56%) by boosting NADPH. 10-15g daily; study loaded 25g/day for 7 days then 5g/day.",
+   "dose": "10-15 g/day (study: 25 g/day x7 days, then 5 g/day)",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DTygVZXCNEk",
+    "DXScHeDjYlZ",
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "boron-dht",
+   "domain": "supplement",
+   "advice": "Boron lowers SHBG, raises free testosterone and DHT.",
+   "dose": "6-10 mg/day",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DTygVZXCNEk",
+    "DWkHiakDQ5w",
+    "DXScHeDjYlZ"
+   ]
+  },
+  {
+   "id": "tongkat-ali",
+   "domain": "supplement",
+   "advice": "Tongkat Ali standardized extract supports LH output and reduces stress-driven SHBG; take with zinc and magnesium.",
+   "dose": "200-400 mg",
+   "timing": "each morning",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DXScHeDjYlZ"
+   ]
+  },
+  {
+   "id": "zinc-dht-aromatase",
+   "domain": "supplement",
+   "advice": "Zinc inhibits aromatase, protects DHT, cofactor for steroidogenic enzymes; deficiency drops testosterone by 75%. 25-50mg daily with food; add 1-2mg copper if going over 25mg consistently. 1 lb+ red meat daily covers it.",
+   "dose": "25-40 mg/day (up to 50); +1-2 mg copper above 25 mg",
+   "timing": "with food",
+   "foods": [
+    "red meat",
+    "oysters",
+    "beef"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DUO0YGWjasR",
+    "DXScHeDjYlZ",
+    "DWPoIApiJIU",
+    "DVzNPFuDR1h",
+    "DWSO96NCN1e"
+   ]
+  },
+  {
+   "id": "carbs-not-cut-energy",
+   "domain": "nutrition",
+   "advice": "Don't chronically restrict carbs: low carb raises cortisol, glucagon, FFAs and suppresses testosterone; your body turns T down when energy is insufficient.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DU4CKECCN-A",
+    "DXNUR3qDTAd",
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "carbs-150-300g",
+   "domain": "nutrition",
+   "advice": "Eat 150-300g of carbs daily from white rice and potatoes; fuels 5a-reductase and keeps cortisol in check. 300g is a lot unless paired with workouts and activity.",
+   "dose": "150-300 g carbs/day",
+   "timing": "",
+   "foods": [
+    "white rice",
+    "potatoes"
+   ],
+   "his_caution": "300 g is a lot without training/activity.",
+   "sources": [
+    "DXScHeDjYlZ"
+   ]
+  },
+  {
+   "id": "carb-sources-rice-potatoes",
+   "domain": "nutrition",
+   "advice": "The two carbs he recommends: white rice and well-cooked root vegetables (potatoes 90% of the time). Not oats, not legumes, not raw vegetables. Consume carbs with protein.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "white rice",
+    "potatoes"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DXNUR3qDTAd",
+    "DVhNwBSiD0c"
+   ]
+  },
+  {
+   "id": "avoid-oats-legumes-raw-veg",
+   "domain": "avoid",
+   "advice": "Avoid oats, legumes and raw vegetables; they ferment in a damaged gut. Fix the gut by avoiding fibre and veggies.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "oats",
+    "legumes",
+    "raw vegetables"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DXNUR3qDTAd",
+    "DV9jA7gCFc7",
+    "DVZb3Z6jaQD"
+   ]
+  },
+  {
+   "id": "cooled-potato-resistant-starch",
+   "domain": "nutrition",
+   "advice": "Cook potatoes, cool 24h in the fridge, reheat: resistant starch feeds gut bacteria to produce butyrate.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "potatoes"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DVhNwBSiD0c",
+    "DTWJD1UjajW"
+   ]
+  },
+  {
+   "id": "creatine-hydration-sodium",
+   "domain": "supplement",
+   "advice": "On daily creatine monohydrate: hydrate to pale yellow urine, match sweat losses during training, get adequate sodium. If drinking water but feeling bad you're diluting sodium.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "salt"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DU6muntiCyg"
+   ]
+  },
+  {
+   "id": "no-dirty-bulk",
+   "domain": "nutrition",
+   "advice": "Don't dirty bulk; the fatter you get the worse partitioning becomes (inflammation, insulin resistance, aromatase). Insulin sensitivity is what makes a surplus become lean tissue.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DU9OfgziIux",
+    "DVHmtOjCAND"
+   ]
+  },
+  {
+   "id": "dhea-caution",
+   "domain": "supplement",
+   "advice": "DHEA is mostly a scam for men unless lean (<15%), insulin sensitive, low inflammation, good thyroid; in most men it raises estrogen more than testosterone. Taking DHEA with low T3 is pointless.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "Raises estrogen in most men; benefits shown mainly in elderly men.",
+   "sources": [
+    "DUbsDbgjePz",
+    "DUJkxvHjRl5"
+   ]
+  },
+  {
+   "id": "serotonin-balance",
+   "domain": "lifestyle",
+   "advice": "Keep serotonin balanced: fix gut inflammation, omega-3s, only some fibers, turmeric; avoid processed foods with dyes/additives; aerobic exercise 30 min a couple times a week; sunlight 10-15 min daily; support dopamine with tyrosine from protein, iron, B6, copper, vitamin C; avoid SSRIs.",
+   "dose": "sunlight 10-15 min/day; aerobic 30 min 2x/week",
+   "timing": "",
+   "foods": [
+    "omega-3",
+    "turmeric"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DUEjeC6CKHa"
+   ]
+  },
+  {
+   "id": "leucine-post-workout",
+   "domain": "nutrition",
+   "advice": "Post-workout 20-40g leucine-rich protein (whey, eggs, red meat, fish, milk) to hit ~3g leucine for mTOR; you can take 3-5g leucine or HMB around training but whey already has it.",
+   "dose": "20-40 g protein; ~3 g leucine",
+   "timing": "post-workout",
+   "foods": [
+    "whey",
+    "eggs",
+    "red meat",
+    "fish",
+    "milk"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "leucine-every-meal",
+   "domain": "nutrition",
+   "advice": "2.5-3g leucine per meal, every meal (each meal is independent). 30g whey covers it; or a full pound of beef, 4-5 eggs with meat, large chicken portions. On a cut this separates losing fat from losing muscle.",
+   "dose": "2.5-3 g leucine/meal",
+   "timing": "every meal",
+   "foods": [
+    "whey",
+    "beef",
+    "eggs",
+    "chicken"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DWZ6fNHCIOB"
+   ]
+  },
+  {
+   "id": "post-workout-window",
+   "domain": "carb_timing",
+   "advice": "After training GLUT4 is open 2-3 hours; high-leucine protein plus rice/potatoes post-workout drives carbs into trained muscle.",
+   "dose": "",
+   "timing": "within 2-3 h post-workout",
+   "foods": [
+    "rice",
+    "potatoes"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DWZ6fNHCIOB"
+   ]
+  },
+  {
+   "id": "hmb-in-deficit",
+   "domain": "supplement",
+   "advice": "HMB turns the breakdown signal off; matters most when cutting, overtraining, injured or older, not for an advanced lifter eating enough protein.",
+   "dose": "",
+   "timing": "in deficit or hard volume",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWZ6fNHCIOB",
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "protein-0.8-1.2-per-lb",
+   "domain": "nutrition",
+   "advice": "Protein 0.8-1.2 g per lb bodyweight from leucine-rich sources. Prioritize protein at every meal.",
+   "dose": "0.8-1.2 g/lb",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUeVdsECNsf",
+    "DWzco7gDXJd"
+   ]
+  },
+  {
+   "id": "no-if-no-low-carb",
+   "domain": "avoid",
+   "advice": "Things that keep mTOR off: intermittent fasting, low-carb diets, too little protein, poor sleep (5-6 h), chronic stress.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "iron-ferritin-caution",
+   "domain": "nutrition",
+   "advice": "Excess red meat and organs can push ferritin high (his was 564). His plan: cut beef to 250g for a couple weeks replacing with chicken, eat high zinc-to-iron foods (oysters), lactoferrin and 250g white button mushrooms. Get regular blood tests.",
+   "dose": "beef 250 g/day temporarily; 250 g white button mushrooms",
+   "timing": "",
+   "foods": [
+    "chicken",
+    "oysters",
+    "white button mushrooms"
+   ],
+   "his_caution": "Don't blindly trust organ-meat advice; get regular blood work; he may retain iron genetically; 500 g red meat + organs daily won't necessarily do this to you.",
+   "sources": [
+    "DUHHo3TCD6g"
+   ]
+  },
+  {
+   "id": "thyroid-support",
+   "domain": "supplement",
+   "advice": "Fix thyroid first: selenium 200mcg, zinc 15-30mg, vitamin D 1,000-2,000 IU if low, ashwagandha 300-500mg root extract, L-tyrosine 500mg with iodine; stop eating lots of gluten; 8-9h sleep.",
+   "dose": "selenium 200 mcg; zinc 15-30 mg; ashwagandha 300-500 mg; L-tyrosine 500 mg",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUJkxvHjRl5",
+    "DWFRs9JCPod"
+   ]
+  },
+  {
+   "id": "thyroid-avoid",
+   "domain": "avoid",
+   "advice": "For thyroid avoid: excess raw cruciferous veg (broccoli, kale, cabbage), unfermented soy (tofu, soy milk), fluoride/chlorine (use filtered water), processed foods and sugars.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "raw broccoli",
+    "kale",
+    "cabbage",
+    "tofu",
+    "soy milk",
+    "tap water"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DUJkxvHjRl5",
+    "DXP1IU9jep-"
+   ]
+  },
+  {
+   "id": "beef-sourcing-prep",
+   "domain": "nutrition",
+   "advice": "Beef: whole cuts from a good butcher with tight cold chain, grass-fed preferred; don't fry it in seed oil and stack with bread and sauces. Prep: soak in baking soda + salt, rinse; soak in vinegar, rinse; mix with curcumin; bake gently.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "grass-fed beef",
+    "baking soda",
+    "vinegar",
+    "curcumin"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DUmDUnRiFpy"
+   ]
+  },
+  {
+   "id": "sunlight-genital-chest-outside",
+   "domain": "sleep",
+   "advice": "Get outside as much as possible; window glass blocks UVB/NIR. Start with light before supplements.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DURalZpiD56",
+    "DVuB9iBDbs5"
+   ]
+  },
+  {
+   "id": "morning-sun-30min",
+   "domain": "sleep",
+   "advice": "First thing on waking go outside (not through a window) within 30 minutes: 5-10 min minimum, ideally 15-30 min, no phone, look at the sky. Sets circadian rhythm.",
+   "dose": "10-30 min",
+   "timing": "within 30 min of waking",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUrGePUjbp2",
+    "DVuB9iBDbs5",
+    "DW7Ts8hjakr",
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "night-shift-blue-blockers",
+   "domain": "sleep",
+   "advice": "Phone on night shift mode 24h; incandescent or red bulbs at home; blue blockers (100% blue and green filtering) 4 hours before bed or at sunset, whichever first.",
+   "dose": "",
+   "timing": "4 h before bed or sunset",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUrGePUjbp2"
+   ]
+  },
+  {
+   "id": "last-meal-before-bed",
+   "domain": "sleep",
+   "advice": "Last meal at least 2 hours before bed (gut post: 3 hours).",
+   "dose": "",
+   "timing": "2-3 h before bed",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUrGePUjbp2",
+    "DVPPcy3CD1A"
+   ]
+  },
+  {
+   "id": "sleep-checklist",
+   "domain": "sleep",
+   "advice": "Fixed wake time every day including weekends; cool bedroom 17-19C (63-66F); no caffeine/nicotine 8-10 hours before bed; dark room; same bedtime.",
+   "dose": "17-19C",
+   "timing": "no stimulants 8-10 h pre-bed",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DW7Ts8hjakr",
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "sleep-supplement-stack",
+   "domain": "supplement",
+   "advice": "Sleep stack: magnesium glycinate up to 3g, glycine 3g, L-theanine 200mg, apigenin 50mg, taurine 500-1000mg; melatonin 0.3-0.5mg only short-term/jet lag.",
+   "dose": "Mg glycinate up to 3 g; glycine 3 g; L-theanine 200 mg; apigenin 50 mg; taurine 0.5-1 g",
+   "timing": "before bed",
+   "foods": [],
+   "his_caution": "Melatonin only 0.3-0.5 mg, short-term.",
+   "sources": [
+    "DW7Ts8hjakr",
+    "DUZCyu2jXf1"
+   ]
+  },
+  {
+   "id": "sleep-7.5-9h",
+   "domain": "sleep",
+   "advice": "Sleep 7.5-9 hours; one night of 5h cuts T 10-15%, raises cortisol 51%, cuts insulin sensitivity 20% and MPS 19%. You cannot train your way out of bad sleep.",
+   "dose": "7.5-9 h",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DXScHeDjYlZ",
+    "DW7Ts8hjakr",
+    "DWUu4xSCK2i",
+    "DUeVdsECNsf"
+   ]
+  },
+  {
+   "id": "baking-soda-sleep",
+   "domain": "supplement",
+   "advice": "1 tsp baking soda in water before bed for sleep / night urination, or 200g in a warm bath (37-39C) 30-60 min before sleep.",
+   "dose": "1 tsp",
+   "timing": "before bed",
+   "foods": [],
+   "his_caution": "Don't take with meals (neutralizes stomach acid). Not for kidney issues or high blood pressure. Aluminum-free brands; avoid Arm & Hammer.",
+   "sources": [
+    "DUtuaGnjVv9",
+    "DUUAZvbDaFQ",
+    "DVmcZmTCJ_r",
+    "DVMpMuKiF_R",
+    "DWrxRwojekV"
+   ]
+  },
+  {
+   "id": "baking-soda-performance",
+   "domain": "supplement",
+   "advice": "Sodium bicarbonate pre-workout: 15-20g in 500ml water 60-90 min before training on an empty stomach; start at 10g if new.",
+   "dose": "15-20 g (start 10 g)",
+   "timing": "60-90 min pre-workout, empty stomach",
+   "foods": [],
+   "his_caution": "Empty stomach only; not with kidney issues or high blood pressure.",
+   "sources": [
+    "DWrxRwojekV",
+    "DVMpMuKiF_R"
+   ]
+  },
+  {
+   "id": "vitamin-e",
+   "domain": "supplement",
+   "advice": "Vitamin E protects Leydig cells; 200 IU daily is enough, take with fat.",
+   "dose": "200 IU/day",
+   "timing": "with fat",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUy2Rf4DSPF",
+    "DVzNPFuDR1h",
+    "DWpKxHxjfr4"
+   ]
+  },
+  {
+   "id": "l-theanine",
+   "domain": "supplement",
+   "advice": "L-theanine 200mg blunts cortisol; perfect pre-bed and for stressful days/exams.",
+   "dose": "200 mg",
+   "timing": "pre-bed",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DUZCyu2jXf1"
+   ]
+  },
+  {
+   "id": "vitamin-c-high-dose",
+   "domain": "supplement",
+   "advice": "Vitamin C far above RDA for testosterone and sperm; study 2,000 mg/day; he takes closer to 5 g.",
+   "dose": "2 g/day (he takes ~5 g)",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DV4egTLCDP-"
+   ]
+  },
+  {
+   "id": "thiamine-b1",
+   "domain": "supplement",
+   "advice": "If you eat carbs (you should, no keto) you need B1: he takes 100 mg after a meal. Organ meats are the only good food source; avoid pork.",
+   "dose": "100 mg",
+   "timing": "after a meal",
+   "foods": [
+    "heart",
+    "liver"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DV7AnhMCMMY"
+   ]
+  },
+  {
+   "id": "fundamentals-gut",
+   "domain": "lifestyle",
+   "advice": "Fix the gut not with BPC-157 but by avoiding fibre and veggies, eating the right foods, cooking/prepping them correctly, moving more, lowering inflammation, sleeping better and fixing light exposure.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DV9jA7gCFc7"
+   ]
+  },
+  {
+   "id": "heavy-compounds-bone-density",
+   "domain": "training",
+   "advice": "Heavy compounds are the thing that increases bone density, and low-rep strength work makes hypertrophy training more effective; heavy lifting adds permanent myonuclei.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVAFgIOCNlF"
+   ]
+  },
+  {
+   "id": "dopamine-hygiene",
+   "domain": "lifestyle",
+   "advice": "Stop constant audio, scrolling, porn, caffeine all day; no music hype before workouts. Earn dopamine: train hard, do uncomfortable work. Use coffee without sympathetic overdrive or wrecking sleep.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVenv7GjX41",
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "insulin-sensitivity-steps",
+   "domain": "lifestyle",
+   "advice": "Improve insulin sensitivity: lower body fat, resistance training + daily movement, regular sleep, lower stress, eat carbs and fats separately, protein first then carbs, whey/protein before a meal, apple cider vinegar before a meal, glycine 3-5g before carbs, post-meal walking.",
+   "dose": "glycine 3-5 g",
+   "timing": "before carb meals; walk after meals",
+   "foods": [
+    "whey",
+    "apple cider vinegar",
+    "glycine"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DVHmtOjCAND",
+    "DWzco7gDXJd"
+   ]
+  },
+  {
+   "id": "move-carbs-around-training",
+   "domain": "carb_timing",
+   "advice": "Move carbs around training; keep ultra-processed carbs and liquid calories out.",
+   "dose": "",
+   "timing": "around training",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWzco7gDXJd"
+   ]
+  },
+  {
+   "id": "post-meal-walk",
+   "domain": "lifestyle",
+   "advice": "Move after meals.",
+   "dose": "",
+   "timing": "after meals",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVHmtOjCAND",
+    "DWzco7gDXJd"
+   ]
+  },
+  {
+   "id": "probiotic-pick-one",
+   "domain": "supplement",
+   "advice": "Probiotics only work on a fixed foundation. Pick one matching your problem: L. rhamnosus GG (gut issues first choice), B. longum 1714 (mood), S. boulardii (antibiotics), B. coagulans BC30, L. reuteri PTA 6475. No random multi-strain blends.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVhNwBSiD0c",
+    "DXKn0VRDdCr"
+   ]
+  },
+  {
+   "id": "avoid-endocrine-disruptors",
+   "domain": "avoid",
+   "advice": "Avoid plastics (BPA, phthalates), receipts, parabens/phthalates in cologne and personal care, seed oils, alcohol.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVKGaA9CKAP",
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "gut-remove-irritants",
+   "domain": "avoid",
+   "advice": "Remove for two weeks: ultra-processed food, alcohol, artificial sweeteners, constant snacking (12+ h between eating to repair), late-night meals.",
+   "dose": "2 weeks",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVPPcy3CD1A"
+   ]
+  },
+  {
+   "id": "gut-meal-structure",
+   "domain": "nutrition",
+   "advice": "2-3 meals per day, no constant snacking; eat sitting down, no phone; chew thoroughly; stop eating 3 hours before bed.",
+   "dose": "",
+   "timing": "stop 3 h before bed",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVPPcy3CD1A"
+   ]
+  },
+  {
+   "id": "heavy-3-6-then-8-12",
+   "domain": "training",
+   "advice": "If you're weak, high-rep work is the worst thing for growth. Build strength first with 3-6 reps on compounds (80-85%+ 1RM), then use that strength for brutal 8-12 rep work. You need both.",
+   "dose": "3-6 reps heavy; then 8-12",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVrjCumiIdm",
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "ar-heavy-explosive",
+   "domain": "training",
+   "advice": "Androgen receptors respond to tension and explosiveness: heavy compounds 3-6 reps, squats, presses, pulls, sprints, jumps, power cleans; plus daily movement; rest properly (burnout raises cortisol).",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "red-light",
+   "domain": "lifestyle",
+   "advice": "Red light improves mitochondrial ATP in Leydig cells; morning sun is first.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVuB9iBDbs5"
+   ]
+  },
+  {
+   "id": "methylene-blue-low",
+   "domain": "supplement",
+   "advice": "Methylene blue at low doses (~2 mg) as mitochondrial enhancer; 1-4 mg/kg is a big dose he doesn't recommend daily.",
+   "dose": "~2 mg",
+   "timing": "",
+   "foods": [],
+   "his_caution": "Does not recommend 1-4 mg/kg for daily use.",
+   "sources": [
+    "DVUR4dxDRnp"
+   ]
+  },
+  {
+   "id": "magnesium-dose-forms",
+   "domain": "supplement",
+   "advice": "Magnesium 400-600mg/day total (he goes up to 3g); glycinate for sleep, L-threonate brain, taurate heart/recovery, citrate digestion. Raw cacao 1-2 tbsp daily as food source. Glycinate before bed also normalizes bowel rhythm.",
+   "dose": "400-600 mg (up to 3 g)",
+   "timing": "glycinate before bed",
+   "foods": [
+    "raw cacao"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DVZb3Z6jaQD",
+    "DWPoIApiJIU",
+    "DXKn0VRDdCr",
+    "DWSO96NCN1e"
+   ]
+  },
+  {
+   "id": "vitamin-a-d-leydig",
+   "domain": "supplement",
+   "advice": "Vitamin A 10,000 IU; vitamin D he has taken up to 10,000 IU.",
+   "dose": "A 10,000 IU; D up to 10,000 IU",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVzNPFuDR1h"
+   ]
+  },
+  {
+   "id": "taurine",
+   "domain": "supplement",
+   "advice": "Taurine 3-6 g/day (start with 3); 1 tsp (3-5g) taurine + 500mg GABA before bed; he also uses it pre-workout.",
+   "dose": "3-6 g/day; GABA 500 mg",
+   "timing": "before bed and/or pre-workout",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DVzNPFuDR1h",
+    "DWcfnFfjSES",
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "colostrum",
+   "domain": "supplement",
+   "advice": "Colostrum for gut barrier (500mg/day reversed athlete leaky gut) and IGF-1 (10-20g daily).",
+   "dose": "500 mg (gut) to 10-20 g/day (IGF-1)",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DW2FBHHDQFP",
+    "DWSO96NCN1e"
+   ]
+  },
+  {
+   "id": "omega-3",
+   "domain": "supplement",
+   "advice": "Omega-3 is not a test booster; take it for triglycerides (4g/day lowers 20-30%), brain and sperm; eat fatty fish twice a week or supplement EPA/DHA.",
+   "dose": "up to 4 g/day",
+   "timing": "",
+   "foods": [
+    "fatty fish"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DW9zY7fjaFl",
+    "DWUu4xSCK2i"
+   ]
+  },
+  {
+   "id": "whole-food-base",
+   "domain": "nutrition",
+   "advice": "Base your diet on whole foods: red meat, eggs, potatoes, rice, A2 dairy if tolerated. That's 90% of what you need.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "red meat",
+    "eggs",
+    "potatoes",
+    "rice",
+    "A2 dairy"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DWAKjDaCMYx"
+   ]
+  },
+  {
+   "id": "get-lean",
+   "domain": "nutrition",
+   "advice": "As a man you need to be leaner; leanness improves partitioning and muscle growth. Track maintenance; to lose fat eat below it.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWAKjDaCMYx",
+    "DWmmYcSDWyn"
+   ]
+  },
+  {
+   "id": "glycine-bed",
+   "domain": "supplement",
+   "advice": "Glycine 3-5g before bed every night, especially if you eat red meat daily (balances methionine); up to 15-20g split for gut/longevity.",
+   "dose": "3-5 g (up to 15-20 g split)",
+   "timing": "before bed",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWH4-OFiBkb",
+    "DW7Ts8hjakr"
+   ]
+  },
+  {
+   "id": "b5-pantothenic",
+   "domain": "supplement",
+   "advice": "Vitamin B5: 500mg-2g daily general (pantethine 450-900mg); 2-5g for acne; take with food and cover B1, B2, B3, B12.",
+   "dose": "0.5-2 g/day",
+   "timing": "with food",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWhdErBDXhT"
+   ]
+  },
+  {
+   "id": "steps-lifting-floor",
+   "domain": "training",
+   "advice": "10-15K steps a day and 2-4 lifting sessions a week as the health floor.",
+   "dose": "10-15k steps/day",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWmmYcSDWyn"
+   ]
+  },
+  {
+   "id": "vitamin-d3-sun-protocol",
+   "domain": "supplement",
+   "advice": "Sun first: 20-30 min daily, arms and torso, no sunscreen/sunglasses. Supplement D3 5,000-10,000 IU during the day with fat, always with magnesium and K2 (100mcg), never at night.",
+   "dose": "D3 5,000-10,000 IU; K2 100 mcg",
+   "timing": "daytime with fat meal, never at night",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWNARfBDUcS",
+    "DWPoIApiJIU",
+    "DURalZpiD56"
+   ]
+  },
+  {
+   "id": "white-button-mushrooms",
+   "domain": "nutrition",
+   "advice": "White button mushrooms as aromatase inhibitors, as much as tolerated.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "white button mushrooms"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DWPoIApiJIU",
+    "DWFRs9JCPod",
+    "DUHHo3TCD6g"
+   ]
+  },
+  {
+   "id": "prolactin-control",
+   "domain": "hormone",
+   "advice": "Lower prolactin: reduce stress (meditation, breathing, don't overdo caffeine), bright days dark nights, don't overtrain, fix thyroid (iodine, selenium), lower estrogen (lose fat, avoid soy/beer), zinc (beef, oysters), calcium, vitamin D.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "beef",
+    "oysters"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DWFRs9JCPod"
+   ]
+  },
+  {
+   "id": "saturated-fats-not-pufa",
+   "domain": "nutrition",
+   "advice": "Switch to saturated fats: cook with butter, tallow, coconut oil; keep protein high.",
+   "dose": "",
+   "timing": "",
+   "foods": [
+    "butter",
+    "tallow",
+    "coconut oil"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DXScHeDjYlZ",
+    "DWpKxHxjfr4",
+    "DXXlE9YDaw-"
+   ]
+  },
+  {
+   "id": "hair-follicle-foods",
+   "domain": "nutrition",
+   "advice": "Bone broth daily, liver weekly, eggs with yolks, oysters, red meat.",
+   "dose": "",
+   "timing": "broth daily; liver weekly",
+   "foods": [
+    "bone broth",
+    "liver",
+    "eggs",
+    "oysters",
+    "red meat"
+   ],
+   "his_caution": "",
+   "sources": [
+    "DXFe8JLjQ6w",
+    "DXXlE9YDaw-"
+   ]
+  },
+  {
+   "id": "mitochondria-stack",
+   "domain": "supplement",
+   "advice": "Mitochondria: sleep 7-9h, cold exposure, sauna; CoQ10 as ubiquinol, magnesium, B2/B3/B12, omega-3.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWUu4xSCK2i"
+   ]
+  },
+  {
+   "id": "cortisol-dht-stack",
+   "domain": "supplement",
+   "advice": "Phosphatidylserine 200-400mg in the evening to blunt late-day cortisol; rhodiola for HPA rhythm; B1, B3, B6 for NADPH.",
+   "dose": "PS 200-400 mg",
+   "timing": "evening",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DXDDPSyjUYw"
+   ]
+  },
+  {
+   "id": "whey-colostrum-igf1",
+   "domain": "supplement",
+   "advice": "For IGF-1: whey 20-60g daily, creatine, zinc 15-30mg, magnesium glycinate up to 3g before bed for deep sleep GH.",
+   "dose": "whey 20-60 g",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWSO96NCN1e"
+   ]
+  },
+  {
+   "id": "estrogen-clearance",
+   "domain": "supplement",
+   "advice": "Calcium-D-glucarate to block beta-glucuronidase; fix constipation; L. reuteri ATCC PTA 6475 / DSM 17938; kestose prebiotic; eliminate seed oils and processed food.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DXKn0VRDdCr"
+   ]
+  },
+  {
+   "id": "calcium-pth-targets",
+   "domain": "hormone",
+   "advice": "Targets: PTH 20-40 pg/mL, calcium:phosphorus ~2:1, vitamin D 40-60 ng/mL, K2 daily; avoid fluoride and aluminum (cookware, deodorant).",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DXP1IU9jep-",
+    "DWpKxHxjfr4"
+   ]
+  },
+  {
+   "id": "free-t3-test",
+   "domain": "hormone",
+   "advice": "Get free T3, TSH, T4, estradiol, prolactin, PTH tested; DHEA-S to cortisol ratio below 20:1 means catabolic.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DXScHeDjYlZ",
+    "DWpKxHxjfr4",
+    "DXDDPSyjUYw"
+   ]
+  },
+  {
+   "id": "ar-order-sleep-gut-diet",
+   "domain": "lifestyle",
+   "advice": "Order of operations: fix sleep first, gut second, clean diet third. Gut repair: stomach acid, taurine/choline for bile, glycine, glutamine, zinc carnosine.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWe7MbfDUFZ"
+   ]
+  },
+  {
+   "id": "vitamin-d-winter",
+   "domain": "supplement",
+   "advice": "Vitamin D as metabolic set-point: high D lowers myostatin and improves leptin; keep D up especially in winter.",
+   "dose": "",
+   "timing": "",
+   "foods": [],
+   "his_caution": "",
+   "sources": [
+    "DWXO85lDYN-"
+   ]
+  }
+ ],
+ "skipped": [
+  {
+   "source": "DUja5L_CFLJ",
+   "reason": "Mechanism only (testosterone vs diabetes), no actionable advice."
+  },
+  {
+   "source": "DVE6KNMCIlJ",
+   "reason": "DHT promo post for a guide, no protocol."
+  },
+  {
+   "source": "DUwVpLwDRjz",
+   "reason": "Raw milk history/argument; no instruction given."
+  },
+  {
+   "source": "DWCsEhlDbjk",
+   "reason": "Raw milk/raw eggs Epstein email; he explicitly says he is not telling you to do either."
+  },
+  {
+   "source": "DVwrwuziK5w",
+   "reason": "Lactoferrin/raw milk mechanism, no explicit instruction."
+  },
+  {
+   "source": "DXaLpWbDRK7",
+   "reason": "Client testimonials only."
+  }
+ ]
+}
