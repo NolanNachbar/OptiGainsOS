@@ -1,6 +1,6 @@
 [
  {
-  "calorie_target": 1711,
+  "calorie_target": 2400,
   "fat_floor_g": 63,
   "maintenance": 3200.0,
   "protein_g": 256,
@@ -10,7 +10,7 @@
   }
  },
  {
-  "calorie_target": 1711,
+  "calorie_target": 2400,
   "fat_floor_g": 63,
   "maintenance": 3200.0,
   "protein_g": 256,
@@ -22,7 +22,7 @@
   }
  },
  {
-  "calorie_target": 2817,
+  "calorie_target": 3000,
   "fat_floor_g": 61,
   "maintenance": 3200.0,
   "protein_g": 250,
@@ -33,7 +33,7 @@
   }
  },
  {
-  "calorie_target": 1669,
+  "calorie_target": 2400,
   "fat_floor_g": 61,
   "maintenance": 3200.0,
   "protein_g": 250,
@@ -45,7 +45,7 @@
   }
  },
  {
-  "calorie_target": 2221,
+  "calorie_target": 2680,
   "fat_floor_g": 62,
   "maintenance": 3200.0,
   "protein_g": 254,
@@ -57,7 +57,7 @@
   }
  },
  {
-  "calorie_target": 1694,
+  "calorie_target": 2400,
   "fat_floor_g": 62,
   "maintenance": 3200.0,
   "protein_g": 254,
@@ -78,7 +78,7 @@
   }
  },
  {
-  "calorie_target": 3300,
+  "calorie_target": 3375,
   "fat_floor_g": 58,
   "maintenance": 3200.0,
   "protein_g": 175,
@@ -95,7 +95,7 @@
   "signals": {}
  },
  {
-  "calorie_target": 1711,
+  "calorie_target": 2175,
   "fat_floor_g": 63,
   "maintenance": 2900.0,
   "protein_g": 256,
@@ -105,7 +105,7 @@
   }
  },
  {
-  "calorie_target": 1711,
+  "calorie_target": 2175,
   "fat_floor_g": 63,
   "maintenance": 2900.0,
   "protein_g": 256,
@@ -117,7 +117,7 @@
   }
  },
  {
-  "calorie_target": 2592,
+  "calorie_target": 2719,
   "fat_floor_g": 61,
   "maintenance": 2900.0,
   "protein_g": 250,
@@ -128,7 +128,7 @@
   }
  },
  {
-  "calorie_target": 1669,
+  "calorie_target": 2175,
   "fat_floor_g": 61,
   "maintenance": 2900.0,
   "protein_g": 250,
@@ -140,7 +140,7 @@
   }
  },
  {
-  "calorie_target": 2116,
+  "calorie_target": 2429,
   "fat_floor_g": 62,
   "maintenance": 2900.0,
   "protein_g": 254,
@@ -152,7 +152,7 @@
   }
  },
  {
-  "calorie_target": 1694,
+  "calorie_target": 2175,
   "fat_floor_g": 62,
   "maintenance": 2900.0,
   "protein_g": 254,
@@ -173,7 +173,7 @@
   }
  },
  {
-  "calorie_target": 3000,
+  "calorie_target": 3075,
   "fat_floor_g": 58,
   "maintenance": 2900.0,
   "protein_g": 175,
