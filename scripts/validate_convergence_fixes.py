@@ -1209,7 +1209,8 @@ check("F15 unstamped lift+cardio rows read as ONE block (conservative default)",
       _unstamped == _combined, f"{_unstamped} vs {_combined}")
 _flip = [w["label"] for w in _windows_for(_LIFT_PM, _CARDIO_AM)]
 check("F15 window order follows the stamps, so a flipped day puts the run first",
-      _flip.index("Midday") < _flip.index("Post-lift") and "Dinner" not in _flip, f"{_flip}")
+      "Midday" in _flip and "Post-lift" in _flip
+      and _flip.index("Midday") < _flip.index("Post-lift") and "Dinner" not in _flip, f"{_flip}")
 check("F15 a rest day still gets no windows",
       _windows_for([], []) == [] and _windows_for([{"sets": 0}], []) == [])
 _lo, _co = _windows_for(_LIFT_NO, []), _windows_for([], _CARDIO_NO)

@@ -128,8 +128,9 @@ class NutritionModulator:
     LEUCINE_G_PER_FEEDING_MIN = 2.5
     LEUCINE_G_PER_FEEDING_MAX = 3.0
     CARB_PREWORKOUT_MIN_G     = 20     # min carbs on any real training day (pre-workout fuel)
-    # Non-cut (bulk/maintain) carb cycling (Nolan's call, 2026-07-27): the SAME
-    # deficit-neutral mechanism as the cut branch below — carbs move to hard days,
+    # Carb cycling blend, now CUT ONLY (2026-12-09: bulk and maintenance are flat
+    # every day; the name is historical). Originally (Nolan's call, 2026-07-27) a
+    # deficit-neutral mechanism shared by every phase — carbs move to hard days,
     # WEEKLY total held exactly flat — but blended toward flat instead of chasing
     # demand all the way to near-zero on a rest day. There's no deficit forcing a
     # rest day toward zero carbs when there's no deficit at all; the point is
@@ -279,19 +280,26 @@ class NutritionModulator:
 
         carb_target_g = None
         if bw > 0:
-            # Carbs = the remainder (De-frr9CIWu / DXNUR3qDTAd), cycled toward hard
-            # days with the weekly total held flat (Nolan's call, 2026-07-27; blend
-            # is # tunable). Same mechanism on every phase now.
+            # Carbs = the remainder after protein and the fat floor (De-frr9CIWu /
+            # DXNUR3qDTAd: carbs are never cut).
             baseline_carbs = max(0, round((calorie_target - protein_g * 4 - fat_floor_g * 9) / 4))
-            glyco_today_nc = float(signals.get("glyco_today") or 0.0)
-            glyco_week_nc  = float(signals.get("glyco_week") or 0.0)
-            weekly_carb_total = baseline_carbs * 7
-            raw_share = (glyco_today_nc / glyco_week_nc) if glyco_week_nc > 0 else (1.0 / 7)
-            blended_share = (self.CARB_CYCLE_BLEND_NONCUT * raw_share
-                              + (1 - self.CARB_CYCLE_BLEND_NONCUT) * (1.0 / 7))
-            carb_target_g = round(weekly_carb_total * blended_share)
-            calorie_target += (carb_target_g - baseline_carbs) * 4
-            kcal_deficit = round(self.maintenance_kcal - calorie_target)
+            carb_target_g = baseline_carbs
+            if phase == "cut":
+                # CUT only: cycle carbs toward hard days with the weekly total held
+                # flat (Nolan's call, 2026-07-27; blend is # tunable).
+                glyco_today_nc = float(signals.get("glyco_today") or 0.0)
+                glyco_week_nc  = float(signals.get("glyco_week") or 0.0)
+                weekly_carb_total = baseline_carbs * 7
+                raw_share = (glyco_today_nc / glyco_week_nc) if glyco_week_nc > 0 else (1.0 / 7)
+                blended_share = (self.CARB_CYCLE_BLEND_NONCUT * raw_share
+                                  + (1 - self.CARB_CYCLE_BLEND_NONCUT) * (1.0 / 7))
+                carb_target_g = round(weekly_carb_total * blended_share)
+                calorie_target += (carb_target_g - baseline_carbs) * 4
+                kcal_deficit = round(self.maintenance_kcal - calorie_target)
+            # Bulk and maintenance are FLAT every day (2026-12-09): the target is
+            # maintenance (+ BULK_SURPLUS_KCAL on a bulk), carbs the remainder, no
+            # day-to-day swing. Cycling here had dropped a 3092 kcal bulk to 2720
+            # on a low-glycogen day, i.e. a deficit while "bulking".
         deficit_ratio = round(kcal_deficit / self.maintenance_kcal, 3) if self.maintenance_kcal else 0.0
 
         protein_feedings = None
@@ -305,12 +313,13 @@ class NutritionModulator:
             }
 
         if phase == "bulk":
-            rationale = (f"Bulking: maintenance ({round(self.maintenance_kcal)} kcal) plus a "
-                         f"{self.BULK_SURPLUS_KCAL} kcal lean surplus (AV: +100 to +250). Protein over "
-                         f"{self.PROTEIN_FEEDINGS} feedings; carbs stay in.")
+            rationale = (f"Bulking: {calorie_target} kcal every day, maintenance "
+                         f"({round(self.maintenance_kcal)} kcal) plus a {self.BULK_SURPLUS_KCAL} kcal "
+                         f"lean surplus (AV: +100 to +250), held flat with no carb cycling. Protein over "
+                         f"{self.PROTEIN_FEEDINGS} feedings; carbs are the remainder.")
         elif phase != "cut":
-            rationale = (f"Maintaining: eating at your estimated maintenance "
-                         f"({round(self.maintenance_kcal)} kcal).")
+            rationale = (f"Maintaining: {calorie_target} kcal every day, your estimated "
+                         f"maintenance, held flat with no carb cycling.")
         elif not gates:
             rationale = (f"Recovery is clear — running the full {round(deficit_ratio*100)}% deficit "
                          f"({kcal_deficit} kcal) for max fat loss.")
