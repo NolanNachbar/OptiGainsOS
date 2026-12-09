@@ -254,21 +254,15 @@ ACTION_TSS = {
     "STRENGTH": 70.0, "MIXED": 85.0, "TWO_A_DAY": 120.0,
     # No DELOAD (programming failure, not a tool) — matches the daily prescriber.
 }
-DEADLINE = datetime.date(2026, 8, 31)
-
-# Flat reward weights — byte-identical to mpc_prescriber.W_PST_BASE / W_STR_BASE.
-# See the comment there for why the deadline urgency ramp was removed.
-W_PST_BASE = 0.30
-W_STR_BASE = 0.70
-
-# What each action is WORTH toward each goal. Kept byte-identical to
-# mpc_prescriber.PST_READINESS_VALUE / STRENGTH_PROGRESS_VALUE / GOAL_REWARD_SCALE —
-# validate_convergence_fixes.py asserts the two stay in sync, because the last time
-# these two scorers drifted apart the weekly program silently disagreed with the daily
-# card for days.
-PST_READINESS_VALUE = {
-    "CARDIO": 1.0, "TWO_A_DAY": 0.9, "CALISTHENICS": 0.85, "MIXED": 0.7,
-    "LIGHT": 0.4, "STRENGTH": 0.15, "REST": 0.0,
+# Flat reward weights — byte-identical to mpc_prescriber.W_HYP_BASE / W_STR_BASE.
+W_HYP_BASE = 0.50
+W_STR_BASE = 0.50
+# Per-action goal values for the size-first reward (# tunable priors). The engine is
+# goal-agnostic: only hypertrophy and strength earn reward; conditioning is handled by
+# the daily run / PRT add-ons, not by the action scorer.
+HYPERTROPHY_VALUE = {
+    "STRENGTH": 1.0, "TWO_A_DAY": 0.8, "MIXED": 0.6, "CALISTHENICS": 0.5,
+    "LIGHT": 0.2, "CARDIO": 0.1, "REST": 0.0,
 }
 STRENGTH_PROGRESS_VALUE = {
     "STRENGTH": 1.0, "TWO_A_DAY": 0.7, "MIXED": 0.6,
@@ -276,11 +270,11 @@ STRENGTH_PROGRESS_VALUE = {
 }
 GOAL_REWARD_SCALE = 3.0
 
-def deadline_weights():
-    """Flat, no ramp. Mirrors mpc_prescriber.deadline_weights exactly."""
-    return round(W_PST_BASE, 3), round(W_STR_BASE, 3)
+def goal_weights():
+    """Flat, no ramp. Mirrors mpc_prescriber.goal_weights exactly."""
+    return round(W_HYP_BASE, 3), round(W_STR_BASE, 3)
 
-def simulate_and_score(kalman, action, load_history, w_pst, w_str):
+def simulate_and_score(kalman, action, load_history, w_hyp, w_str):
     default = ["STRENGTH","CARDIO","CALISTHENICS","REST","STRENGTH","MIXED","CARDIO","REST",
                "STRENGTH","CALISTHENICS","CARDIO","LIGHT","STRENGTH","REST"]
     load_seq = [ACTION_TSS[action]] + [ACTION_TSS[default[d % len(default)]] for d in range(1, 14)]
@@ -293,19 +287,14 @@ def simulate_and_score(kalman, action, load_history, w_pst, w_str):
             acwr = (sum(win[-7:])/7.0) / (sum(win)/len(win) + 1e-5)
             max_acwr = max(max_acwr, acwr)
     f    = snaps[-1]
-    # The dual goal-readiness reward. WITHOUT this the score is a function of the
-    # action's TSS LOAD and nothing else — every other term below depends only on the
-    # simulated trajectory, and `fs`'s (w_pst*0.6 + w_str*0.4) factor is the same scalar
-    # for every action, so w_pst/w_str algebraically CANCEL in the argmax. The result:
-    # the scorer was monotone in load, TWO_A_DAY has the highest load (120), and the
-    # weekly program prescribed a two-a-day nearly every day while the deadline weights
-    # did nothing. mpc_prescriber.score_trajectory already carried this term; this
-    # function claimed to "mirror" it and did not.
+    # The goal reward. WITHOUT it every term depends only on the simulated load and the
+    # weights cancel in the argmax (scorer monotone in TSS, TWO_A_DAY every day).
+    # Mirrors mpc_prescriber.score_trajectory: hypertrophy + strength only.
     goal_term = GOAL_REWARD_SCALE * (
-        w_pst * PST_READINESS_VALUE.get(action, 0.3)
+        w_hyp * HYPERTROPHY_VALUE.get(action, 0.3)
         + w_str * STRENGTH_PROGRESS_VALUE.get(action, 0.3)
     )
-    fs   = f["fitness"] * (w_pst * 0.6 + w_str * 0.4)
+    fs   = f["fitness"] * (w_hyp * 0.6 + w_str * 0.4)
     tb   = max(0.0, f["tsb"]) * 0.4
     fp   = 0.08 * (max(0.0, f["fatigue"] - 8.0) ** 2)
     ap   = 2.00 * (max(0.0, max_acwr - 1.3) ** 2)
@@ -317,8 +306,8 @@ def select_action(kalman, load_history, acwr, overreaching):
     # HRV-crash overreach rests; ACWR is informational here.
     if overreaching:
         return "REST", 1.0
-    w_pst, w_str = deadline_weights()
-    scores      = {a: simulate_and_score(kalman, a, load_history, w_pst, w_str) for a in ACTION_TSS}
+    w_hyp, w_str = goal_weights()
+    scores      = {a: simulate_and_score(kalman, a, load_history, w_hyp, w_str) for a in ACTION_TSS}
     best        = max(scores, key=scores.get)
     return best, 1.0
 
@@ -380,7 +369,7 @@ def save_engine_state(
 
 # ── Split framework selection ────────────────────────────────────────────────
 
-def determine_optimal_split_framework(compliance_rate, avg_soreness, performance_trend, days_to_deadline):
+def determine_optimal_split_framework(compliance_rate, avg_soreness, performance_trend):
     """
     High frequency is preferred — upper/lower is the default.
     Full body when compliance is low or soreness is high (easier to recover from per session).
@@ -1341,13 +1330,12 @@ def main():
                 landmarks_lc[mm]["mrv"] = max(landmarks_lc[mm]["mrv"], boosted)
     tsb_now   = float((latest_athlete.get("fatigue") or {}).get("tsb") or 0.0)
     phase_now = (latest_athlete.get("nutrition") or {}).get("phase")
-    days_to_deadline = max(0, (DEADLINE - TODAY).days)
     # Flat, for the same reason the reward weights are flat: this ramp was pinned at
     # its 1.5 ceiling from Aug 31 onward, permanently inflating PST volume in the
     # allocator's weekly plan. No urgency multiplier against a soft target.
     pst_mult  = 1.0
     deadline_mult = {"strength": 1.0, "hypertrophy": 1.0, "pst": pst_mult}
-    goal_prio = profile.get("goal_priorities") or default_goal_priorities(profile.get("training_phase"))
+    goal_prio = profile.get("goal_priorities") or default_goal_priorities(None)
     emphasis  = profile.get("muscle_emphasis") or MUSCLE_EMPHASIS
     vdot_gap  = float(vdot_zones.get("vdot_gap") or 0.0)
     # Gap #4: per-joint-action weekly volume (Clark Kent counting unit), read-only
@@ -1435,7 +1423,6 @@ def main():
     }, conflict_cols="created_by,week_start")
 
     # ── 6b. Determine split framework ─────────────────────────────────────────
-    days_to_deadline = (DEADLINE - TODAY).days
     compliance_rate = float(((engine.get("guardrail_state") or {}).get("synthesis_state") or {}).get("compliance_rate", 0.80))
 
     goal_perf_slopes = []
@@ -1447,7 +1434,7 @@ def main():
     perf_trend = sum(goal_perf_slopes) / len(goal_perf_slopes) if goal_perf_slopes else 0.0
 
     split_framework = determine_optimal_split_framework(
-        compliance_rate, quad_soreness_avg, perf_trend, days_to_deadline
+        compliance_rate, quad_soreness_avg, perf_trend
     )
     print(f"  Split framework: {split_framework}  compliance={compliance_rate:.0%}  soreness={quad_soreness_avg:.2f}")
 

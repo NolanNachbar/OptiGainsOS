@@ -46,8 +46,27 @@ LLM-in-the-loop. Prefer learned priors over fixed rules and templates. Do not
 invent thresholds or constants and present them as principles — ground them in a
 source or mark them explicitly as tunable.
 
-Source-of-truth spec is `Science-Unified.md`; the build backlog is
-`SCIENCE_ALIGNMENT.md`.
+What it actually does (2026-12-08):
+
+- Training is size-first (TNF): weak points first in every upper session (upper
+  chest, side delts, traps/neck, upper back/lats, rear delts), effort-adjusted
+  volume, 2x/week frequency, double progression, a fixed hypertrophy block
+  (`scripts/engine/hypertrophy_block.py`, set counts are tunable priors).
+- The MPC action scorer is goal-agnostic: flat hypertrophy + strength reward
+  (`goal_weights()` in `mpc_prescriber.py`, mirrored in `generate_weekly_program.py`).
+  No date-driven reward ramp.
+- Diet, supplements, sleep and lifestyle follow the Aesthetic Villain protocol:
+  `docs/AV_PROTOCOL.md`, data in `src/data/avProtocol.json`, engine side in
+  `scripts/engine/nutrition_modulator.py`. Default diet phase is a lean bulk.
+- OCS add-ons: a daily run (weekly interval run carries the sprint work) and the
+  PRT window; the OCS date is read only for that PRT window.
+- Daily pipeline (`.github/workflows/daily-engine.yml`): validator, Garmin sync,
+  `compute_athlete_state.py`, `mpc_prescriber.py`, `generate_weekly_program.py`,
+  `sync_library.py`.
+
+`Science-Unified.md` and `SCIENCE_ALIGNMENT.md` are historical; they are superseded
+for nutrition/hormones/lifestyle by `docs/AV_PROTOCOL.md`. Old audits and reports
+live in `docs/archive/`.
 
 ## Migrations
 

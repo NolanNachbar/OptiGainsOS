@@ -32,7 +32,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const FLOOR_BUFFER_PCT = 0.03;
 
 // Food catalog + fixed staples live in ./foodCatalog.js; re-exported so consumers are unchanged.
-import { FOOD_CATALOG, FIXED_ITEMS } from "./foodCatalog.js";
+import { FOOD_CATALOG, FIXED_ITEMS, DISLIKED_FOODS, MENU_TUNING } from "./foodCatalog.js";
 import { DEFAULT_SCHEDULE, RULES } from "./fuelSlots.js";
 export { FOOD_CATALOG, FIXED_ITEMS };
 
@@ -195,6 +195,7 @@ function optimizeCore({
   // entirely; `extraFoods` are swapCatalogItem()-shaped rows added as ordinary
   // bounded variables. Both come from nutrition_overrides.food_swaps.
   excludeFoods = [],
+  restrictToMenu = true, // false only for tests that pin the legacy catalog
   extraFoods = [],
   // Slot mode only: the fat target is also a CEILING at +this fraction (the HARD
   // macro_targets rule). null keeps the legacy fat-floor-only behavior.
@@ -204,11 +205,11 @@ function optimizeCore({
     .filter((f) => trainingDay || !f.trainingOnly)
     .map((f) => ({ ...f, portion: f.grams / 100, fixed: true }));
 
-  const excluded = new Set(excludeFoods);
+  const excluded = new Set([...excludeFoods, ...(restrictToMenu ? DISLIKED_FOODS : [])]);
   // A swap INTO a food the catalog already has keeps the catalog row rather than
   // adding a second variable for the same food — two vars for one food would
   // double-count it and break the by-identity stage membership checks below.
-  const menu = FOOD_CATALOG.filter((f) => !excluded.has(f.food));
+  const menu = FOOD_CATALOG.filter((f) => !excluded.has(f.food) && (restrictToMenu || !f.menuOnly)).map((f) => (restrictToMenu ? { ...f, ...MENU_TUNING[f.food] } : f));
   const present = new Set(menu.map((f) => f.food));
   for (const extra of extraFoods) {
     if (!extra || present.has(extra.food) || excluded.has(extra.food)) continue;
@@ -565,7 +566,9 @@ const postCarbsActive = (schedule) =>
 const FOOD_SLOT = {
   "Bananas": "pre_lift",
   "Gold Standard 100% Whey (Milk Chocolate)": "post_lift",
-  "Egg Whites": "post_lift",
+  "Egg Whites": "dinner", // AV Randle (DTWJD1UjajW): lean protein beside the post-run potatoes
+  // AV post_workout_fast_low_fat_carbs (DTWJD1UjajW): white rice after the lift, with lean protein.
+  "White Rice (Cooked)": "post_lift",
   "Oats (Dry)": "midday",
   "Eggs": "midday",
   "Chicken Breast": "midday",
@@ -577,7 +580,10 @@ const FOOD_SLOT = {
   "Blueberries (Frozen)": "afternoon",
   "Cucumber": "afternoon",
   "Pork Loin": "dinner",
-  "Beef 85/15": "dinner",
+  // AV no_carbs_with_fat_randle (DTWJD1UjajW): beef carries its fat at the carb-free midday meal,
+  // so the post-run potato dinner pairs with lean fish instead.
+  "Beef 85/15": "midday",
+  "Butter": "midday",
   "Tilapia": "dinner",
   "Salmon": "dinner",
   "Pasta (Cooked)": "dinner",
@@ -597,6 +603,7 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   const s = { ...DEFAULT_SCHEDULE, ...(schedule || {}) };
   const food = row?.food_name ?? row?.food;
   if (food === "Nutricost Dextrose") return s.fasted ? "intra_lift" : "post_lift";
+  if (food === "Dextrose (Run Bottle)") return intraRunQualifies(s) ? "intra_run" : "intra_lift";
   if (food === "Honey") return intraRunQualifies(s) ? "intra_run" : "post_lift";
   if (food === "Raisins") return intraRunQualifies(s) ? "intra_run" : "afternoon";
   if (FOOD_SLOT[food]) return FOOD_SLOT[food];
@@ -730,8 +737,8 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
     return plan;
   }
   const sch = { ...DEFAULT_SCHEDULE, ...schedule };
-  const excluded = new Set(args.excludeFoods || []);
-  const menu = FOOD_CATALOG.filter((f) => !excluded.has(f.food));
+  const excluded = new Set([...(args.excludeFoods || []), ...(args.restrictToMenu === false ? [] : DISLIKED_FOODS)]);
+  const menu = FOOD_CATALOG.filter((f) => !excluded.has(f.food) && (args.restrictToMenu !== false || !f.menuOnly)).map((f) => (args.restrictToMenu === false ? f : { ...f, ...MENU_TUNING[f.food] }));
   const byFood = Object.fromEntries(menu.map((f) => [f.food, f]));
   const cheapest = (list, key) =>
     list.filter((f) => f.per100g[key] > 0).sort((a, b) => price100(a) / a.per100g[key] - price100(b) / b.per100g[key])[0];
@@ -740,14 +747,22 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   const strongMins = {};
   const trainingDay = args.trainingDay !== false;
   if (trainingDay && intraRunQualifies(sch)) {
-    const f = cheapest(["Raisins", "Honey"].map((n) => byFood[n]).filter(Boolean), "c");
+    // AV glucose_during_training (DgduFOBCNaG): glucose in the bottle first; honey/raisins only off-menu.
+    const f = cheapest(["Dextrose (Run Bottle)", "Raisins", "Honey"].map((n) => byFood[n]).filter(Boolean), "c");
     if (f) strongMins[f.food] = Math.min(f.max, gramsFor(f, intraRunCarbsG(sch.runMinutes), "c"));
   }
   if (trainingDay && hasRun(sch) && postCarbsActive(sch)) {
     const f = cheapest([...STARCHES].map((n) => byFood[n]).filter(Boolean), "c");
     if (f) strongMins[f.food] = Math.min(f.max, gramsFor(f, 40, "c")); // tunable
-    const pr = cheapest(menu.filter((x) => FOOD_SLOT[x.food] === "dinner" && x.per100g.p >= 15), "p");
-    if (pr) strongMins[pr.food] = Math.min(pr.max, gramsFor(pr, 25, "p")); // tunable
+    const pr = cheapest(menu.filter((x) => FOOD_SLOT[x.food] === "dinner" && x.per100g.p >= 10), "p");
+    // AV leucine_every_meal (DTOYRhTjcDn): the post-run meal is a full ~35 g protein feeding.
+    if (pr) strongMins[pr.food] = Math.min(pr.max, gramsFor(pr, 35, "p")); // tunable
+  }
+  if (args.restrictToMenu !== false && !args.aggressiveCut) {
+    // Nolan's usual portions (MENU_TUNING mins) are floors the plan keeps; a cut has no room for them.
+    for (const [food, t] of Object.entries(MENU_TUNING)) {
+      if (t.min && byFood[food]) strongMins[food] = Math.max(strongMins[food] || 0, Math.min(t.min, byFood[food].max));
+    }
   }
 
   // SOFT rules that need a minimum, in the order they relax (weakest first).
@@ -780,13 +795,13 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
 // Full day → array of food_entries rows for `date`: the cheapest food mix that
 // hits the engine's targets, fixed staples included. This is the "approve the
 // plan → write the day into the log" payload; rows are flagged planned:true.
-export function buildDayEntries({ date, trainingDay = true, calorieTarget, proteinTarget = null, proteinFloor = null, fatTarget = null, aggressiveCut = false, foodMins = {}, excludeFoods = [], extraFoods = [], floorBufferPct = FLOOR_BUFFER_PCT, schedule = null, softRules = true } = {}) {
+export function buildDayEntries({ restrictToMenu = true, date, trainingDay = true, calorieTarget, proteinTarget = null, proteinFloor = null, fatTarget = null, aggressiveCut = false, foodMins = {}, excludeFoods = [], extraFoods = [], floorBufferPct = FLOOR_BUFFER_PCT, schedule = null, softRules = true } = {}) {
   // Buffer the floor, not the ceiling: calories/protein get a small margin above
   // the engine's number; the fat floor and hard protein floor stay exact (those
   // are already conservative "don't dip below this" numbers, not targets to pad).
   const bufferedCalorieTarget = calorieTarget ? Math.round(calorieTarget * (1 + floorBufferPct)) : calorieTarget;
   const bufferedProteinTarget = proteinTarget ? Math.round(proteinTarget * (1 + floorBufferPct)) : proteinTarget;
-  const plan = optimizeDay({ calorieTarget: bufferedCalorieTarget, proteinTarget: bufferedProteinTarget, proteinFloor, fatTarget, trainingDay, aggressiveCut, foodMins, excludeFoods, extraFoods, schedule, softRules });
+  const plan = optimizeDay({ calorieTarget: bufferedCalorieTarget, proteinTarget: bufferedProteinTarget, proteinFloor, fatTarget, trainingDay, aggressiveCut, foodMins, excludeFoods, extraFoods, schedule, softRules, restrictToMenu });
   const rows = plan.map((it) => ({ ...scaleItem(it, { date }), slot: it.slot, why: it.why }));
   rows.relaxed = plan.relaxed || [];
   // Carry the optimizer's warning flags through so the UI can surface them.

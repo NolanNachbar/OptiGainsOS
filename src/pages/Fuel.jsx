@@ -6,6 +6,7 @@ import Supplements from "./Supplements";
 import Progress from "./Progress";
 import WeeklyPlanCard from "@/components/nutrition/WeeklyPlanCard";
 import { TodaySlotTimeline } from "@/components/nutrition/SlotTimeline";
+import AvProtocolCard from "@/components/nutrition/AvProtocolCard";
 import { Droplets, Utensils, CalendarRange, LineChart } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { SubTabs } from "@/components/ui/system";
@@ -49,6 +50,7 @@ export default function Fuel() {
             <div className="max-w-3xl mx-auto bg-charcoal-surface">
               <TodaySlotTimeline />
             </div>
+            <AvProtocolCard />
             <div className="pb-[var(--dock-clearance)] max-w-3xl mx-auto border-t border-charcoal-border bg-charcoal-surface">
               <ListRow
                 onClick={() => setShowWeekPlan(true)}

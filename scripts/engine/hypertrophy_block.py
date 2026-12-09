@@ -11,8 +11,9 @@ and the emphasis change. Chest, shoulders, arms, lats and quads are the emphasis
 
   • Kent (Upper Lower Without Rest): low volume, high frequency. 1-2 hard sets per
     exercise, never more than 2, because the next session is 24 hours away.
-  • TNF: the bench press is optional for chest growth. Incline and fly cover it, and
-    the bench slot shrinks to one set (Larsen press) instead of a top set + back-offs.
+  • Superseded 2026-12-08 (TNF, physique assessment): weak points open each upper
+    day; Bench Press is back on Upper A as 3 heavy working sets of 4-6; Larsen is an
+    Upper B accessory; no bent-over BB rowing (TNF F tier). Sets are tunable priors, not claims.
   • Squat day is NOT templated. Nolan: "keep squat as the default". It falls through
     to the normal builder, so lower_squat_primary is unchanged.
   • Weighted Dip stays on Upper A (Nolan, 2026-09-30).
@@ -33,38 +34,42 @@ from typing import Callable
 
 # (catalog name, sets, rep_target, rir_target)
 HYPERTROPHY: dict[str, list[tuple[str, int, str, int]]] = {
-    "upper_a": [   # chest + shoulders lead
-        ("Reverse Grip Incline Smith Machine Press", 2, "6-8",  1),
-        ("Larsen Press",              1, "5-8",   1),   # the whole bench slot now
-        ("Weighted Dip",              1, "6-8",   1),
-        ("Cable Fly",                 2, "10-12", 0),
-        ("Seated DB Overhead Press",  2, "6-8",   1),
-        ("Cable Lateral Raise",       3, "12-15", 0),
-        ("Lat Pulldown",              1, "6-8",   1),
-        ("Chest-Supported Row",       1, "6-8",   1),
-        ("Bicep Curl",                1, "8-10",  0),
+    # TNF (Nolan, 2026-12-08, physique assessment): weak points first while fresh
+    # (upper chest, side delts, traps, upper back, rear delts), stable tension-holding
+    # exercises, no bent-over BB rowing (TNF F tier), more sets on key movements rather than
+    # more exercises (Training-Science concepts: Exercise Selection, Training Volume
+    # (MEV-MRV), Frequency & Split Design; per-session cap ~6-8 direct sets/muscle).
+    # Heavy Bench Press stays on Upper A for progressive overload (Progressive
+    # Overload; RIR 1 per Proximity to Failure). Order alternates press/pull (F19).
+    "upper_a": [   # upper chest first, heavy bench, traps + rear delts
+        ("Reverse Grip Incline Smith Machine Press", 3, "6-8", 1),   # tunable: weak point opener
+        ("Chest-Supported Row",       3, "6-8",   1),   # tunable
+        ("Bench Press",               3, "4-6",   1),   # tunable: heavy, double progression
+        ("Lat Pulldown",              3, "6-8",   1),   # tunable
+        ("Cable Lateral Raise",       3, "12-15", 0),   # tunable
+        ("Dumbbell Shrug",            3, "8-10",  0),   # tunable: traps weak point
+        ("Weighted Dip",              2, "6-8",   1),   # tunable: stays on Upper A (Nolan, 2026-09-30)
+        ("Face Pull",                 2, "12-15", 0),   # tunable: rear delts
+        ("Seated DB Overhead Press",  2, "6-8",   1),   # tunable
     ],
-    "upper_b": [   # lats + arms lead
-        ("Weighted Pull-up",          2, "6-8",   1),
-        ("Lat Pulldown",              1, "8-10",  1),
-        ("Chest-Supported Row",       1, "6-8",   1),
-        ("Incline DB Press",          1, "6-8",   1),
-        ("Cable Fly",                 1, "10-12", 0),
-        ("Cable Lateral Raise",       2, "12-15", 0),
-        ("Bicep Curl",                2, "8-10",  0),
-        ("Hammer Curl",               1, "8-10",  0),
-        ("Triceps OH Extension",      2, "8-10",  0),
-        ("Dumbbell Shrug",            2, "8-10",  0),   # traps (Nolan, 2026-12-04): the block had no trap slot
-        ("Face Pull",                 1, "12-15", 0),
+    "upper_b": [   # side delts first, lat width + upper-back thickness
+        ("Cable Lateral Raise",       3, "12-15", 0),   # tunable: weak point opener
+        ("Weighted Pull-up",          3, "4-6",   1),   # tunable
+        ("Incline DB Press",          3, "6-8",   1),   # tunable: upper chest 2nd hit
+        ("Chest-Supported Row",       3, "6-8",   1),   # tunable
+        ("Larsen Press",              2, "5-8",   1),   # tunable: accessory press
+        ("Face Pull",                 3, "12-15", 0),   # tunable: rear delts
+        ("Triceps OH Extension",      2, "8-10",  0),   # tunable
+        ("Dumbbell Shrug",            2, "8-10",  0),   # tunable: traps (Nolan, 2026-12-04)
     ],
     # lower_squat_primary: intentionally absent (squat stays the default).
     "lower_hinge_primary": [   # quad-biased hinge day: RDL stays, quads get a second hit
-        ("Romanian Deadlift",         2, "6-8",   1),
-        ("Bulgarian Split Squat",     2, "8-10",  1),
-        ("Leg Extension",             1, "10-12", 0),
-        ("Hamstring Curl",            2, "8-10",  0),
-        ("Hip Thrust",                1, "8-10",  1),
-        ("Calf Raise",                2, "10-15", 0),
+        ("Romanian Deadlift",         2, "6-8",   1),   # tunable
+        ("Bulgarian Split Squat",     2, "8-10",  1),   # tunable
+        ("Leg Extension",             1, "10-12", 0),   # tunable
+        ("Hamstring Curl",            2, "8-10",  0),   # tunable
+        ("Hip Thrust",                1, "8-10",  1),   # tunable
+        ("Calf Raise",                2, "10-15", 0),   # tunable
     ],
 }
 
@@ -84,6 +89,19 @@ def load_active_block(path: str = _CONFIG) -> str | None:
 
 BLOCKS = {"hypertrophy": HYPERTROPHY}
 
+# Template names that are not catalog keys: the plain lift borrows the catalog row
+# of its heavy variant and is rendered under the plain name (straight working sets,
+# no top-set / back-off split).
+_ALIASES = {"Bench Press": "Bench Press (Top Set)"}
+_ALIAS_NOTES = {"Bench Press": "Heavy working sets, same load across sets; add a rep each "
+                               "session, add load once every set hits the top of the range "
+                               "(AV DVrjCumiIdm: heavy beats high-rep, especially if weak)."}
+
+
+def catalog_name(name: str) -> str:
+    """The catalog key a template name resolves to."""
+    return _ALIASES.get(name, name)
+
 
 def build_block_session(block: str | None, split: str, intensity: float, *,
                         catalog: dict, scale: Callable[..., dict],
@@ -95,9 +113,13 @@ def build_block_session(block: str | None, split: str, intensity: float, *,
         return None
     rows: list[dict] = []
     for name, sets, reps, rir in template:
-        if name not in catalog or blocked(name):
+        key = catalog_name(name)
+        if key not in catalog or blocked(name) or blocked(key):
             continue
-        ex = copy.deepcopy(catalog[name])
+        ex = copy.deepcopy(catalog[key])
+        if key != name:
+            ex["name"] = name
+            ex["notes"] = _ALIAS_NOTES.get(name, ex.get("notes", ""))
         ex["rep_target"] = reps
         ex["rir_target"] = rir
         ex = scale(ex, intensity, False, readiness_z)

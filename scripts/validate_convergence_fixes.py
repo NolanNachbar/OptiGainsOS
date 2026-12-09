@@ -37,10 +37,22 @@ check("E1 hypertrophy carries the top default weight",
 check("E1 PST/strength held at maintenance, not crushed (each ≥ 0.30)",
       _dgp["pst"] >= 0.30 and _dgp["strength"] >= 0.30)
 check("E1 weights still sum to 1.0", abs(sum(_dgp.values()) - 1.0) < 1e-9)
-# BUD/S-prep branch is unchanged (conditioning-weighted for that explicit context).
-_buds = default_goal_priorities("buds_prep")
-check("E1 BUD/S-prep branch still weights conditioning (pst top)",
-      _buds["pst"] > _buds["strength"] and _buds["pst"] > _buds["hypertrophy"])
+# Goal-agnostic: the daily engine and the weekly generator never route through a
+# training_phase-specific goal branch (the old conditioning-weighted prep branch is gone).
+import re as _re_e1
+_e1_dir = os.path.dirname(os.path.abspath(__file__))
+_e1_src = {f: open(os.path.join(_e1_dir, f)).read()
+           for f in ("mpc_prescriber.py", "generate_weekly_program.py", "compute_athlete_state.py")}
+check("E1 engine goal priorities are goal-agnostic (default_goal_priorities(None) only)",
+      all("default_goal_priorities(profile.get" not in t for t in _e1_src.values())
+      and "default_goal_priorities(None)" in _e1_src["compute_athlete_state.py"]
+      and "default_goal_priorities(None)" in _e1_src["generate_weekly_program.py"])
+_e1_pat = _re_e1.compile("BUD/S|buds_" + "prep|deadline_" + "weights|w_" + "pst")
+check("E1 no prep-era reward or goal wiring left in the engine scripts",
+      not any(_e1_pat.search(t) for t in _e1_src.values()),
+      str({f: len(_e1_pat.findall(t)) for f, t in _e1_src.items() if _e1_pat.search(t)}))
+check("E1 engine no longer reads a fixed PST deadline date",
+      all("DEADLINE = datetime.date" not in t for t in _e1_src.values()))
 
 
 # ── E2: proximity-to-failure generates extra fatigue (audit: 0 vs 3 RIR equal) ─
@@ -845,9 +857,9 @@ check("NOTES the INJURY sense of pull still escalates ('pulled a muscle')",
 
 # ── MPC: the two action scorers must not drift apart ─────────────────────────
 # Shipped bug: generate_weekly_program.simulate_and_score had NO action-dependent term,
-# so w_pst/w_str cancelled in the argmax, the score was monotone in TSS load, and
-# TWO_A_DAY (the highest load) won nearly every day. mpc_prescriber.score_trajectory
-# already carried the goal term; the weekly one claimed to "mirror" it and did not.
+# so the reward weights cancelled in the argmax, the score was monotone in TSS load, and
+# TWO_A_DAY (the highest load) won nearly every day. The goal term is now size-first:
+# strength + hypertrophy only, flat weights, no conditioning-readiness reward.
 import importlib.util as _ilu
 _spec = _ilu.spec_from_file_location(
     "gwp", os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -855,31 +867,37 @@ _spec = _ilu.spec_from_file_location(
 _gwp = _ilu.module_from_spec(_spec); _spec.loader.exec_module(_gwp)
 import mpc_prescriber as _mpc
 
-check("MPC weekly and daily scorers share PST_READINESS_VALUE",
-      _gwp.PST_READINESS_VALUE == _mpc.PST_READINESS_VALUE)
+check("MPC weekly and daily scorers share HYPERTROPHY_VALUE",
+      _gwp.HYPERTROPHY_VALUE == _mpc.HYPERTROPHY_VALUE)
 check("MPC weekly and daily scorers share STRENGTH_PROGRESS_VALUE",
       _gwp.STRENGTH_PROGRESS_VALUE == _mpc.STRENGTH_PROGRESS_VALUE)
 check("MPC weekly and daily scorers share GOAL_REWARD_SCALE",
       _gwp.GOAL_REWARD_SCALE == _mpc.GOAL_REWARD_SCALE)
 check("MPC weekly and daily scorers share ACTION_TSS",
       _gwp.ACTION_TSS == _mpc.ACTION_TSS)
+check("MPC no conditioning-readiness reward table remains",
+      not hasattr(_mpc, "PST_READINESS_VALUE") and not hasattr(_gwp, "PST_READINESS_VALUE"))
+check("MPC goal weights are flat, identical in both scorers, and sum to 1",
+      _mpc.goal_weights() == _gwp.goal_weights() and len(_mpc.goal_weights()) == 2
+      and abs(sum(_mpc.goal_weights()) - 1.0) < 1e-9, str(_mpc.goal_weights()))
 
-# The deadline weights must actually STEER the choice. If the goal term is ever dropped
+# The goal weights must actually STEER the choice. If the goal term is ever dropped
 # again they cancel out and this goes flat.
 _k = _gwp.BanisterKalman()
-_pst_heavy = {a: _gwp.simulate_and_score(_k, a, [50] * 28, 0.9, 0.1) for a in _gwp.ACTION_TSS}
+_hyp_heavy = {a: _gwp.simulate_and_score(_k, a, [50] * 28, 0.9, 0.1) for a in _gwp.ACTION_TSS}
 _str_heavy = {a: _gwp.simulate_and_score(_k, a, [50] * 28, 0.1, 0.9) for a in _gwp.ACTION_TSS}
-check("MPC deadline weights actually change the ranking (goal term is live)",
-      max(_pst_heavy, key=_pst_heavy.get) != max(_str_heavy, key=_str_heavy.get)
-      or _pst_heavy != _str_heavy,
-      f"pst-heavy top={max(_pst_heavy, key=_pst_heavy.get)}, "
-      f"str-heavy top={max(_str_heavy, key=_str_heavy.get)}")
-check("MPC a STRENGTH-weighted deadline scores STRENGTH above CARDIO",
+_flat = {a: _gwp.simulate_and_score(_k, a, [50] * 28, *_gwp.goal_weights()) for a in _gwp.ACTION_TSS}
+check("MPC goal weights actually change the scores (goal term is live)",
+      _hyp_heavy != _str_heavy)
+check("MPC a STRENGTH-weighted reward scores STRENGTH above CARDIO",
       _str_heavy["STRENGTH"] > _str_heavy["CARDIO"],
       f"STRENGTH={_str_heavy['STRENGTH']}, CARDIO={_str_heavy['CARDIO']}")
-check("MPC a PST-weighted deadline scores CARDIO above STRENGTH",
-      _pst_heavy["CARDIO"] > _pst_heavy["STRENGTH"],
-      f"CARDIO={_pst_heavy['CARDIO']}, STRENGTH={_pst_heavy['STRENGTH']}")
+check("MPC a HYPERTROPHY-weighted reward scores STRENGTH above CARDIO (size-first)",
+      _hyp_heavy["STRENGTH"] > _hyp_heavy["CARDIO"],
+      f"STRENGTH={_hyp_heavy['STRENGTH']}, CARDIO={_hyp_heavy['CARDIO']}")
+check("MPC flat reward never ranks CARDIO above STRENGTH",
+      _flat["STRENGTH"] > _flat["CARDIO"],
+      f"STRENGTH={_flat['STRENGTH']}, CARDIO={_flat['CARDIO']}")
 
 
 # ── CUT: an open-ended cut must not freeze the MRV learner ───────────────────
@@ -1364,6 +1382,38 @@ check("F19 Upper B keeps a compound press",
       any(w in e["name"].lower() for e in _ub
           for w in ("bench", "press", "dip")),
       f"upper_b={[e['name'] for e in _ub]}")
+
+# The same F19 intent on the hypertrophy block's fixed lists (AV size rework,
+# 2026-12-08): the block bypasses the default builder, so its own templates must
+# keep the live caps (A 9, B 8), the lead category, strict alternation, and the
+# day's compound on the non-lead side.
+from engine import hypertrophy_block as _hb
+from engine.session_generator import _build_session as _bs
+def _blk(split):
+    return [e["name"] for e in _bs(split, 1.0, 0.0, block="hypertrophy")]
+_bua, _bub = _blk("upper_a"), _blk("upper_b")
+_bua_c = [_ab_cat(n) for n in _bua if _ab_cat(n) != "neutral"]
+_bub_c = [_ab_cat(n) for n in _bub if _ab_cat(n) != "neutral"]
+check("F19 block Upper A <= 9 and Upper B <= 8 exercises",
+      len(_bua) <= 9 and len(_bub) <= 8, f"A={len(_bua)} B={len(_bub)}")
+# Weak points first (Nolan/TNF, 2026-12-08): A opens on upper chest, B on side
+# delts, so B's opener is a press by design; its balance below still never lets
+# presses outnumber pulls.
+check("F19 block Upper A opens on an upper-chest press and keeps heavy Bench Press",
+      "Incline" in _bua[0] and _bua_c[:1] == ["press"] and "Bench Press" in _bua, str(_bua))
+check("F19 block Upper B opens on side delts", _bub[:1] == ["Cable Lateral Raise"], str(_bub))
+check("F19 block has no Barbell Row (TNF F tier)",
+      not any("Barbell Row" in n for n in _bua + _bub), str(_bua + _bub))
+check("F19 block upper days strictly alternate press/pull",
+      all(c[i] != c[i + 1] for c in (_bua_c, _bub_c) for i in range(len(c) - 1)),
+      f"A={_bua_c} B={_bub_c}")
+check("F19 block press/pull counts balance, extra on the lead",
+      0 <= _bua_c.count("press") - _bua_c.count("pull") <= 1
+      and 0 <= _bub_c.count("pull") - _bub_c.count("press") <= 1,
+      f"A={_bua_c} B={_bub_c}")
+check("F19 block keeps Weighted Dip on A, Dumbbell Shrug on B, squat day untemplated",
+      "Weighted Dip" in _bua and "Dumbbell Shrug" in _bub
+      and "lower_squat_primary" not in _hb.HYPERTROPHY)
 
 # Nolan, 2026-09-30: "I do like doing dips so maybe just add it on to upper a
 # but maybe not pyramid anymore just weighted." Weighted Dip always rides on

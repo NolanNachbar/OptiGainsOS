@@ -741,7 +741,7 @@ def compute_endurance(recovery_rows: list, pst_tests: list) -> dict:
             "plank_seconds": t.get("plank_seconds"),
         }
 
-        # PST targets (BUD/S competitive minimums), plus the forearm plank.
+        # PST targets (Navy OCS PRT standards), plus the forearm plank.
         #
         # Plank added 2026-08-06 (Nolan's call). It is one of the three events
         # actually SCORED at Navy OCS (push-ups, forearm plank, 1.5-mile run) and
@@ -848,7 +848,7 @@ def compute_nutrition(food_entries: list, weight_entries: list, profile: dict) -
     # Diet phase drives the nutrition math. Prefer the dedicated diet_phase field
     # (set by accepting the engine's cut/maintain/bulk recommendation); fall back
     # to substring-matching training_phase for backward compat. Kept distinct from
-    # training_phase so a cut doesn't wipe the tactical focus (e.g. buds_prep).
+    # training_phase so a cut doesn't wipe the training focus.
     diet_phase = str(profile.get("diet_phase") or "").lower()
     training_phase = str(profile.get("training_phase") or "maintenance").lower()
     if diet_phase in ("cut", "bulk"):
@@ -1807,13 +1807,11 @@ def main():
         _bodyfat = round(bf_frac_physique * 100.0, 1) if bf_frac_physique is not None else None
         from engine.allocator import default_goal_priorities
         # Single source of truth for the default split (E1: hypertrophy-primary).
-        _goal_prio = profile.get("goal_priorities") or default_goal_priorities(
-            profile.get("training_phase"))
+        _goal_prio = profile.get("goal_priorities") or default_goal_priorities(None)
         nutrition["phase_recommendation"] = recommend_phase(
             weight_trend=nutrition.get("weight_trend_lbs_per_week"),
-            # None, not 0: phase_recommender latches `near` (and with it the
-            # "tactical priority" block on bulking) whenever days_to_deadline <= 100,
-            # and a passed date clamps to 0 forever. The PST is a standing target.
+            # Always None: the engine is goal-agnostic and size-first, so no date-driven
+            # priority ever blocks a lean bulk. The OCS date only drives the PRT window.
             days_to_deadline=None,
             bodyfat=float(_bodyfat) if _bodyfat is not None else None,
             goal_priorities=_goal_prio,

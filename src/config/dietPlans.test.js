@@ -32,7 +32,7 @@ const LEGACY = [
 
 describe("backwards compatibility (no schedule)", () => {
   it.each(LEGACY.map((f, i) => [i, f]))("fixture %i keeps today's foods, grams and totals", (_i, f) => {
-    const rows = buildDayEntries(f.args);
+    const rows = buildDayEntries({ ...f.args, restrictToMenu: false });
     expect(rows.map((e) => [e.food_name, e.serving_size, e.meal_type, e.timing])).toEqual(f.rows);
     expect(totalsOf(rows)).toEqual(f.totals);
   });
@@ -59,10 +59,19 @@ const planTotals = (plan) => {
 
 describe("2026-11-27 reproduction", () => {
   it("optimizer lands within 3% of kcal, protein, carbs and fat", () => {
-    const t = planTotals(optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE }));
+    const t = planTotals(optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE, restrictToMenu: false }));
     expect(within(t.cal, 2512)).toBe(true);
     expect(within(t.p, 228)).toBe(true);
     expect(within(t.c, 248)).toBe(true);
+    expect(within(t.f, 71)).toBe(true);
+  });
+  // On Nolan's real menu (no oats, pasta, pork or peanut butter) carbs run a little
+  // higher because the fat comes from eggs and beef instead of peanut butter.
+  it("on his menu: kcal, protein and fat within 3%, carbs within 5%", () => {
+    const t = planTotals(optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE }));
+    expect(within(t.cal, 2512)).toBe(true);
+    expect(within(t.p, 228)).toBe(true);
+    expect(within(t.c, 248, 0.05)).toBe(true);
     expect(within(t.f, 71)).toBe(true);
   });
 });
@@ -202,7 +211,7 @@ describe("HARD beats SOFT", () => {
   });
 
   it("buildDayEntries carries relaxed through", () => {
-    const rows = buildDayEntries({ ...NOV27, schedule: DEFAULT_SCHEDULE, excludeFoods: ["Greek Yogurt", "Cottage Cheese", "2% Milk"] });
+    const rows = buildDayEntries({ ...NOV27, schedule: DEFAULT_SCHEDULE, restrictToMenu: false, excludeFoods: ["Greek Yogurt", "Cottage Cheese", "2% Milk"] });
     expect(rows.relaxed).toContain("casein_pre_bed");
   });
 });
@@ -256,7 +265,7 @@ const slotLeucine = (plan, slot) =>
   inSlot(plan, slot).reduce((s, it) => s + it.per100g.p * it.portion * (it.leucinePct || 0), 0);
 
 describe("leucine why is truthful", () => {
-  const nov27 = () => optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE });
+  const nov27 = () => optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE, restrictToMenu: false });
 
   it("peanut butter alone in a slot does not carry the leucine line", () => {
     const pb = nov27().find((it) => it.food === "Peanut Butter");
@@ -279,7 +288,7 @@ describe("leucine why is truthful", () => {
   });
 
   it("every leucine why sits in a slot that reaches the minimum", () => {
-    for (const plan of [nov27(), optimizeDay({ calorieTarget: 1730, proteinTarget: 200, fatTarget: 50, schedule: DEFAULT_SCHEDULE })]) {
+    for (const plan of [nov27(), optimizeDay({ calorieTarget: 1730, proteinTarget: 200, fatTarget: 50, schedule: DEFAULT_SCHEDULE, restrictToMenu: false })]) {
       for (const it of plan.filter((x) => x.why.rule === "protein_per_feeding_leucine")) {
         expect(slotLeucine(plan, it.slot)).toBeGreaterThanOrEqual(LEU_MIN);
       }
@@ -294,7 +303,7 @@ describe("leucine why is truthful", () => {
     const plan = optimizeDay({
       ...NOV27,
       schedule: DEFAULT_SCHEDULE,
-      excludeFoods: ["Chicken Breast", "Turkey 90/10", "Eggs", "Oats (Dry)"],
+      excludeFoods: ["Chicken Breast", "Turkey 90/10", "Eggs", "Oats (Dry)", "Beef 85/15"], // beef is a midday source since the AV Randle split
       extraFoods: [plantPasta],
     });
     const mid = inSlot(plan, "midday").reduce((s, it) => s + it.per100g.p * it.portion, 0);
@@ -310,7 +319,7 @@ describe("leucine why is truthful", () => {
 
 describe("intra-run carbs scale with run minutes", () => {
   const carbsFor = (over) =>
-    inSlot(buildDayEntries({ ...NOV27, floorBufferPct: 0, schedule: sched(over) }), "intra_run").reduce((s, r) => s + r.carbs_grams, 0);
+    inSlot(buildDayEntries({ ...NOV27, floorBufferPct: 0, schedule: sched(over), restrictToMenu: false }), "intra_run").reduce((s, r) => s + r.carbs_grams, 0);
 
   it("a 120 min run gets more intra-run carbs than a 75 min run", () => {
     const c75 = carbsFor({ runMinutes: 75 });

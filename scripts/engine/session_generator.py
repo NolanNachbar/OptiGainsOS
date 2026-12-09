@@ -792,10 +792,16 @@ def pick_run_slot(split: str, action: str, quality_placed: int, long_placed: int
 # derived from an HR-corrected estimate (which is how the engine came to prescribe
 # 6x800 at 5:46/mi — faster than 1.5-mile goal race pace). See the VDOT block in
 # compute_athlete_state.py.
+# The weekly interval slot is sprint work (AV, DNjPCu5tlle: "quit jogging, start
+# sprinting"). Rep count and distance are # tunable. The 1.5-mile goal-pace piece
+# stays on the threshold run (_GOAL_PACE_NOTE), and every other day still runs.
+_SPRINT_NOTE = ("Sprints (AV DNjPCu5tlle). Easy 10-15 min warm-up and strides, then 6-10 x 100 m "
+                "sprint at ~90-95% effort, full walk-back recovery between reps, easy jog to "
+                "finish. Stop when the sprint speed drops.")
 _SLOT_SPEC = {
     "interval":  {"zone": "Z4-Z5", "base_dur": 45, "pace_key": "interval_pace",
-                  "note": "Intervals. 6x800m or 5x1km w/ 90s jog. Target {pace}/mi.",
-                  "hr_note": "Intervals. 6x800m or 5x1km w/ 90s jog. Run each rep at hard-but-repeatable effort (Z4-Z5, ~3k-5k race effort) — hold the SAME pace on the last rep as the first. Note the split you actually hold."},
+                  "note": _SPRINT_NOTE,
+                  "hr_note": _SPRINT_NOTE},
     "threshold": {"zone": "Z3-Z4", "base_dur": 40, "pace_key": "threshold_pace",
                   "note": "Threshold. 20-25 min continuous or 3x8 min cruise. Target {pace}/mi.",
                   "hr_note": "Threshold. 20-25 min continuous or 3x8 min cruise. Comfortably hard — the fastest pace you could hold for an hour. Keep HR in Z3-Z4."},
