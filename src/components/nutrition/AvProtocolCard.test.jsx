@@ -10,7 +10,7 @@ const memStore = () => {
   const m = new Map();
   return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
 };
-const html = () => renderToString(createElement(AvProtocolCard, { date: DATE }));
+const html = () => renderToString(createElement(AvProtocolCard, { date: DATE })).replace(/<!-- -->/g, "");
 const daily = data.items.filter((i) => i.checklist?.when === "daily" && i.domain !== "avoid");
 
 describe("AvProtocolCard", () => {
