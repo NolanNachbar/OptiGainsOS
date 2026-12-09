@@ -71,6 +71,90 @@ export const RULES = [
     source: 'Weakest evidence: gastric-emptying rationale only, no outcome trials; tunable',
     tunable: { fat_cap_g_per_slot: 5, slots: ['pre_lift', 'intra_lift', 'post_lift', 'intra_run'] }, // tunable
   },
+  // ─── Aesthetic Villain (@aestheticvillain) fuel rules, applied as given ────────
+  // ids match src/data/avProtocol.json (engine_hook "fuel_rule"). Source = his post IDs.
+  // Tier is a display field only: STRONG where he states the mechanism, SOFT otherwise.
+  {
+    id: 'carbs_not_cut_energy',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'Never cut carbs: they are the best training fuel, and low carb raises cortisol and turns testosterone down.',
+    source: 'aestheticvillain De-frr9CIWu, DU4CKECCN-A, DXNUR3qDTAd, DUeVdsECNsf',
+    tunable: { min_carbs_g: 250 }, // tunable
+  },
+  {
+    id: 'glucose_during_training',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'No carbs before training, take them with you: protein before, glucose during, starch with protein after.',
+    source: 'aestheticvillain DgduFOBCNaG, DgQz7K2CAJJ',
+    tunable: { long_session_min: 45, fasted_hours: 8 }, // tunable
+  },
+  {
+    id: 'carbs_around_training_last_meal_protein_fat',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'Carbs during and around workouts; the rest of the day, especially the last meal, is protein and fat.',
+    source: 'aestheticvillain DgNuqHwEfxF',
+    tunable: { last_meal_carb_cap_g: 20 }, // tunable
+  },
+  {
+    id: 'leucine_every_meal',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: '2.5-3 g leucine every meal, about 30-40 g protein; four feedings of 35 g beat two of 70 g.',
+    source: 'aestheticvillain DgQz7K2CAJJ, DTOYRhTjcDn, DQz7uEmjXND, DWZ6fNHCIOB',
+    tunable: { feedings: 4, feeding_protein_g: 35, feeding_min_protein_g: 30 }, // tunable
+  },
+  {
+    id: 'casein_before_bed',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: '40 g casein before sleep raises overnight muscle protein synthesis.',
+    source: 'aestheticvillain DKnP-YiNfeG',
+    tunable: { casein_protein_g: 40 }, // tunable
+  },
+  {
+    id: 'no_carbs_with_fat_randle',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'Never eat high carbs and high fat in one meal (Randle cycle). Carbs morning and midday, fat later.',
+    source: 'aestheticvillain DSa93iQCGkA, DSlOBDrDTQd, DTln6X-DRLL, DTWJD1UjajW, DVj6LwQiDhE, DVHmtOjCAND, DWzco7gDXJd',
+    tunable: { big_carb_g: 40, big_fat_g: 20 }, // tunable
+  },
+  {
+    id: 'protein_only_preworkout',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'Pre-workout protein only: 20-40 g whey 30-60 min before, zero carbs, zero fat. Intra carbs after the first heavy sets.',
+    source: 'aestheticvillain DTL5MyUCM8E, DTOYRhTjcDn',
+    tunable: { whey_g_min: 20, whey_g_max: 40 }, // tunable
+  },
+  {
+    id: 'worst_training_carbs',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'Around training avoid honey and fruit (they go to the liver) and oats or whole grains (fiber slows). Honey 5-15 g pre-bed only.',
+    source: 'aestheticvillain DTL5MyUCM8E',
+    tunable: { honey_pre_bed_g_max: 15 }, // tunable
+  },
+  {
+    id: 'post_workout_fast_low_fat_carbs',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'After a workout eat fast, low-residue, low-fat carbs: white rice, cream of rice, hot potatoes.',
+    source: 'aestheticvillain DTWJD1UjajW, DWZ6fNHCIOB',
+  },
+  {
+    id: 'no_fat_around_training',
+    tier: EVIDENCE_TIERS.STRONG,
+    text: 'Keep fat out of the training window for maximum glucose use and glycogen refill.',
+    source: 'aestheticvillain DUeVdsECNsf',
+    tunable: { fat_cap_g_per_slot: 5, slots: ['pre_lift', 'intra_lift', 'post_lift', 'intra_run'] }, // tunable
+  },
+  {
+    id: 'carb_sources_rice_potatoes',
+    tier: EVIDENCE_TIERS.SOFT,
+    text: 'Carbs come from white rice and well-cooked potatoes, eaten with protein.',
+    source: 'aestheticvillain DXNUR3qDTAd, DVhNwBSiD0c',
+  },
+  {
+    id: 'avoid_oats_legumes_raw_veg',
+    tier: EVIDENCE_TIERS.SOFT,
+    text: 'Avoid oats, legumes and raw vegetables; they ferment in a damaged gut.',
+    source: 'aestheticvillain DXNUR3qDTAd, DV9jA7gCFc7, DVZb3Z6jaQD',
+  },
 ];
 
 /** Defaults from goal Decisions (2026-12-04). Next lift 06:00 after a 17:30 run = 12.5 h. */

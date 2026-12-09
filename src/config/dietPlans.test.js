@@ -303,7 +303,7 @@ describe("leucine why is truthful", () => {
     const plan = optimizeDay({
       ...NOV27,
       schedule: DEFAULT_SCHEDULE,
-      excludeFoods: ["Chicken Breast", "Turkey 90/10", "Eggs", "Oats (Dry)"],
+      excludeFoods: ["Chicken Breast", "Turkey 90/10", "Eggs", "Oats (Dry)", "Beef 85/15"], // beef is a midday source since the AV Randle split
       extraFoods: [plantPasta],
     });
     const mid = inSlot(plan, "midday").reduce((s, it) => s + it.per100g.p * it.portion, 0);

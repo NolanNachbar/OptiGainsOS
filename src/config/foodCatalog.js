@@ -24,7 +24,12 @@
 // optimizer plans only from these; everything else in the catalog is off the menu, so
 // cost alone can never put oats, pasta, pork or peanut butter back in the plan.
 // Aesthetic Villain's carb list is rice and well-cooked potatoes. Edit this list, not the catalog.
-export const MENU_FOODS = ["Bananas", "Honey", "Raisins", "Oranges", "Potatoes", "Eggs", "Chicken Breast", "Beef 85/15", "Greek Yogurt"];
+// AV (2026-12-08): carbs are white rice and well-cooked potatoes (DXNUR3qDTAd, DVhNwBSiD0c);
+// glucose in the bottle during training (DgduFOBCNaG); no honey or fruit around training
+// (DTL5MyUCM8E); beef over pork; no oats, legumes or raw veg (DV9jA7gCFc7). Tilapia and
+// egg whites are lean proteins so the post-lift and post-run starch meals stay low fat (Randle,
+// DTWJD1UjajW) while beef and eggs carry the fat at the carb-free midday meal.
+export const MENU_FOODS = ["Butter", "Dextrose (Run Bottle)", "White Rice (Cooked)", "Potatoes", "Egg Whites", "Eggs", "Chicken Breast", "Beef 85/15", "Greek Yogurt"];
 
 export const FOOD_CATALOG = [
   // role: protein | carb | fat | dairy | fruit | veg  (drives carb-cycling + fills)
@@ -68,6 +73,14 @@ export const FOOD_CATALOG = [
   { food: "2% Milk",               per100g: { cal: 54,  p: 3.3,  c: 5.0,  f: 2.1 },  role: "dairy",   meal: "snack",     timing: "anytime", min: 0,  max: 500, minServe: 250,           purchase: { label: "half gallon",    gramsPerUnit: 1890, price: 1.98 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
   { food: "Strawberries (Frozen)", per100g: { cal: 36,  p: 0.4,  c: 9.3,  f: 0.0 },  role: "fruit",   meal: "snack",     timing: "anytime", min: 0,  max: 150, minServe: 50,            purchase: { label: "48 oz bag",      gramsPerUnit: 1361, price: 7.62 }, creami: true },
   { food: "Blueberries (Frozen)",  per100g: { cal: 57,  p: 0.0,  c: 13.6, f: 0.0 },  role: "fruit",   meal: "snack",     timing: "anytime", min: 0,  max: 150, minServe: 50,            purchase: { label: "16 oz bag",      gramsPerUnit: 454,  price: 3.12 }, creami: true },
+  // AV menu additions (menuOnly: left out of the legacy whole-catalog plan so its pinned fixtures hold).
+  // White rice, cooked: USDA SR 20045 per 100 g; a 5 lb dry bag cooks to ~3x its weight. Price estimate. `// tunable`
+  { food: "White Rice (Cooked)",   per100g: { cal: 130, p: 2.7,  c: 28.2, f: 0.3 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 900, minServe: 150,           purchase: { label: "5 lb bag (dry)", gramsPerUnit: 6800, price: 4.50 }, menuOnly: true }, // tunable
+  // Glucose for the run bottle (AV DgduFOBCNaG: carbs during training, taken with you). Same Nutricost bag as the intra-lift scoop.
+  { food: "Dextrose (Run Bottle)", per100g: { cal: 375, p: 0,    c: 94.0, f: 0.0 },  role: "carb",    meal: "snack",     timing: "anytime", min: 0,  max: 60,  minServe: 15,            purchase: { label: "10 lb bag",      gramsPerUnit: 4540, price: 26.95 }, menuOnly: true }, // tunable
+  // Cooking fat for the carb-free midday meal: AV saturated_fats_not_pufa (DXScHeDjYlZ, DWpKxHxjfr4) and
+  // anti_inflammation_protocol (DTqwINijdQ-): cook with butter, never seed oil. USDA SR 1001. Price estimate. `// tunable`
+  { food: "Butter",                per100g: { cal: 717, p: 0.9,  c: 0.1,  f: 81.1 }, role: "fat",     meal: "lunch",     timing: "anytime", min: 0,  max: 30,  minServe: 5,             purchase: { label: "1 lb",           gramsPerUnit: 454,  price: 4.50 }, menuOnly: true }, // tunable
   { food: "Cucumber",              per100g: { cal: 15,  p: 0.7,  c: 3.6,  f: 0.1 },  role: "veg",     meal: "snack",     timing: "anytime", min: 0,  max: 300, minServe: 100,           purchase: { label: "each",           gramsPerUnit: 300,  price: 0.85 } },
 ];
 
@@ -93,7 +106,10 @@ export const FIXED_ITEMS = [
 // Per-food bounds that apply only on the menu (kept out of the catalog rows so the legacy
 // no-menu behavior stays pinned). `// tunable`: Nolan's 11-27 day eats ~266 g chicken, 200 g
 // beef and 250 g Greek yogurt, and the caps keep protein spread over feedings.
-export const MENU_TUNING = { "Chicken Breast": { max: 270 }, "Beef 85/15": { max: 200 }, "Greek Yogurt": { min: 250 }, Eggs: { min: 150 } };
+// AV caps (tunable): Greek yogurt 400 g = 40 g casein-rich protein pre-bed (DKnP-YiNfeG); rice and
+// potatoes raised so carbs, not fat, carry a surplus (De-frr9CIWu); protein caps raised so a cut
+// can reach its protein target.
+export const MENU_TUNING = { "Chicken Breast": { max: 400 }, "Beef 85/15": { max: 250 }, "Greek Yogurt": { min: 400, max: 450 }, Eggs: { min: 150 }, "Potatoes": { min: 150, max: 700 }, "Egg Whites": { max: 300 } }; // tunable
 
 // Catalog foods outside the menu (supplements in FIXED_ITEMS are separate and unaffected).
 export const DISLIKED_FOODS = FOOD_CATALOG.map((f) => f.food).filter((n) => !MENU_FOODS.includes(n));
