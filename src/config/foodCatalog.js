@@ -108,8 +108,9 @@ export const FIXED_ITEMS = [
 // beef and 250 g Greek yogurt, and the caps keep protein spread over feedings.
 // AV caps (tunable): Greek yogurt 400 g = 40 g casein-rich protein pre-bed (DKnP-YiNfeG); rice and
 // potatoes raised so carbs, not fat, carry a surplus (De-frr9CIWu); protein caps raised so a cut
-// can reach its protein target.
-export const MENU_TUNING = { "Chicken Breast": { max: 400 }, "Beef 85/15": { max: 250 }, "Greek Yogurt": { min: 400, max: 450 }, Eggs: { min: 150 }, "Potatoes": { min: 150, max: 700 }, "Egg Whites": { max: 300 } }; // tunable
+// can reach its protein target. Egg whites 500 g (50 g protein) let the low-fat post-lift meal
+// carry a cut's protein without fat (AV post_workout_fast_low_fat_carbs, DTWJD1UjajW).
+export const MENU_TUNING = { "Chicken Breast": { max: 400 }, "Beef 85/15": { max: 250 }, "Greek Yogurt": { min: 400, max: 450 }, Eggs: { min: 150 }, "Potatoes": { min: 150, max: 700 }, "Egg Whites": { max: 500 } }; // tunable
 
 // Catalog foods outside the menu (supplements in FIXED_ITEMS are separate and unaffected).
 export const DISLIKED_FOODS = FOOD_CATALOG.map((f) => f.food).filter((n) => !MENU_FOODS.includes(n));
