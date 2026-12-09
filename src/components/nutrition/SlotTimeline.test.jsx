@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import SlotTimeline, { slotClock, buildTimeline } from "./SlotTimeline";
-import { buildDayEntries } from "@/config/dietPlans";
+import { buildDayEntries, slotForRow } from "@/config/dietPlans";
 import { DEFAULT_SCHEDULE } from "@/config/fuelSlots";
 
 const rows = buildDayEntries({ date: "2026-11-27", trainingDay: true, calorieTarget: 2512, proteinTarget: 228, fatTarget: 71, schedule: DEFAULT_SCHEDULE });
@@ -12,10 +12,25 @@ describe("SlotTimeline", () => {
   it("renders tier badges and the why line from the optimizer rows", () => {
     const out = html();
     expect(out).toMatch(/STRONG/);
-    expect(out).toMatch(/SOFT|HARD/);
     const why = rows.find((r) => r.why?.rule !== "macro_targets")?.why.text;
     expect(why).toBeTruthy();
     expect(out).toContain(why.replace(/'/g, "&#x27;"));
+  });
+
+  it("renders SOFT and HARD tier badges when a slot's rule has those tiers", () => {
+    // The optimizer now cites a STRONG rule for every slot, so the weaker badges are
+    // exercised by overriding the tier of two slots' rows (the component is what is under test).
+    const slots = [...new Set(rows.map((r) => slotForRow(r, DEFAULT_SCHEDULE)))];
+    const tierBySlot = { [slots[0]]: "SOFT", [slots[slots.length - 1]]: "HARD" };
+    const mixed = rows.map((r) => {
+      const t = tierBySlot[slotForRow(r, DEFAULT_SCHEDULE)];
+      return t && r.why ? { ...r, why: { ...r.why, tier: t } } : r;
+    });
+    mixed.relaxed = rows.relaxed;
+    const out = html({ rows: mixed });
+    expect(out).toMatch(/SOFT/);
+    expect(out).toMatch(/HARD/);
+    expect(out).toMatch(/STRONG/);
   });
 
   it("orders slots by clock time and shows foods with grams", () => {
