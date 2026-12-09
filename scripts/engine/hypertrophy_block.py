@@ -11,9 +11,9 @@ and the emphasis change. Chest, shoulders, arms, lats and quads are the emphasis
 
   • Kent (Upper Lower Without Rest): low volume, high frequency. 1-2 hard sets per
     exercise, never more than 2, because the next session is 24 hours away.
-  • Superseded 2026-12-08 (AV, DVrjCumiIdm / DfAe7pbkWj3): Bench Press is back as
-    Upper A's heavy lead lift, 3 working sets of 4-6; Larsen is an Upper B accessory.
-    Main compounds run 2-3 sets (tunable priors, not claims).
+  • Superseded 2026-12-08 (TNF, physique assessment): weak points open each upper
+    day; Bench Press is back on Upper A as 3 heavy working sets of 4-6; Larsen is an
+    Upper B accessory; no barbell rowing (TNF F tier). Sets are tunable priors, not claims.
   • Squat day is NOT templated. Nolan: "keep squat as the default". It falls through
     to the normal builder, so lower_squat_primary is unchanged.
   • Weighted Dip stays on Upper A (Nolan, 2026-09-30).
@@ -34,30 +34,33 @@ from typing import Callable
 
 # (catalog name, sets, rep_target, rir_target)
 HYPERTROPHY: dict[str, list[tuple[str, int, str, int]]] = {
-    # AV (2026-12-08): heavy beats high-rep, especially if weak (DVrjCumiIdm);
-    # mechanical tension is the trigger (DfAe7pbkWj3). Bench Press is back as the
-    # heavy lead lift and each upper day carries two heavy compound pairs.
-    # Order alternates press/pull (F19), Upper A leads press, Upper B leads pull.
-    "upper_a": [   # heavy bench lead, chest + shoulders
-        ("Bench Press",               3, "4-6",   1),   # tunable: sets; AV DVrjCumiIdm heavy low reps
-        ("Barbell Row",               3, "5-8",   1),   # tunable: sets; 2nd heavy compound (pull side)
-        ("Reverse Grip Incline Smith Machine Press", 3, "6-8", 1),   # tunable: sets
-        ("Lat Pulldown",              2, "6-8",   1),   # tunable: sets
-        ("Weighted Dip",              2, "6-8",   1),   # tunable: sets; stays on Upper A (Nolan, 2026-09-30)
-        ("Chest-Supported Row",       2, "8-10",  1),   # tunable: sets
-        ("Seated DB Overhead Press",  2, "6-8",   1),   # tunable: sets
-        ("Bicep Curl",                1, "8-10",  0),   # tunable: sets
-        ("Cable Lateral Raise",       3, "12-15", 0),   # tunable: sets
+    # TNF (Nolan, 2026-12-08, physique assessment): weak points first while fresh
+    # (upper chest, side delts, traps, upper back, rear delts), stable tension-holding
+    # exercises, no barbell rowing (TNF F tier), more sets on key movements rather than
+    # more exercises (Training-Science concepts: Exercise Selection, Training Volume
+    # (MEV-MRV), Frequency & Split Design; per-session cap ~6-8 direct sets/muscle).
+    # Heavy Bench Press stays on Upper A for progressive overload (Progressive
+    # Overload; RIR 1 per Proximity to Failure). Order alternates press/pull (F19).
+    "upper_a": [   # upper chest first, heavy bench, traps + rear delts
+        ("Reverse Grip Incline Smith Machine Press", 3, "6-8", 1),   # tunable: weak point opener
+        ("Chest-Supported Row",       3, "6-8",   1),   # tunable
+        ("Bench Press",               3, "4-6",   1),   # tunable: heavy, double progression
+        ("Lat Pulldown",              3, "6-8",   1),   # tunable
+        ("Cable Lateral Raise",       3, "12-15", 0),   # tunable
+        ("Dumbbell Shrug",            3, "8-10",  0),   # tunable: traps weak point
+        ("Weighted Dip",              2, "6-8",   1),   # tunable: stays on Upper A (Nolan, 2026-09-30)
+        ("Face Pull",                 2, "12-15", 0),   # tunable: rear delts
+        ("Seated DB Overhead Press",  2, "6-8",   1),   # tunable
     ],
-    "upper_b": [   # lats lead, heavy pull + press pairs
-        ("Weighted Pull-up",          3, "4-6",   1),   # tunable: sets; AV DVrjCumiIdm heavy low reps
-        ("Incline DB Press",          3, "6-8",   1),   # tunable: sets
-        ("Chest-Supported Row",       3, "6-8",   1),   # tunable: sets
-        ("Larsen Press",              2, "5-8",   1),   # tunable: sets; demoted to accessory press
-        ("Bicep Curl",                2, "8-10",  0),   # tunable: sets
-        ("Triceps OH Extension",      2, "8-10",  0),   # tunable: sets
-        ("Dumbbell Shrug",            2, "8-10",  0),   # tunable: sets; traps (Nolan, 2026-12-04)
-        ("Cable Lateral Raise",       2, "12-15", 0),   # tunable: sets
+    "upper_b": [   # side delts first, lat width + upper-back thickness
+        ("Cable Lateral Raise",       3, "12-15", 0),   # tunable: weak point opener
+        ("Weighted Pull-up",          3, "4-6",   1),   # tunable
+        ("Incline DB Press",          3, "6-8",   1),   # tunable: upper chest 2nd hit
+        ("Chest-Supported Row",       3, "6-8",   1),   # tunable
+        ("Larsen Press",              2, "5-8",   1),   # tunable: accessory press
+        ("Face Pull",                 3, "12-15", 0),   # tunable: rear delts
+        ("Triceps OH Extension",      2, "8-10",  0),   # tunable
+        ("Dumbbell Shrug",            2, "8-10",  0),   # tunable: traps (Nolan, 2026-12-04)
     ],
     # lower_squat_primary: intentionally absent (squat stays the default).
     "lower_hinge_primary": [   # quad-biased hinge day: RDL stays, quads get a second hit

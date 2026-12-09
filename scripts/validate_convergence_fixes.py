@@ -1368,7 +1368,7 @@ check("F19 Upper B keeps a compound press",
 # The same F19 intent on the hypertrophy block's fixed lists (AV size rework,
 # 2026-12-08): the block bypasses the default builder, so its own templates must
 # keep the live caps (A 9, B 8), the lead category, strict alternation, and the
-# day's compound on the non-lead side. Heavy Bench Press leads Upper A.
+# day's compound on the non-lead side.
 from engine import hypertrophy_block as _hb
 from engine.session_generator import _build_session as _bs
 def _blk(split):
@@ -1378,9 +1378,14 @@ _bua_c = [_ab_cat(n) for n in _bua if _ab_cat(n) != "neutral"]
 _bub_c = [_ab_cat(n) for n in _bub if _ab_cat(n) != "neutral"]
 check("F19 block Upper A <= 9 and Upper B <= 8 exercises",
       len(_bua) <= 9 and len(_bub) <= 8, f"A={len(_bua)} B={len(_bub)}")
-check("F19 block Upper A opens on Bench Press (press lead)",
-      _bua[:1] == ["Bench Press"] and _bua_c[:1] == ["press"], str(_bua))
-check("F19 block Upper B opens on a pull", _bub_c[:1] == ["pull"], str(_bub))
+# Weak points first (Nolan/TNF, 2026-12-08): A opens on upper chest, B on side
+# delts, so B's opener is a press by design; its balance below still never lets
+# presses outnumber pulls.
+check("F19 block Upper A opens on an upper-chest press and keeps heavy Bench Press",
+      "Incline" in _bua[0] and _bua_c[:1] == ["press"] and "Bench Press" in _bua, str(_bua))
+check("F19 block Upper B opens on side delts", _bub[:1] == ["Cable Lateral Raise"], str(_bub))
+check("F19 block has no Barbell Row (TNF F tier)",
+      not any("Barbell Row" in n for n in _bua + _bub), str(_bua + _bub))
 check("F19 block upper days strictly alternate press/pull",
       all(c[i] != c[i + 1] for c in (_bua_c, _bub_c) for i in range(len(c) - 1)),
       f"A={_bua_c} B={_bub_c}")
