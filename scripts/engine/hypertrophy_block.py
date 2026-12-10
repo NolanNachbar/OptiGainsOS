@@ -59,7 +59,9 @@ HYPERTROPHY: dict[str, list[tuple[str, int, str, int]]] = {
         ("Chest-Supported Row",       3, "6-8",   1),   # tunable
         ("Larsen Press",              2, "5-8",   1),   # tunable: accessory press
         ("Face Pull",                 3, "12-15", 0),   # tunable: rear delts
-        ("Triceps OH Extension",      2, "8-10",  0),   # tunable
+        ("Triceps OH Extension",      2, "8-10",  0),   # tunable (blocked -> same-muscle sub)
+        ("Bicep Curl",                2, "8-10",  0),   # tunable: arms are a block emphasis;
+                                                        # neither upper day had direct biceps
         ("Dumbbell Shrug",            2, "8-10",  0),   # tunable: traps (Nolan, 2026-12-04)
     ],
     # lower_squat_primary: intentionally absent (squat stays the default).
@@ -106,14 +108,27 @@ def catalog_name(name: str) -> str:
 def build_block_session(block: str | None, split: str, intensity: float, *,
                         catalog: dict, scale: Callable[..., dict],
                         blocked: Callable[[str], bool],
-                        readiness_z: float = 0.0) -> list | None:
+                        readiness_z: float = 0.0,
+                        substitutes: dict | None = None) -> list | None:
     """Rows for this split under this block, or None to use the normal builder."""
     template = BLOCKS.get(block or "", {}).get(split)
     if not template:
         return None
     rows: list[dict] = []
+    used = {catalog_name(n) for n, *_ in template}
     for name, sets, reps, rir in template:
         key = catalog_name(name)
+        if key in catalog and (blocked(name) or blocked(key)):
+            # A blocked lift used to just vanish, so blocking Triceps OH Extension
+            # left Upper B with no arm work. Fill the slot with the first unblocked
+            # lift from the same muscle's pool that isn't already in the session.
+            muscle = (catalog[key].get("muscles") or [None])[0]
+            sub = next((n for n in (substitutes or {}).get(muscle, [])
+                        if n in catalog and n not in used and not blocked(n)), None)
+            if not sub:
+                continue
+            name = key = sub
+            used.add(sub)
         if key not in catalog or blocked(name) or blocked(key):
             continue
         ex = copy.deepcopy(catalog[key])

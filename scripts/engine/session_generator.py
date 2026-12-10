@@ -1571,7 +1571,8 @@ def _build_session(
     # it defines (hypertrophy_block.py). Other splits fall through unchanged.
     _block_rows = build_block_session(
         block, split, intensity, catalog=_EX_BY_NAME, scale=_scale,
-        blocked=lambda n: canon(n) in blocked, readiness_z=readiness_z)
+        blocked=lambda n: canon(n) in blocked, readiness_z=readiness_z,
+        substitutes=MANDATORY_ISOLATION_POOL)
     if _block_rows is not None:
         apply_mechanism_swaps(
             _block_rows, mechanism_flags, catalog=_EX_BY_NAME,

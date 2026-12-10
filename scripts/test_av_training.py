@@ -55,7 +55,7 @@ for rows in (UA, UB):
 
 # 3) F19 caps and strict press/pull alternation on the fixed lists; Upper A keeps
 #    the extra on press, Upper B never has fewer pulls than presses
-assert len(UA) <= 9 and len(UB) <= 8, (len(UA), len(UB))
+assert len(UA) <= 9 and len(UB) <= 9, (len(UA), len(UB))  # UB +Bicep Curl (2026-12-10)
 for rows, more, fewer in ((UA, "press", "pull"), (UB, "pull", "press")):
     c = [cat(n) for n, *_ in rows if cat(n) != "x"]
     assert all(c[i] != c[i + 1] for i in range(len(c) - 1)), c
