@@ -3190,11 +3190,10 @@ class SessionGenerator:
             session_type = "mixed"
 
         rationale = f"Prescribed {mpc_action} action at {mpc_intensity:.2f} intensity based on TSB and safety guardrails."
-        if overreach.get("overreaching"):
-            rationale = "CRITICAL: Rest forced due to overreaching flags (suppressed HRV and elevated RHR)."
-        
         warning = None
-        if cellular_state.get("interference_score", 0.0) > 0.5:
+        if overreach.get("overreaching"):
+            warning = "Overreach signal (suppressed HRV and elevated RHR). Advisory only."
+        if not warning and cellular_state.get("interference_score", 0.0) > 0.5:
             warning = "High concurrent training load detected. Heavy AMPK activity may limit mTORC1 translation."
 
         # Label with the SAME split the exercises were built from (resolved above),

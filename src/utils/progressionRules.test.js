@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { singleStepWeight, doubleWeight, doubleSeed, blockProgressionWeight, exerciseProgressionWeight } from './progressionRules';
+import { singleStepWeight, doubleWeight, doubleSeed, blockProgressionWeight, exerciseProgressionWeight, effectiveProgression } from './progressionRules';
 
 const log = (date, name, sets, extra = {}) => ({ log_date: date, exercises: [{ name, sets }], ...extra });
 const top = (weight, reps, completed = true) => ({ set_type: 'top_set', weight, reps, completed });
@@ -110,5 +110,20 @@ describe('set marks', () => {
       { set_type: 'drop', set_type_base: 'working', weight: 25, reps: 6, completed: true, set_number: 4 },
     ];
     expect(doubleSeed([log('2026-01-01', 'Row', sets)], dex)).toEqual({ weight: 45, reps: [8, 8] });
+  });
+});
+
+describe('effectiveProgression', () => {
+  it('explicit type wins', () => {
+    expect(effectiveProgression({ rep_target: '8-10', progression: { type: 'single_step', step: 5 } })).toEqual({ type: 'single_step', step: 5 });
+  });
+  it('lo-hi range defaults to double: +5 upper, +10 lower, kg halves, builder increment wins', () => {
+    expect(effectiveProgression({ rep_target: '8-10' }).step).toBe(5);
+    expect(effectiveProgression({ rep_target: '6-8' }, { isLower: true }).step).toBe(10);
+    expect(effectiveProgression({ rep_target: '6-8' }, { isLower: true, unit: 'kg' }).step).toBe(5);
+    expect(effectiveProgression({ rep_target: '6-8', progression: { weight_increment: 2.5 } }).step).toBe(2.5);
+  });
+  it('no range -> null', () => {
+    expect(effectiveProgression({ rep_target: '5' })).toBeNull();
   });
 });

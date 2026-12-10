@@ -40,3 +40,32 @@ describe('flat lift autoprogress', () => {
     expect(fly.sets.map((s) => s.reps)).not.toEqual([11, 11]);
   });
 });
+
+describe('default double progression + e1RM', () => {
+  const sess = (date, name, w, reps, extra = {}) => ({
+    log_date: date,
+    exercises: [{ name, sets: reps.map((r, i) => ({ weight: w, reps: r, set_number: i + 1, completed: true, set_type: 'working', ...extra })) }],
+  });
+  it('a builder exercise (progression without a type) now progresses: all sets at hi -> +5 lb, reps to lo', () => {
+    const logs = [sess('2026-12-04', 'Incline DB Press', 60, [10, 10])];
+    const [ex] = build([{ name: 'Incline DB Press', sets: 2, rep_target: '8-10', rir_target: 2, progression: { weight_increment: 5, daily_min_pct: 0.85 } }], logs);
+    expect(ex.sets.map((s) => [s.weight, s.reps])).toEqual([[65, 8], [65, 8]]);
+  });
+  it('a failure set whose e1RM is a full step ahead jumps the load', () => {
+    // 100 x 12 @ RIR0 -> e1RM 140 -> load for 8 @ 0 = 110.5 -> 110, >= 100 + 5
+    const logs = [sess('2026-12-04', 'Cable Fly', 100, [12, 9], { rir: 0 })];
+    const [ex] = build([{ name: 'Cable Fly', sets: 2, rep_target: '8-10', rir_target: 0 }], logs);
+    expect(ex.sets.map((s) => [s.weight, s.reps])).toEqual([[110, 8], [110, 8]]);
+  });
+  it('push-ups seed from the last bodyweight session, not the range bottom', () => {
+    // 2026-12-09: 30/25/25 logged; today 5 x 35-45 was autofilling 35 on every set.
+    const logs = [sess('2026-12-09', 'Push-ups', 0, [30, 25, 25])];
+    const [ex] = build([{ name: 'Push-ups', sets: 5, rep_target: '35-45', rir_target: 3 }], logs);
+    expect(ex.sets.map((s) => s.reps)).toEqual([31, 26, 26, 26, 26]);
+  });
+  it('a short session holds the weight (e1RM never lowers it)', () => {
+    const logs = [sess('2026-12-04', 'Cable Fly', 100, [7, 6], { rir: 0 })];
+    const [ex] = build([{ name: 'Cable Fly', sets: 2, rep_target: '8-10', rir_target: 0 }], logs);
+    expect(ex.sets.map((s) => [s.weight, s.reps])).toEqual([[100, 8], [100, 8]]);
+  });
+});

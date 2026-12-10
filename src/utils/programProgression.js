@@ -25,12 +25,12 @@ function deriveSuggestedIncrement(exercise, currentWeight) {
 // One short factual line, only when the data says so. Callers render nothing for null.
 // Never suggests a deload: the engine has none by design (Science-Unified.md, "No
 // scheduled deloads"); the athlete may schedule one manually if they want.
+// Stall rule: hold the weight (never auto-drop it); at STALL_THRESHOLD sessions,
+// flag it and suggest swapping to a close variation.
 function deriveStallSuggestion(sessionsAtWeight, weight, reps) {
   if (!(sessionsAtWeight >= STALL_THRESHOLD)) return null;
-  if (sessionsAtWeight >= 5) return `Stalled ${sessionsAtWeight} sessions at ${weight}${reps ? ` \u00d7 ${reps}` : ''}`;
-  if (weight && reps) return `${sessionsAtWeight} sessions at ${weight} \u00d7 ${reps}`;
-  if (weight) return `${sessionsAtWeight} sessions at ${weight}`;
-  return null;
+  const at = weight ? ` at ${weight}${reps ? ` \u00d7 ${reps}` : ''}` : '';
+  return `Stalled ${sessionsAtWeight} sessions${at}. Swap to a variation.`;
 }
 
 // RIR for a logged set, or null when unknown. Legacy rows stored `rpe` (RIR = 10 - rpe).
@@ -136,7 +136,7 @@ export function evaluateSetPerformance(exercise, setData, workingWeight) {
  */
 export function updateProgressionState(currentState, exercise, completedSets) {
   const state = { ...currentState };
-  const { name, rir_target = 2, rep_target } = exercise;
+  const { name, rep_target } = exercise;
 
   const workingSets = completedSets.filter(
     // Eligibility follows the set's structural (base) type, so a top_set /
@@ -176,18 +176,16 @@ export function updateProgressionState(currentState, exercise, completedSets) {
       : null;
 
   const maxWorkingWeight = Math.max(...workingSets.map((s) => s.weight));
-  const targetReps = parseInt(rep_target) || 0;
+  // Double progression: the bar is the TOP of a "lo-hi" range ("8-10" -> 10), not
+  // the bottom. parseInt alone read "8-10" as 8 and progressed two reps early.
+  const range = String(rep_target ?? '').match(/^(\d+)\s*[-–]\s*(\d+)/);
+  const targetReps = range ? Number(range[2]) : (parseInt(rep_target) || 0);
   const allSetsHitTarget = targetReps > 0 && workingSets.every((s) => s.reps >= targetReps);
 
-  // Progress only when the user hit all target reps AND still had adequate reserve (≥2 RIR).
-  // Grinding near failure (RIR 0-1) means the weight is already at the edge — don't add more.
-  // EXCEPTION: accessories trained to true failure by design (rir_target 0, 1-2 sets per
-  // athlete_profile.ACCESSORY_RIR_TARGET/apply_philosophy) have no non-final set to average
-  // in the first place, so avgRir is structurally null/near-0 for them always — that gate
-  // can never pass. For those, hitting the full rep target at failure IS the progression
-  // signal (that's what training to failure for size means), not a reason to withhold it.
-  const trainedToFailure = Number(rir_target) === 0;
-  const readyToProgress = allSetsHitTarget && (trainedToFailure || (avgRir != null && avgRir >= 2));
+  // Sets are taken to failure, so reps at the target IS the progression signal.
+  // No RIR-reserve gate: requiring >=2 RIR on non-final sets meant a failure
+  // trainee could never progress.
+  const readyToProgress = allSetsHitTarget;
 
   const prevState = state[name] || {};
   const sessionsAtWeight =
