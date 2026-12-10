@@ -57,7 +57,10 @@ for rows in (UA, UB):
 #    the extra on press, Upper B never has fewer pulls than presses
 assert len(UA) <= 9 and len(UB) <= 9, (len(UA), len(UB))  # UB +Bicep Curl (2026-12-10)
 for rows, more, fewer in ((UA, "press", "pull"), (UB, "pull", "press")):
-    c = [cat(n) for n, *_ in rows if cat(n) != "x"]
+    # Biceps isolation is an arm finisher, not a back pull: F19 alternation is about
+    # press/pull fatigue, so a curl is left out of it (added to Upper B 2026-12-10).
+    c = [cat(n) for n, *_ in rows if cat(n) != "x"
+         and not (pattern(n) == "isolation_upper" and sg._EX_BY_NAME[n]["muscles"][0] == "biceps")]
     assert all(c[i] != c[i + 1] for i in range(len(c) - 1)), c
     assert 0 <= c.count(more) - c.count(fewer) <= 1, c
 
