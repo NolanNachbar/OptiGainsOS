@@ -1,6 +1,6 @@
 import { getLastExercisePerformance } from "@/utils/exerciseStats";
 import { currentE1rm, loadForTarget } from "@/utils/e1rm";
-import { blockProgressionWeight, exerciseProgressionWeight, effectiveProgression, doubleE1rmSeed, bodyweightRepSeed } from "@/utils/progressionRules";
+import { blockProgressionWeight, exerciseProgressionWeight, effectiveProgression, doubleE1rmSeed, bodyweightRepSeed, holdSeed } from "@/utils/progressionRules";
 import { lookupExercise } from "@/ml/exerciseDB";
 import { flatProgressionSeed } from "@/utils/flatProgression";
 import { inferSetKind } from "@/utils/exerciseLibrary";
@@ -107,6 +107,7 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
           ? doubleE1rmSeed(allWorkoutLogs, ex, prog, (reps) => e1Load(reps, ex.rir_target ?? 0)) : null;
         // Bodyweight history (weight 0) gets its own rep seed; the load rules skip it.
         const bwReps = !ex.set_scheme && !isHold && !dSeed ? bodyweightRepSeed(allWorkoutLogs, ex) : null;
+        const hSeed = !ex.set_scheme && isHold ? holdSeed(allWorkoutLogs, ex) : null;
         const flat = !ex.set_scheme && !ex.progression && !prog
           ? flatProgressionSeed(allWorkoutLogs, ex, { isHold, loadStep }) : null;
         const scaledWeight = lastPerf?.lastWeight && lastPerf?.lastReps
@@ -171,7 +172,11 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
               // A timed hold (plank, hang, carry) logs SECONDS in duration_s, not
               // reps, so seed the prescribed seconds there; otherwise the box shows
               // only a grey placeholder. Flat history nudges it up.
-              if (isHold) {
+              if (isHold && hSeed) {
+                // Last session's weight and seconds + 5, not the prescription.
+                row.weight = hSeed[setIndex].weight;
+                row.duration_s = hSeed[setIndex].secs;
+              } else if (isHold) {
                 const prescribed = targetReps;
                 const next = flat?.kind === 'hold' ? flat.durations[setIndex] ?? flat.durations[flat.durations.length - 1] : 0;
                 row.duration_s = Math.max(prescribed, next || 0);

@@ -17,6 +17,14 @@ describe('hold autofill', () => {
     const [plank] = build([{ name: 'Plank', sets: 2, rep_target: '115' }]);
     expect(plank.sets.map((s) => s.duration_s)).toEqual([115, 115]);
   });
+  it('a weighted hold seeds from last session (55 lb x 60 s -> 55 x 65), not 120 s', () => {
+    const logs = [{ log_date: '2026-12-10', exercises: [{ name: 'Plank', sets: [
+      { weight: 55, reps: 115, duration_s: 60, set_number: 1, completed: true, set_type: 'working' },
+      { weight: 0, reps: 115, duration_s: 115, set_number: 2, completed: false, set_type: 'working' },
+    ] }] }];
+    const [plank] = build([{ name: 'Plank', sets: 3, rep_target: '120' }], logs);
+    expect(plank.sets.map((s) => [s.weight, s.duration_s])).toEqual([[55, 65], [55, 65], [55, 65]]);
+  });
   it('flat hold history nudges the seed up 5 s', () => {
     const h = (d) => ({ log_date: d, exercises: [{ name: 'Plank', sets: [120, 120].map((x, i) => ({ duration_s: x, set_number: i + 1, completed: true, set_type: 'working' })) }] });
     const [plank] = build([{ name: 'Plank', sets: 2, rep_target: '115' }], [h('2026-12-01'), h('2026-12-04')]);

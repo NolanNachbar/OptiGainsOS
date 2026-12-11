@@ -154,6 +154,28 @@ export const bodyweightRepSeed = (logs, exercise) => {
   return null;
 };
 
+/**
+ * Timed-hold seed (plank, hang, carry). Holds used to seed the prescribed seconds
+ * whatever he did last: 55 lb x 60 s on 2026-12-10 came back as 55 lb x 120 s.
+ * Seed from the last session's completed sets instead: same weight, last seconds
+ * + holdStep; sets beyond what he did repeat his last set. Returns
+ * [{weight, secs}] (one per prescribed set) or null with no completed history.
+ */
+export const holdSeed = (logs, exercise, holdStep = 5) => {
+  const prescribed = Number(exercise?.sets) || 1;
+  for (const { sets } of historyFor(logs, exercise)) {
+    const work = sets
+      .filter((s) => s?.completed && isProgressionSet(s) && Number(s?.duration_s) > 0)
+      .sort((a, b) => (Number(a.set_number) || 0) - (Number(b.set_number) || 0));
+    if (!work.length) continue;
+    return Array.from({ length: prescribed }, (_, i) => {
+      const s = work[Math.min(i, work.length - 1)];
+      return { weight: Number(s.weight) || 0, secs: Number(s.duration_s) + holdStep };
+    });
+  }
+  return null;
+};
+
 /** double progression weight (see doubleSeed). */
 export const doubleWeight = (logs, exercise, progression = exercise?.progression) =>
   doubleSeed(logs, exercise, progression)?.weight ?? null;
