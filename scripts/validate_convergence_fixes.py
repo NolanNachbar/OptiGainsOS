@@ -1404,12 +1404,12 @@ from engine.session_generator import _build_session as _bs
 def _blk(split):
     return [e["name"] for e in _bs(split, 1.0, 0.0, block="hypertrophy")]
 _bua, _bub = _blk("upper_a"), _blk("upper_b")
-_bua_c = [_ab_cat(n) for n in _bua if _ab_cat(n) != "neutral"]
+_bua_c = [_ab_cat(n) for n in _bua if _ab_cat(n) != "neutral" and "Curl" not in n]
 # Curls are an arm finisher, not a back pull: left out of the press/pull
 # alternation (Bicep Curl added to Upper B 2026-12-10, cap 8 -> 9).
 _bub_c = [_ab_cat(n) for n in _bub if _ab_cat(n) != "neutral" and "Curl" not in n]
-check("F19 block Upper A <= 9 and Upper B <= 9 exercises",
-      len(_bua) <= 9 and len(_bub) <= 9, f"A={len(_bua)} B={len(_bub)}")
+check("F19 block Upper A <= 10 and Upper B <= 9 exercises",
+      len(_bua) <= 10 and len(_bub) <= 9, f"A={len(_bua)} B={len(_bub)}")
 # Weak points first (Nolan/TNF, 2026-12-08): A opens on upper chest, B on side
 # delts, so B's opener is a press by design; its balance below still never lets
 # presses outnumber pulls.

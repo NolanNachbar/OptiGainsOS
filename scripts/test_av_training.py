@@ -55,7 +55,7 @@ for rows in (UA, UB):
 
 # 3) F19 caps and strict press/pull alternation on the fixed lists; Upper A keeps
 #    the extra on press, Upper B never has fewer pulls than presses
-assert len(UA) <= 9 and len(UB) <= 9, (len(UA), len(UB))  # UB +Bicep Curl (2026-12-10)
+assert len(UA) <= 10 and len(UB) <= 9, (len(UA), len(UB))  # UB +Bicep Curl (2026-12-10)
 for rows, more, fewer in ((UA, "press", "pull"), (UB, "pull", "press")):
     # Biceps isolation is an arm finisher, not a back pull: F19 alternation is about
     # press/pull fatigue, so a curl is left out of it (added to Upper B 2026-12-10).

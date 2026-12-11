@@ -51,6 +51,8 @@ HYPERTROPHY: dict[str, list[tuple[str, int, str, int]]] = {
         ("Weighted Dip",              2, "6-8",   1),   # tunable: stays on Upper A (Nolan, 2026-09-30)
         ("Face Pull",                 2, "12-15", 0),   # tunable: rear delts
         ("Seated DB Overhead Press",  2, "6-8",   1),   # tunable
+        ("Bicep Curl",                2, "8-10",  0),   # tunable: direct arm work every upper
+                                                        # day (Nolan, 2026-12-11); dips cover triceps
     ],
     "upper_b": [   # side delts first, lat width + upper-back thickness
         ("Cable Lateral Raise",       3, "12-15", 0),   # tunable: weak point opener
