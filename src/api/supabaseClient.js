@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { workSets } from "@/utils/setTypes";
+import { buildNameIndex, namesFromRows, standardizeExercises } from "@/utils/standardizeExerciseName";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -11,6 +12,32 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true,
   },
 });
+
+// Hand-typed exercise names are standardized on save (case, spacing, hyphens,
+// plurals) to the spelling he already uses most, so history and autofill stay
+// on one exercise. Index built once per page load from his recent logs and
+// program; a failed lookup falls back to the catalog, never blocks the save.
+const NAME_TABLES = new Set(['workout_logs', 'workouts']);
+let _nameIndex = null;
+const nameIndex = async () => {
+  if (_nameIndex) return _nameIndex;
+  let own = [];
+  try {
+    const [logs, prog] = await Promise.all([
+      supabase.from('workout_logs').select('exercises').order('log_date', { ascending: false }).limit(300),
+      supabase.from('program_workouts').select('exercises').order('scheduled_date', { ascending: false }).limit(60),
+    ]);
+    own = [...namesFromRows(logs.data), ...namesFromRows(prog.data)];
+  } catch (e) {
+    console.warn('Exercise name index: using catalog only', e);
+  }
+  _nameIndex = buildNameIndex(own);
+  return _nameIndex;
+};
+const standardizeNamesFor = async (table, row) => {
+  if (!NAME_TABLES.has(table) || !Array.isArray(row?.exercises)) return row;
+  return { ...row, exercises: standardizeExercises(row.exercises, await nameIndex()) };
+};
 
 // Database helper with entity-based API
 class DatabaseAdapter {
@@ -227,6 +254,7 @@ class DatabaseAdapter {
       },
 
       create: async (data) => {
+        data = await standardizeNamesFor(tableName, data);
         const { data: created, error } = await supabase
           .from(tableName)
           .insert([data])
@@ -241,6 +269,7 @@ class DatabaseAdapter {
       },
 
       update: async (id, updates) => {
+        updates = await standardizeNamesFor(tableName, updates);
         const { data, error } = await supabase
           .from(tableName)
           .update(updates)
