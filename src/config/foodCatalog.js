@@ -10,6 +10,10 @@
 // step: foods eaten in whole units quantize to it (50 g = one egg, 22 g = one
 // rice bar). Cost-per-100g is derived from the purchase unit so the optimizer
 // and the shopping list can never disagree about price.
+// Prices for the menu foods: Sam's Club (Casper club, online) and Walmart.com, pulled
+// 2026-12-13, cheapest conventional pack of the two. gramsPerUnit keeps each food's
+// cooked or edible yield (rice x3 dry, beef 0.75, chicken 0.545, oranges 0.73 peeled).
+// Whey matches Sam's ($84.98, 5.64 lb). Dextrose is not sold at either; still an estimate.
 //
 // Slot-model flags (all `// tunable`, not creator claims):
 //   leucinePct  - leucine as a fraction of the food's protein. Typical USDA
@@ -65,17 +69,17 @@ export const qualityFactor = (food) => QUALITY_FACTOR[QUALITY_TIERS[food]?.tier 
 
 export const FOOD_CATALOG = [
   // role: protein | carb | fat | dairy | fruit | veg  (drives carb-cycling + fills)
-  { food: "Bananas",               per100g: { cal: 89,  p: 1.1,  c: 22.8, f: 0.3 },  role: "fruit",   meal: "breakfast", timing: "pre",     min: 0,  max: 140, minServe: 50,            purchase: { label: "lb",             gramsPerUnit: 453,  price: 0.50 }, fastCarb: true },
+  { food: "Bananas",               per100g: { cal: 89,  p: 1.1,  c: 22.8, f: 0.3 },  role: "fruit",   meal: "breakfast", timing: "pre",     min: 0,  max: 140, minServe: 50,            purchase: { label: "3 lb (Sam's)", gramsPerUnit: 1361, price: 1.56 }, fastCarb: true },
   // New carbs for post-lift / intra-run slots. Per-100g from USDA FoodData Central
   // standard reference (honey SR 19296, raisins SR 9298, oranges SR 9200); `// tunable`.
   // Orange gramsPerUnit is EDIBLE (peeled) weight, ~73% of the bagged weight. Prices are estimates.
-  { food: "Honey",                 per100g: { cal: 304, p: 0.3,  c: 82.4, f: 0.0 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 60,  minServe: 20,            purchase: { label: "12 oz bottle",   gramsPerUnit: 340,  price: 4.98 }, fastCarb: true }, // tunable
-  { food: "Raisins",               per100g: { cal: 299, p: 3.1,  c: 79.2, f: 0.5 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 90,  minServe: 30,            purchase: { label: "12 oz box",      gramsPerUnit: 340,  price: 3.48 }, fastCarb: true }, // tunable
-  { food: "Oranges",               per100g: { cal: 47,  p: 0.9,  c: 11.8, f: 0.1 },  role: "fruit",   meal: "lunch",     timing: "anytime", min: 0,  max: 400, minServe: 130,           purchase: { label: "4 lb bag",       gramsPerUnit: 1320, price: 5.48 } }, // tunable
+  { food: "Honey",                 per100g: { cal: 304, p: 0.3,  c: 82.4, f: 0.0 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 60,  minServe: 20,            purchase: { label: "48 oz (Sam's)", gramsPerUnit: 1361, price: 8.78 }, fastCarb: true }, // tunable
+  { food: "Raisins",               per100g: { cal: 299, p: 3.1,  c: 79.2, f: 0.5 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 90,  minServe: 30,            purchase: { label: "2 x 30 oz (Sam's)", gramsPerUnit: 1701, price: 9.78 }, fastCarb: true }, // tunable
+  { food: "Oranges",               per100g: { cal: 47,  p: 0.9,  c: 11.8, f: 0.1 },  role: "fruit",   meal: "lunch",     timing: "anytime", min: 0,  max: 400, minServe: 130,           purchase: { label: "8 lb bag (Sam's)", gramsPerUnit: 2649, price: 7.96 } }, // tunable
   { food: "Rice Bar",              per100g: { cal: 409, p: 4.5,  c: 77.3, f: 11.4 }, role: "carb",    meal: "breakfast", timing: "pre",     min: 0,  max: 44,  minServe: 22, step: 22,  purchase: { label: "8-count box",    gramsPerUnit: 176,  price: 2.78 } },
   { food: "Oats (Dry)",            per100g: { cal: 375, p: 12.5, c: 67.5, f: 6.3 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 120, minServe: 40,            purchase: { label: "42 oz",          gramsPerUnit: 1191, price: 4.18 } },
-  { food: "Eggs",                  per100g: { cal: 140, p: 12.0, c: 0.0,  f: 10.0 }, role: "protein", meal: "breakfast", timing: "post",    min: 0,  max: 150, minServe: 50, step: 50,  purchase: { label: "60-count",       gramsPerUnit: 3000, price: 7.13 }, leucinePct: 0.085 },
-  { food: "Egg Whites",            per100g: { cal: 44,  p: 10.0, c: 0.0,  f: 0.0 },  role: "protein", meal: "breakfast", timing: "post",    min: 0,  max: 300, minServe: 50,            purchase: { label: "32 oz carton",   gramsPerUnit: 907,  price: 4.87 }, leucinePct: 0.085 },
+  { food: "Eggs",                  per100g: { cal: 140, p: 12.0, c: 0.0,  f: 10.0 }, role: "protein", meal: "breakfast", timing: "post",    min: 0,  max: 150, minServe: 50, step: 50,  purchase: { label: "5 dozen (Sam's)", gramsPerUnit: 3000, price: 8.94 }, leucinePct: 0.085 },
+  { food: "Egg Whites",            per100g: { cal: 44,  p: 10.0, c: 0.0,  f: 0.0 },  role: "protein", meal: "breakfast", timing: "post",    min: 0,  max: 300, minServe: 50,            purchase: { label: "6 x 16 oz (Sam's)", gramsPerUnit: 2722, price: 14.14 }, leucinePct: 0.085 },
   // max capped 60->40: at 60g PB alone carried 32g fat, blowing well past the 64g
   // fat floor and dragging total calories up with it. 40g still clears the floor
   // once combined with eggs/cottage cheese, with less of the overshoot.
@@ -85,7 +89,7 @@ export const FOOD_CATALOG = [
   // not the ~75% most databases assume. 1 lb raw (453 g) → 247 g cooked. Protein is
   // conserved through cooking, so the same 88.8 g lands in less mass: 35.9 p per 100 g.
   // The old row had RAW macros against a cooked weight and under-logged him by 1.37x.
-  { food: "Chicken Breast",        per100g: { cal: 188, p: 35.9, c: 0.0,  f: 4.9 },  role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 400, minServe: 100,           purchase: { label: "lb",             gramsPerUnit: 247,  price: 2.23 }, leucinePct: 0.08 },
+  { food: "Chicken Breast",        per100g: { cal: 188, p: 35.9, c: 0.0,  f: 4.9 },  role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 400, minServe: 100,           purchase: { label: "10 lb frozen (Sam's)", gramsPerUnit: 2472, price: 24.97 }, leucinePct: 0.08 },
   { food: "Turkey 90/10",          per100g: { cal: 202, p: 23.4, c: 0.0,  f: 10.7 }, role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 250, minServe: 100,           purchase: { label: "1 lb roll",      gramsPerUnit: 341,  price: 4.94 }, leucinePct: 0.08 },
   // Cheapest protein Nolan can buy ($0.025/g P, undercutting chicken). Cooked macros
   // at an ASSUMED 65% yield — his chicken runs 54.5%, well under textbook, so this is
@@ -93,30 +97,30 @@ export const FOOD_CATALOG = [
   // then these portions are approximate and the shopping list will under-buy.
   { food: "Pork Loin",             per100g: { cal: 198, p: 32.2, c: 0.0,  f: 7.7 },  role: "protein", meal: "dinner",    timing: "anytime", min: 0,  max: 300, minServe: 100,           purchase: { label: "lb",             gramsPerUnit: 295,  price: 2.37 }, leucinePct: 0.08 },
   { food: "Pasta (Cooked)",        per100g: { cal: 143, p: 5.0,  c: 29.3, f: 0.7 },  role: "carb",    meal: "lunch",     timing: "post",    min: 0,  max: 450, minServe: 100,           purchase: { label: "16 oz box",      gramsPerUnit: 1088, price: 0.98 } },
-  { food: "Beef 85/15",            per100g: { cal: 289, p: 25.0, c: 0.0,  f: 20.2 }, role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 250, minServe: 100,           purchase: { label: "3 lb patties",   gramsPerUnit: 1021, price: 15.96 }, leucinePct: 0.08 },
+  { food: "Beef 85/15",            per100g: { cal: 289, p: 25.0, c: 0.0,  f: 20.2 }, role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 250, minServe: 100,           purchase: { label: "1 lb frozen roll (Walmart)", gramsPerUnit: 340, price: 5.72 }, leucinePct: 0.08 },
   { food: "Tilapia",               per100g: { cal: 107, p: 20.2, c: 0.0,  f: 1.8 },  role: "protein", meal: "dinner",    timing: "anytime", min: 0,  max: 250, minServe: 100,           purchase: { label: "4 lb bag",       gramsPerUnit: 1360, price: 15.72 }, leucinePct: 0.08 },
   { food: "Salmon",                per100g: { cal: 155, p: 23.4, c: 0.0,  f: 6.0 },  role: "protein", meal: "dinner",    timing: "anytime", min: 0,  max: 250, minServe: 100,           purchase: { label: "2 lb frozen",    gramsPerUnit: 680,  price: 10.87 }, leucinePct: 0.08 },
-  { food: "Potatoes",              per100g: { cal: 77,  p: 2.0,  c: 17.0, f: 0.0 },  role: "carb",    meal: "dinner",    timing: "anytime", min: 0,  max: 500, minServe: 150,           purchase: { label: "5 lb bag",       gramsPerUnit: 2268, price: 2.86 } },
+  { food: "Potatoes",              per100g: { cal: 77,  p: 2.0,  c: 17.0, f: 0.0 },  role: "carb",    meal: "dinner",    timing: "anytime", min: 0,  max: 500, minServe: 150,           purchase: { label: "10 lb bag (Walmart)", gramsPerUnit: 4536, price: 3.94 } },
   // Creami minServe is raised to 250 g (not the usual "real serving" size) so
   // that whenever the optimizer includes it, there's enough for an actual Ninja
   // Creami batch — water fills the rest of the ~470 g tub, uncounted/free.
-  { food: "Cottage Cheese",        per100g: { cal: 81,  p: 11.5, c: 4.4,  f: 2.2 },  role: "dairy",   meal: "dinner",    timing: "anytime", min: 0,  max: 500, minServe: 250,           purchase: { label: "24 oz tub",      gramsPerUnit: 680,  price: 2.87 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
-  { food: "Greek Yogurt",          per100g: { cal: 59,  p: 10.0, c: 4.1,  f: 0.0 },  role: "dairy",   meal: "snack",     timing: "anytime", min: 0,  max: 300, minServe: 250,           purchase: { label: "32 oz tub",      gramsPerUnit: 907,  price: 3.28 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
-  { food: "2% Milk",               per100g: { cal: 54,  p: 3.3,  c: 5.0,  f: 2.1 },  role: "dairy",   meal: "snack",     timing: "anytime", min: 0,  max: 500, minServe: 250,           purchase: { label: "half gallon",    gramsPerUnit: 1890, price: 1.98 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
+  { food: "Cottage Cheese",        per100g: { cal: 81,  p: 11.5, c: 4.4,  f: 2.2 },  role: "dairy",   meal: "dinner",    timing: "anytime", min: 0,  max: 500, minServe: 250,           purchase: { label: "3 lb tub (Sam's)", gramsPerUnit: 1361, price: 5.88 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
+  { food: "Greek Yogurt",          per100g: { cal: 59,  p: 10.0, c: 4.1,  f: 0.0 },  role: "dairy",   meal: "snack",     timing: "anytime", min: 0,  max: 300, minServe: 250,           purchase: { label: "32 oz tub (Walmart)", gramsPerUnit: 907, price: 3.28 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
+  { food: "2% Milk",               per100g: { cal: 54,  p: 3.3,  c: 5.0,  f: 2.1 },  role: "dairy",   meal: "snack",     timing: "anytime", min: 0,  max: 500, minServe: 250,           purchase: { label: "1 gallon (Sam's)", gramsPerUnit: 3780, price: 4.24 }, creami: true, leucinePct: 0.1, caseinShare: 0.8 },
   { food: "Strawberries (Frozen)", per100g: { cal: 36,  p: 0.4,  c: 9.3,  f: 0.0 },  role: "fruit",   meal: "snack",     timing: "anytime", min: 0,  max: 150, minServe: 50,            purchase: { label: "48 oz bag",      gramsPerUnit: 1361, price: 7.62 }, creami: true },
   { food: "Blueberries (Frozen)",  per100g: { cal: 57,  p: 0.0,  c: 13.6, f: 0.0 },  role: "fruit",   meal: "snack",     timing: "anytime", min: 0,  max: 150, minServe: 50,            purchase: { label: "16 oz bag",      gramsPerUnit: 454,  price: 3.12 }, creami: true },
   // AV menu additions (menuOnly: left out of the legacy whole-catalog plan so its pinned fixtures hold).
   // White rice, cooked: USDA SR 20045 per 100 g; a 5 lb dry bag cooks to ~3x its weight. Price estimate. `// tunable`
-  { food: "White Rice (Cooked)",   per100g: { cal: 130, p: 2.7,  c: 28.2, f: 0.3 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 900, minServe: 150,           purchase: { label: "5 lb bag (dry)", gramsPerUnit: 6800, price: 4.50 }, menuOnly: true }, // tunable
+  { food: "White Rice (Cooked)",   per100g: { cal: 130, p: 2.7,  c: 28.2, f: 0.3 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 900, minServe: 150,           purchase: { label: "25 lb bag dry (Sam's)", gramsPerUnit: 34020, price: 11.98 }, menuOnly: true }, // tunable
   // Glucose for the run bottle (AV DgduFOBCNaG: carbs during training, taken with you). Same Nutricost bag as the intra-lift scoop.
   { food: "Dextrose (Run Bottle)", per100g: { cal: 375, p: 0,    c: 94.0, f: 0.0 },  role: "carb",    meal: "snack",     timing: "anytime", min: 0,  max: 60,  minServe: 15,            purchase: { label: "10 lb bag",      gramsPerUnit: 4540, price: 26.95 }, menuOnly: true }, // tunable
   // Cooking fat for the carb-free midday meal: AV saturated_fats_not_pufa (DXScHeDjYlZ, DWpKxHxjfr4) and
   // anti_inflammation_protocol (DTqwINijdQ-): cook with butter, never seed oil. USDA SR 1001. Price estimate. `// tunable`
-  { food: "Butter",                per100g: { cal: 717, p: 0.9,  c: 0.1,  f: 81.1 }, role: "fat",     meal: "lunch",     timing: "anytime", min: 0,  max: 30,  minServe: 5,             purchase: { label: "1 lb",           gramsPerUnit: 454,  price: 4.50 }, menuOnly: true }, // tunable
+  { food: "Butter",                per100g: { cal: 717, p: 0.9,  c: 0.1,  f: 81.1 }, role: "fat",     meal: "lunch",     timing: "anytime", min: 0,  max: 30,  minServe: 5,             purchase: { label: "4 lb, 16 sticks (Sam's)", gramsPerUnit: 1814, price: 9.74 }, menuOnly: true }, // tunable
   // Doctrine food-first micronutrients (Ara digest). USDA SR 13325 beef liver (pan-fried) and SR 11546 tomato paste.
   // Prices are estimates. `// tunable`. Liver capped at 20 g/day for vitamin A and copper (Ara).
-  { food: "Beef Liver",            per100g: { cal: 175, p: 26.5, c: 5.2,  f: 4.7 },  role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 20,  minServe: 10,            purchase: { label: "1 lb",           gramsPerUnit: 340,  price: 4.00 }, menuOnly: true, leucinePct: 0.08 },
-  { food: "Tomato Paste",          per100g: { cal: 82,  p: 4.3,  c: 18.9, f: 0.5 },  role: "veg",     meal: "lunch",     timing: "anytime", min: 0,  max: 50,  minServe: 30,            purchase: { label: "6 oz can",       gramsPerUnit: 170,  price: 0.89 }, menuOnly: true },
+  { food: "Beef Liver",            per100g: { cal: 175, p: 26.5, c: 5.2,  f: 4.7 },  role: "protein", meal: "lunch",     timing: "anytime", min: 0,  max: 20,  minServe: 10,            purchase: { label: "1 lb frozen (Walmart)", gramsPerUnit: 340, price: 2.82 }, menuOnly: true, leucinePct: 0.08 },
+  { food: "Tomato Paste",          per100g: { cal: 82,  p: 4.3,  c: 18.9, f: 0.5 },  role: "veg",     meal: "lunch",     timing: "anytime", min: 0,  max: 50,  minServe: 30,            purchase: { label: "12 x 6 oz (Sam's)", gramsPerUnit: 2041, price: 8.48 }, menuOnly: true },
   { food: "Cucumber",              per100g: { cal: 15,  p: 0.7,  c: 3.6,  f: 0.1 },  role: "veg",     meal: "snack",     timing: "anytime", min: 0,  max: 300, minServe: 100,           purchase: { label: "each",           gramsPerUnit: 300,  price: 0.85 } },
 ];
 

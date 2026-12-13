@@ -614,7 +614,7 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   if (food === "Nutricost Dextrose") return s.fasted ? "intra_lift" : "post_lift";
   // AV intra_session_glucose (DgduFOBCNaG): the run bottle belongs to the run, never to a lift slot.
   if (food === "Dextrose (Run Bottle)") return intraRunQualifies(s) ? "intra_run" : "afternoon";
-  if (food === "Honey") return intraRunQualifies(s) ? "intra_run" : "post_lift";
+  if (food === "Honey") return "pre_bed"; // starch_over_fruit_training (rule 14): no honey before or during training, 5-15 g pre-bed only
   // Menu-path bananas after the lift are written as a breakfast "post" row (starch_over_fruit_training, SOFT).
   if (food === "Bananas" && row?.timing === "post") return "post_lift";
   // Menu-path raisins are an anytime lunch/dinner row (starch meal); legacy rows keep the run slot.

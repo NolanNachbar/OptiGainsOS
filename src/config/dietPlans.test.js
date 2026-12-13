@@ -10,23 +10,23 @@ const totalsOf = (rows) => ({
   fats_grams: sum(rows, "fats_grams"),
 });
 
-// Snapshot of buildDayEntries output BEFORE the slot model (2026-12-04, catalog
-// incl. honey/raisins/oranges). Calling without a schedule must keep these.
+// Snapshot of buildDayEntries output with no schedule (legacy catalog path). Re-pinned
+// 2026-12-13 after the Sam's Club / Walmart price refresh changed the cheapest picks.
 const LEGACY = [
   {
     args: { calorieTarget: 2439, proteinTarget: 221, fatTarget: 71 },
-    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Nutricost Dextrose", 30, "breakfast", "post"], ["Oats (Dry)", 78, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 148, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 450, "lunch", "post"]],
-    totals: {"calories": 2514, "protein_grams": 232.8, "carbs_grams": 223.3, "fats_grams": 76.2},
+    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Nutricost Dextrose", 30, "breakfast", "post"], ["Oats (Dry)", 120, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 153, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 332, "lunch", "post"]],
+    totals: {"calories": 2512, "protein_grams": 233.9, "carbs_grams": 217, "fats_grams": 78.2},
   },
   {
     args: { calorieTarget: 2800, proteinTarget: 200, fatTarget: 70 },
-    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Nutricost Dextrose", 30, "breakfast", "post"], ["Bananas", 140, "breakfast", "pre"], ["Oats (Dry)", 120, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 450, "lunch", "post"], ["Potatoes", 408, "dinner", "anytime"]],
-    totals: {"calories": 3020, "protein_grams": 230.5, "carbs_grams": 352.9, "fats_grams": 76.9},
+    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Nutricost Dextrose", 30, "breakfast", "post"], ["Oats (Dry)", 120, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 450, "lunch", "post"], ["Potatoes", 394, "dinner", "anytime"]],
+    totals: {"calories": 2884, "protein_grams": 228.7, "carbs_grams": 318.6, "fats_grams": 76.5},
   },
   {
     args: { calorieTarget: 2200, proteinTarget: 190, fatTarget: 60, trainingDay: false },
-    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Bananas", 140, "breakfast", "pre"], ["Oats (Dry)", 60, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 225, "lunch", "post"], ["Potatoes", 286, "dinner", "anytime"]],
-    totals: {"calories": 2266, "protein_grams": 209.3, "carbs_grams": 197.4, "fats_grams": 71.5},
+    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Oats (Dry)", 60, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 225, "lunch", "post"], ["Potatoes", 448, "dinner", "anytime"]],
+    totals: {"calories": 2266, "protein_grams": 211.1, "carbs_grams": 193.1, "fats_grams": 71.1},
   },
 ];
 
@@ -332,7 +332,7 @@ describe("leucine why is truthful", () => {
 
 describe("intra-run carbs scale with run minutes", () => {
   const carbsFor = (over) =>
-    inSlot(buildDayEntries({ ...NOV27, floorBufferPct: 0, schedule: sched(over), restrictToMenu: false }), "intra_run").reduce((s, r) => s + r.carbs_grams, 0);
+    inSlot(buildDayEntries({ ...NOV27, floorBufferPct: 0, schedule: sched(over) }), "intra_run").reduce((s, r) => s + r.carbs_grams, 0);
 
   it("a 120 min run gets more intra-run carbs than a 75 min run", () => {
     const c75 = carbsFor({ runMinutes: 75 });
