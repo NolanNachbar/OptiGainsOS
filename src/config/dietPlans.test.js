@@ -20,13 +20,13 @@ const LEGACY = [
   },
   {
     args: { calorieTarget: 2800, proteinTarget: 200, fatTarget: 70 },
-    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Nutricost Dextrose", 30, "breakfast", "post"], ["Oats (Dry)", 120, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 450, "lunch", "post"], ["Potatoes", 394, "dinner", "anytime"]],
-    totals: {"calories": 2884, "protein_grams": 228.7, "carbs_grams": 318.6, "fats_grams": 76.5},
+    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Nutricost Dextrose", 30, "breakfast", "post"], ["Bananas", 140, "breakfast", "pre"], ["Oats (Dry)", 120, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 450, "lunch", "post"], ["Potatoes", 233, "dinner", "anytime"]],
+    totals: {"calories": 2885, "protein_grams": 227, "carbs_grams": 323.1, "fats_grams": 76.9},
   },
   {
     args: { calorieTarget: 2200, proteinTarget: 190, fatTarget: 60, trainingDay: false },
-    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Oats (Dry)", 60, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 225, "lunch", "post"], ["Potatoes", 448, "dinner", "anytime"]],
-    totals: {"calories": 2266, "protein_grams": 211.1, "carbs_grams": 193.1, "fats_grams": 71.1},
+    rows: [["Gold Standard 100% Whey (Milk Chocolate)", 31, "breakfast", "post"], ["Bananas", 140, "breakfast", "pre"], ["Oats (Dry)", 60, "breakfast", "post"], ["Eggs", 150, "breakfast", "post"], ["Peanut Butter", 40, "breakfast", "anytime"], ["Chicken Breast", 100, "lunch", "anytime"], ["Pork Loin", 300, "dinner", "anytime"], ["Pasta (Cooked)", 225, "lunch", "post"], ["Potatoes", 286, "dinner", "anytime"]],
+    totals: {"calories": 2266, "protein_grams": 209.3, "carbs_grams": 197.4, "fats_grams": 71.5},
   },
 ];
 
