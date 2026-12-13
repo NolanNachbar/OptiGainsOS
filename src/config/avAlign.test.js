@@ -33,7 +33,7 @@ const SLOT_P_MAX = 55; // tunable: 35-40 g a feeding, never 70 (DQz7uEmjXND)
 const STARCH_CAP_G = 700; // tunable: practical portions (Nolan)
 const SLOT_KCAL_MAX = 1000; // tunable: practical portions (Nolan)
 const MIN_CARBS = 250; // tunable: carbs_not_cut_energy (De-frr9CIWu)
-const BANNED = /oat|pasta|pork|peanut|bean|lentil|legume|cucumber|banana|orange|berr|raisin|honey/i; // avoid_oats_legumes_raw_veg, worst_training_carbs
+const BANNED = /oat|pasta|pork|peanut|bean|lentil|legume|cucumber|berr|honey/i; // avoid_oats_legumes_raw_veg; worst_training_carbs is SOFT since 2026-12-13 (fruit allowed post-lift)
 
 const plan = (sched, t = BULK) =>
   buildDayEntries({ date: "2026-12-09", trainingDay: true, ...t, proteinFloor: t.proteinTarget, aggressiveCut: false, schedule: sched, excludeFoods: DISLIKED_FOODS });

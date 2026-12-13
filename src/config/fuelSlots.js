@@ -125,10 +125,13 @@ export const RULES = [
   },
   {
     id: 'worst_training_carbs',
-    tier: EVIDENCE_TIERS.STRONG,
-    text: 'Around training avoid honey and fruit (they go to the liver) and oats or whole grains (fiber slows). Honey 5-15 g pre-bed only.',
-    source: 'aestheticvillain DTL5MyUCM8E',
-    tunable: { honey_pre_bed_g_max: 15 }, // tunable
+    // SOFT (Nolan 2026-12-13): one creator claim, no study. Fructose is mostly liver-handled, but bananas are
+    // mostly glucose/starch and raisins about half glucose, so fruit after the lift is allowed, just ranked
+    // behind rice and potatoes via fruit_post_lift_penalty. Honey stays pre-bed only.
+    tier: EVIDENCE_TIERS.SOFT,
+    text: 'Prefer starch over fruit around training (fructose refills the liver first). Fruit after the lift is allowed but ranked behind rice and potatoes; no fruit or honey before or during the lift. Honey 5-15 g pre-bed only.',
+    source: 'aestheticvillain DTL5MyUCM8E (slide 9)',
+    tunable: { honey_pre_bed_g_max: 15, fruit_post_lift_penalty: 1.15 }, // tunable
   },
   {
     id: 'post_workout_fast_low_fat_carbs',

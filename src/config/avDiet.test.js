@@ -53,8 +53,9 @@ describe("AV menu", () => {
     }
     expect(MENU_FOODS).toContain("Beef 85/15");
   });
-  it("worst_training_carbs: no honey or fruit on the default menu around training", () => {
-    for (const n of ["Honey", "Bananas", "Raisins", "Oranges"]) expect(MENU_FOODS).not.toContain(n);
+  it("worst_training_carbs (SOFT): honey off the menu; fruit on the menu", () => {
+    expect(MENU_FOODS).not.toContain("Honey");
+    for (const n of ["Bananas", "Raisins", "Oranges"]) expect(MENU_FOODS).toContain(n);
   });
 });
 

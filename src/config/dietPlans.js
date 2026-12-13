@@ -32,7 +32,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const FLOOR_BUFFER_PCT = 0.03;
 
 // Food catalog + fixed staples live in ./foodCatalog.js; re-exported so consumers are unchanged.
-import { FOOD_CATALOG, FIXED_ITEMS, DISLIKED_FOODS, MENU_TUNING } from "./foodCatalog.js";
+import { FOOD_CATALOG, FIXED_ITEMS, DISLIKED_FOODS, MENU_TUNING, qualityFactor } from "./foodCatalog.js";
 import { DEFAULT_SCHEDULE, RULES } from "./fuelSlots.js";
 export { FOOD_CATALOG, FIXED_ITEMS };
 
@@ -49,6 +49,10 @@ const UNPRICED_COST_100 = (() => {
 })();
 
 const price100 = (f) => (f.purchase ? (f.purchase.price / f.purchase.gramsPerUnit) * 100 : UNPRICED_COST_100);
+// Ranking cost: real price divided by the food's quality factor (foodCatalog QUALITY_TIERS),
+// so higher-tier foods win until they cost QUALITY_FACTOR times as much. Used only to CHOOSE
+// foods; anything shown to Nolan (cost_usd, shopping list) stays the real price.
+const rankCost100 = (f) => price100(f) / qualityFactor(f.food);
 
 const PURCHASE_BY_FOOD = Object.fromEntries(
   [...FOOD_CATALOG, ...FIXED_ITEMS].map((f) => [f.food, f.purchase])
@@ -223,7 +227,8 @@ function optimizeCore({
     const forcedG = foodMins[f.food] || 0;
     const minG = Math.max(f.min || 0, forcedG);
     const maxPortion = Math.max(maxG, forcedG) / 100;
-    return { ...f, portion: minG / 100, minPortion: minG / 100, maxPortion, cost: price100(f) };
+    // Quality ranking applies on Nolan's menu; the legacy whole-catalog path (tests only) keeps raw price.
+    return { ...f, portion: minG / 100, minPortion: minG / 100, maxPortion, cost: restrictToMenu ? rankCost100(f) : price100(f) };
   });
 
   // Aggressive-cut carb policy: carbs are workout fuel ONLY. Pre-timed carbs
@@ -591,8 +596,10 @@ const FOOD_SLOT = {
 // one starch meal (potatoes + lean chicken) and one protein-and-fat meal (beef, eggs, butter).
 // Run day: fat meal midday, starch after the run at dinner. No-run day: starch midday (still
 // in the post-lift window), protein and fat at dinner so the last meal carries no starch.
-const FAT_MEAL_FOODS = new Set(["Beef 85/15", "Eggs", "Butter"]);
-const STARCH_MEAL_FOODS = new Set(["Potatoes", "Chicken Breast"]);
+// 2026-12-13: liver and tomato paste ride the fat meal (Ara: liver in ground beef, tomato paste with fat);
+// Oranges ride the starch meal; bananas and raisins may join the post-lift meal (worst_training_carbs, SOFT).
+const FAT_MEAL_FOODS = new Set(["Beef 85/15", "Eggs", "Butter", "Beef Liver", "Tomato Paste"]);
+const STARCH_MEAL_FOODS = new Set(["Potatoes", "Chicken Breast", "Oranges", "Raisins"]);
 const mealSlots = (s) => (hasRun(s) ? { fat: "midday", starch: "dinner" } : { fat: "dinner", starch: "midday" });
 const STARCHES = new Set(["Pasta (Cooked)", "Potatoes"]);
 
@@ -608,7 +615,11 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   // AV glucose_during_training (DgduFOBCNaG): the run bottle belongs to the run, never to a lift slot.
   if (food === "Dextrose (Run Bottle)") return intraRunQualifies(s) ? "intra_run" : "afternoon";
   if (food === "Honey") return intraRunQualifies(s) ? "intra_run" : "post_lift";
-  if (food === "Raisins") return intraRunQualifies(s) ? "intra_run" : "afternoon";
+  // Menu-path bananas after the lift are written as a breakfast "post" row (worst_training_carbs, SOFT).
+  if (food === "Bananas" && row?.timing === "post") return "post_lift";
+  // Menu-path raisins are an anytime lunch/dinner row (starch meal); legacy rows keep the run slot.
+  if (food === "Raisins" && !((row?.timing ?? "anytime") === "anytime" && ["lunch", "dinner"].includes(row?.meal_type ?? row?.meal)))
+    return intraRunQualifies(s) ? "intra_run" : "afternoon";
   if (FAT_MEAL_FOODS.has(food) || STARCH_MEAL_FOODS.has(food)) {
     // The AV planner writes these with timing "anytime" and meal_type lunch/dinner, so a saved
     // row maps back by its meal. Greedy-path rows (eggs "post", or no meal) keep the classic
@@ -868,6 +879,13 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     v(byFood["Chicken Breast"], starchSlot, byFood["Chicken Breast"].minServe / 100, byFood["Chicken Breast"].max / 100),
     v(byFood["Greek Yogurt"], "pre_bed", AV.bedProteinG[0] / byFood["Greek Yogurt"].per100g.p, AV.bedProteinG[1] / byFood["Greek Yogurt"].per100g.p),
   ];
+  // Optional menu foods (2026-12-13, quality tiers): chosen by quality-weighted cost, never forced.
+  // Bananas may join the low-fat post-lift meal, ranked behind rice via fruit_post_lift_penalty
+  // (worst_training_carbs, SOFT); raisins and oranges go with the starch meal; liver and
+  // tomato paste go in the fat meal (Ara: liver in ground beef, tomato paste with fat).
+  const fruitPen = RULE_BY_ID.worst_training_carbs.tunable.fruit_post_lift_penalty;
+  const optional = [["Bananas", "post_lift", fruitPen], ["Raisins", starchSlot, 1], ["Oranges", starchSlot, 1], ["Beef Liver", fatSlot, 1], ["Tomato Paste", fatSlot, 1]];
+  for (const [f, slot, pen] of optional) if (byFood[f]) base.push({ ...v({ ...byFood[f], ...(slot === "post_lift" ? { meal: "breakfast", timing: "post" } : {}) }, slot, 0, byFood[f].max / 100), pen });
   const bottle = byFood["Dextrose (Run Bottle)"];
   if (bottle && intraRunQualifies(schedule)) {
     const lo = Math.ceil((intraRunCarbsG(schedule.runMinutes) / bottle.per100g.c) * 100) / 100;
@@ -882,7 +900,7 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     const vars = [...base, v(byFood["Eggs"], fatSlot, eggsG / 100, eggsG / 100)];
     const n = vars.length;
     // extra columns: kcal under, kcal over, carbs under, protein over anchor, fat over ceiling
-    const c = [...vars.map((x) => price100(x.item)), AV.kcalPenalty, AV.kcalPenalty, aggressiveCut ? 0 : AV.carbPenalty, AV.proteinOverPenalty, AV.fatOverPenalty];
+    const c = [...vars.map((x) => rankCost100(x.item) * (x.pen || 1)), AV.kcalPenalty, AV.kcalPenalty, aggressiveCut ? 0 : AV.carbPenalty, AV.proteinOverPenalty, AV.fatOverPenalty];
     const row = (fn) => [...vars.map(fn), 0, 0, 0, 0, 0];
     const rows = [];
     vars.forEach((x, i) => {
@@ -1012,7 +1030,7 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
     }
   }
   const cheapest = (list, key) =>
-    list.filter((f) => f.per100g[key] > 0).sort((a, b) => price100(a) / a.per100g[key] - price100(b) / b.per100g[key])[0];
+    list.filter((f) => f.per100g[key] > 0).sort((a, b) => rankCost100(a) / a.per100g[key] - rankCost100(b) / b.per100g[key])[0];
   const gramsFor = (f, need, key) => Math.max(f.minServe || 0, Math.ceil((need / f.per100g[key]) * 100));
 
   const strongMins = {};
