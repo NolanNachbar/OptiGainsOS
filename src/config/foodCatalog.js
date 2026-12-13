@@ -34,40 +34,32 @@ export const MENU_FOODS = ["Butter", "Dextrose (Run Bottle)", "White Rice (Cooke
   "Bananas", "Raisins", "Oranges", "Beef Liver", "Tomato Paste"];
   // Honey stays off: AV allows 5-15 g pre-bed only and the planner has no honey slot yet.
 
-// ─── Quality tiers (Nutrition-Doctrine - Hormone-First Food Rules, vault 10-Projects/OptiGains) ───
+// ─── Quality tiers (approved by Nolan 2026-12-13; rulebook: Nutrition-Doctrine - Hormone-First
+// Food Rules, vault 10-Projects/OptiGains) ───
+// Creator claims only; Claude's own guesses were removed. Any food no creator rated is B.
 // The optimizer ranks by cost divided by the tier factor, so an S-tier food wins over a cheaper
-// B-tier food until it costs QUALITY_FACTOR.S times as much. Displayed and shopping-list prices
-// stay real. Sources are creator digests (claims, not consensus) unless noted. Unlisted = B.
+// B-tier food until it costs QUALITY_FACTOR.S times as much. Displayed and shopping prices stay real.
 export const QUALITY_FACTOR = { S: 1.25, A: 1.1, B: 1.0, C: 0.85 }; // tunable (Nolan 2026-12-13: S may cost up to 25% more)
 export const QUALITY_TIERS = {
-  "Beef 85/15":            { tier: "S", why: "complete protein, zinc, B12, low linoleic vs pork", src: "AV digest; doctrine rule 2" },
-  "Beef Liver":            { tier: "S", why: "vitamin A, copper, B12, folate in 10-20 g/day", src: "Ara (beef liver in ground beef); doctrine rule 9" },
-  "Eggs":                  { tier: "S", why: "choline, fat-soluble vitamins, cholesterol for steroidogenesis", src: "AV digest; doctrine rule 2" },
-  "Potatoes":              { tier: "S", why: "AV's main starch, potassium, cooled = resistant starch", src: "AV De-frr9CIWu; Ara" },
-  "White Rice (Cooked)":   { tier: "S", why: "easy-digesting starch around training", src: "AV DXNUR3qDTAd" },
-  "Oranges":               { tier: "S", why: "fruit sugar, vitamin C, potassium", src: "Reece, AV DgVPKrnCGSZ" },
-  "Bananas":               { tier: "S", why: "fast carb plus potassium", src: "Reece (fruit as carb); doctrine rule 1" },
-  "Honey":                 { tier: "S", why: "glucose/fructose carb, no PUFA", src: "Reece; Scotty carb tier list" },
-  "Greek Yogurt":          { tier: "S", why: "casein, calcium, pre-bed protein", src: "AV DKnP-YiNfeG; Ara" },
-  "2% Milk":               { tier: "S", why: "casein, calcium, carbs", src: "Ara DfNooPITCsA; Reece" },
-  "Tomato Paste":          { tier: "S", why: "lycopene, taken with fat", src: "Ara (2-3 tbsp/day)" },
-  "Raisins":               { tier: "A", why: "dense fast carb", src: "Nolan's adapted day" },
-  "Chicken Breast":        { tier: "A", why: "lean protein, higher linoleic than beef", src: "AV (beef over poultry/pork)" },
-  "Egg Whites":            { tier: "A", why: "lean protein for low-fat peri-workout meals", src: "AV DTWJD1UjajW" },
-  "Cottage Cheese":        { tier: "A", why: "casein", src: "Ara" },
-  "Salmon":                { tier: "A", why: "omega-3, protein", src: "general" },
-  "Tilapia":               { tier: "A", why: "lean protein", src: "general" },
-  "Strawberries (Frozen)": { tier: "A", why: "fruit", src: "doctrine rule 1" },
-  "Blueberries (Frozen)":  { tier: "A", why: "fruit", src: "doctrine rule 1" },
-  "Butter":                { tier: "A", why: "saturated cooking fat, not seed oil", src: "AV DXScHeDjYlZ" },
-  "Dextrose (Run Bottle)": { tier: "A", why: "intra-training glucose", src: "AV DgduFOBCNaG" },
-  "Turkey 90/10":          { tier: "B", why: "poultry fat higher in linoleic", src: "AV" },
-  "Cucumber":              { tier: "B", why: "low value raw veg", src: "AV DV9jA7gCFc7" },
-  "Pork Loin":             { tier: "C", why: "higher linoleic acid (AV claim 10-20% of fat)", src: "AV digest" },
-  "Oats (Dry)":            { tier: "C", why: "not on AV's carb list except his recipe", src: "AV DV9jA7gCFc7" },
-  "Pasta (Cooked)":        { tier: "C", why: "not on AV's carb list", src: "AV DV9jA7gCFc7" },
-  "Peanut Butter":         { tier: "C", why: "PUFA-heavy fat", src: "AV, Reece (anti-PUFA)" },
-  "Rice Bar":              { tier: "C", why: "processed, added fat", src: "doctrine rule 1" },
+  "Beef 85/15":            { tier: "S", src: "AV, Scotty, Reece, Owen, Ignacio" },
+  "Eggs":                  { tier: "S", src: "Ignacio, Scotty" },
+  "Potatoes":              { tier: "S", src: "AV, Scotty, Ara, Owen" },
+  "2% Milk":               { tier: "S", src: "milk and dairy: Owen, Ignacio, Ara" },
+  "Greek Yogurt":          { tier: "S", src: "milk and dairy: Owen, Ignacio, Ara" },
+  "Cottage Cheese":        { tier: "S", src: "milk and dairy: Owen, Ignacio, Ara" },
+  "Butter":                { tier: "S", src: "milk and dairy: Owen, Ignacio, Ara" },
+  "Honey":                 { tier: "S", src: "Reece, Scotty, Ignacio" },
+  "White Rice (Cooked)":   { tier: "A", src: "AV (Scotty rates it B unless organic)" },
+  "Oranges":               { tier: "A", src: "fruit: Reece, Ignacio" },
+  "Bananas":               { tier: "A", src: "fruit: Reece, Ignacio" },
+  "Raisins":               { tier: "A", src: "fruit: Reece, Ignacio" },
+  "Beef Liver":            { tier: "A", src: "Ara, Ignacio" },
+  "Gold Standard 100% Whey (Milk Chocolate)": { tier: "A", src: "whey and casein: AV, Ara" },
+  "Chicken Breast":        { tier: "A", src: "Nolan 2026-12-13 (moved up from B; Scotty rates it below beef)" },
+  "Egg Whites":            { tier: "B", src: "no creator rates them; lean protein for low-fat meals" },
+  "Pork Loin":             { tier: "C", src: "AV" },
+  "Oats (Dry)":            { tier: "C", src: "AV, Scotty" },
+  "Pasta (Cooked)":        { tier: "C", src: "AV, Scotty" },
 };
 export const qualityFactor = (food) => QUALITY_FACTOR[QUALITY_TIERS[food]?.tier || "B"];
 
@@ -153,7 +145,7 @@ export const FIXED_ITEMS = [
 // AV caps (tunable): Greek yogurt 400 g = 40 g casein-rich protein pre-bed (DKnP-YiNfeG); rice and
 // potatoes raised so carbs, not fat, carry a surplus (De-frr9CIWu); protein caps raised so a cut
 // can reach its protein target. Egg whites 500 g (50 g protein) let the low-fat post-lift meal
-// carry a cut's protein without fat (AV post_workout_fast_low_fat_carbs, DTWJD1UjajW).
+// carry a cut's protein without fat (AV post_session_starch, DTWJD1UjajW).
 export const MENU_TUNING = { "Chicken Breast": { max: 400 }, "Beef 85/15": { max: 250 }, "Greek Yogurt": { min: 400, max: 450 }, Eggs: { min: 150 }, "Potatoes": { min: 150, max: 700 }, "Egg Whites": { max: 500 } }; // tunable
 
 // Catalog foods outside the menu (supplements in FIXED_ITEMS are separate and unaffected).

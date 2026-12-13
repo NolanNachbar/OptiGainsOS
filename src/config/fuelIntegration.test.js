@@ -53,12 +53,12 @@ describe("post-run starch", () => {
     const starch = inSlot(plan.rows, "dinner").find((r) => STARCHES.includes(r.food_name));
     expect(starch).toBeTruthy();
     expect(starch.why.tier).toBe(EVIDENCE_TIERS.STRONG);
-    expect(starch.why.rule).toBe("post_exercise_carbs");
+    expect(starch.why.rule).toBe("post_session_starch");
     expect(starch.carbs_grams).toBeGreaterThanOrEqual(30);
   });
 
   it("the window threshold is 14 h: a 16 h gap is no longer STRONG", () => {
-    const threshold = RULES.find((r) => r.id === "post_exercise_carbs").tunable.next_session_within_h;
+    const threshold = RULES.find((r) => r.id === "post_session_starch").tunable.next_session_within_h;
     expect(threshold).toBe(14);
     const far = inSlot(planFor({ ...EASY, next_session_gap_h: 16 }).rows, "dinner").find((r) => STARCHES.includes(r.food_name));
     expect(far?.why.tier).not.toBe(EVIDENCE_TIERS.STRONG);
@@ -104,13 +104,13 @@ describe("slot rules on the resolved plan", () => {
   });
 
   it("casein-share food sits in pre_bed with at least the tunable protein", () => {
-    const min = RULES.find((r) => r.id === "casein_pre_bed").tunable.min_protein_g;
+    const min = RULES.find((r) => r.id === "casein_before_bed").tunable.min_protein_g;
     const bed = inSlot(planFor(EASY).rows, "pre_bed");
     expect(bed.reduce((s, r) => s + r.protein_grams, 0)).toBeGreaterThanOrEqual(min - 1);
   });
 
   it("peri-workout fat stays under the cap", () => {
-    const peri = RULES.find((r) => r.id === "no_fat_peri_workout").tunable;
+    const peri = RULES.find((r) => r.id === "low_fat_peri_workout").tunable;
     for (const ft of [EASY, HARD75]) {
       const { rows } = planFor(ft);
       for (const s of peri.slots) expect(inSlot(rows, s).reduce((a, r) => a + r.fats_grams, 0)).toBeLessThanOrEqual(peri.fat_cap_g_per_slot);
@@ -128,7 +128,10 @@ describe("SOFT rules relax in order and are reported", () => {
     (_k, args) => {
       const on = optimizeDay({ ...args, schedule: DEFAULT_SCHEDULE, restrictToMenu: false });
       const off = optimizeDay({ ...args, schedule: DEFAULT_SCHEDULE, softRules: false, restrictToMenu: false });
-      expect(on.relaxed).toContain("casein_pre_bed");
+      // 2026-12-13: casein is STRONG at 40 g. At 2800 kcal it now fits and holds;
+      // only the 1730 kcal aggressive cut still has to relax it.
+      if (args.calorieTarget < 2000) expect(on.relaxed).toContain("casein_before_bed");
+      else expect(on.relaxed).not.toContain("casein_before_bed");
       const t = (p, k) => p.reduce((s, it) => s + it.per100g[k] * it.portion, 0);
       for (const k of ["cal", "p", "f"]) expect(within(t(on, k), t(off, k))).toBe(true);
     }
@@ -136,14 +139,18 @@ describe("SOFT rules relax in order and are reported", () => {
 
   it("buildDayEntries carries relaxed through (zero buffer: the default 3% buffer widens the budget so casein holds)", () => {
     const rows = buildDayEntries({ ...NO_SOFT_FIXTURES[1], floorBufferPct: 0, schedule: DEFAULT_SCHEDULE, restrictToMenu: false });
-    expect(rows.relaxed).toContain("casein_pre_bed");
+    expect(rows.relaxed).toContain("casein_before_bed");
   });
 });
 
 describe("rule tiers and sources", () => {
-  it("only macro_targets is HARD; creator-derived rules are SOFT; each rule has a source and a tunable", () => {
-    expect(RULES.filter((r) => r.tier === "HARD").map((r) => r.id)).toEqual(["macro_targets"]);
-    for (const id of ["casein_pre_bed", "no_fat_peri_workout", "protein_per_feeding_leucine"]) {
+  it("tiers match Nolan's 2026-12-13 approvals; each rule has a source and a tunable", () => {
+    expect(RULES.filter((r) => r.tier === "HARD").map((r) => r.id).sort()).toEqual(
+      ["aggressive_cuts", "carb_cycling", "carbs_phase_based", "lean_surplus", "macro_targets", "protein_only_preworkout"],
+    );
+    expect(RULES.find((r) => r.id === "casein_before_bed").tier).toBe(EVIDENCE_TIERS.STRONG);
+    expect(RULES.find((r) => r.id === "no_carbs_with_fat_randle").tier).toBe(EVIDENCE_TIERS.STRONG);
+    for (const id of ["low_fat_peri_workout", "protein_spread", "last_meal_protein_fat", "starch_over_fruit_training"]) {
       expect(RULES.find((r) => r.id === id).tier).toBe(EVIDENCE_TIERS.SOFT);
     }
     for (const r of RULES) {

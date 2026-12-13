@@ -42,8 +42,8 @@ describe("backwards compatibility (no schedule)", () => {
 const SLOT_IDS = SLOTS.map((s) => s.id);
 const RULE_IDS = RULES.map((r) => r.id);
 const RULE_TIER = Object.fromEntries(RULES.map((r) => [r.id, r.tier]));
-const PERI = RULES.find((r) => r.id === "no_fat_peri_workout").tunable;
-const CASEIN_MIN_P = RULES.find((r) => r.id === "casein_pre_bed").tunable.min_protein_g;
+const PERI = RULES.find((r) => r.id === "low_fat_peri_workout").tunable;
+const CASEIN_MIN_P = RULES.find((r) => r.id === "casein_before_bed").tunable.min_protein_g;
 const within = (actual, expected, pct = 0.03) => Math.abs(actual - expected) <= expected * pct;
 const sched = (over = {}) => ({ ...DEFAULT_SCHEDULE, ...over });
 const inSlot = (rows, slot) => rows.filter((r) => r.slot === slot);
@@ -211,7 +211,7 @@ describe("HARD beats SOFT", () => {
     // Greek yogurt and cottage cheese excluded and milk capped: the casein feeding
     // cannot reach its protein minimum, so the SOFT rule is dropped, not the targets.
     const plan = optimizeDay({ ...NOV27, schedule: DEFAULT_SCHEDULE, excludeFoods: ["Greek Yogurt", "Cottage Cheese", "2% Milk"] });
-    expect(plan.relaxed).toContain("casein_pre_bed");
+    expect(plan.relaxed).toContain("casein_before_bed");
     const t = planTotals(plan);
     expect(within(t.cal, 2512)).toBe(true);
   });
@@ -222,7 +222,7 @@ describe("HARD beats SOFT", () => {
 
   it("buildDayEntries carries relaxed through", () => {
     const rows = buildDayEntries({ ...NOV27, schedule: DEFAULT_SCHEDULE, restrictToMenu: false, excludeFoods: ["Greek Yogurt", "Cottage Cheese", "2% Milk"] });
-    expect(rows.relaxed).toContain("casein_pre_bed");
+    expect(rows.relaxed).toContain("casein_before_bed");
   });
 });
 
@@ -234,10 +234,10 @@ const caseinBedProtein = (plan) =>
 describe("relaxed list is truthful", () => {
   const SPLIT_HARD = sched({ runMinutes: 75, runHard: true, nextSessionGapH: 12 });
 
-  it("does not list casein_pre_bed when pre_bed already holds the casein minimum (split day, aggressive cut)", () => {
+  it("does not list casein_before_bed when pre_bed already holds the casein minimum (split day, aggressive cut)", () => {
     const plan = optimizeDay({ calorieTarget: 1700, proteinTarget: 200, fatTarget: 71, aggressiveCut: true, schedule: SPLIT_HARD });
     expect(caseinBedProtein(plan)).toBeGreaterThanOrEqual(CASEIN_MIN_P);
-    expect(plan.relaxed).not.toContain("casein_pre_bed");
+    expect(plan.relaxed).not.toContain("casein_before_bed");
   });
 
   it("relaxed is [] whenever a casein food in pre_bed meets the minimum", () => {
@@ -273,7 +273,7 @@ describe("relaxed list is truthful", () => {
 // The leucine why must be true: it goes only on a slot's protein anchor when the
 // slot's summed leucine reaches the rule's minimum, and `relaxed` reports a real
 // protein feeding that falls short (review Important #2, 2026-12-05).
-const LEU_MIN = RULES.find((r) => r.id === "protein_per_feeding_leucine").tunable.leucine_g_min;
+const LEU_MIN = RULES.find((r) => r.id === "protein_spread").tunable.leucine_g_min;
 const slotLeucine = (plan, slot) =>
   inSlot(plan, slot).reduce((s, it) => s + it.per100g.p * it.portion * (it.leucinePct || 0), 0);
 
@@ -283,32 +283,32 @@ describe("leucine why is truthful", () => {
   it("peanut butter alone in a slot does not carry the leucine line", () => {
     const pb = nov27().find((it) => it.food === "Peanut Butter");
     expect(pb).toBeTruthy();
-    expect(pb.why.rule).not.toBe("protein_per_feeding_leucine");
+    expect(pb.why.rule).not.toBe("protein_spread");
     expect(pb.why.text).not.toMatch(/leucine/);
   });
 
   it("oats do not carry the leucine line", () => {
     const oats = nov27().find((it) => it.food === "Oats (Dry)");
-    if (oats) expect(oats.why.rule).not.toBe("protein_per_feeding_leucine");
+    if (oats) expect(oats.why.rule).not.toBe("protein_spread");
   });
 
   it("a slot reaching 2.5 g leucine carries the line on exactly one anchor food", () => {
     const plan = nov27();
     expect(slotLeucine(plan, "dinner")).toBeGreaterThanOrEqual(LEU_MIN);
-    const tagged = inSlot(plan, "dinner").filter((it) => it.why.rule === "protein_per_feeding_leucine");
+    const tagged = inSlot(plan, "dinner").filter((it) => it.why.rule === "protein_spread");
     expect(tagged.map((it) => it.food)).toEqual(["Pork Loin"]);
     expect(tagged[0].why.tier).toBe("SOFT");
   });
 
   it("every leucine why sits in a slot that reaches the minimum", () => {
     for (const plan of [nov27(), optimizeDay({ calorieTarget: 1730, proteinTarget: 200, fatTarget: 50, schedule: DEFAULT_SCHEDULE, restrictToMenu: false })]) {
-      for (const it of plan.filter((x) => x.why.rule === "protein_per_feeding_leucine")) {
+      for (const it of plan.filter((x) => x.why.rule === "protein_spread")) {
         expect(slotLeucine(plan, it.slot)).toBeGreaterThanOrEqual(LEU_MIN);
       }
     }
   });
 
-  it("unmetSoftRules reports protein_per_feeding_leucine for a genuinely short protein feeding", () => {
+  it("unmetSoftRules reports protein_spread for a genuinely short protein feeding", () => {
     // Midday's usual sources excluded and replaced by a fixed 100 g plant-protein
     // food (25 g protein, leucine at the plant fallback share): midday is a real
     // protein feeding that stays below the leucine minimum.
@@ -321,12 +321,12 @@ describe("leucine why is truthful", () => {
     });
     const mid = inSlot(plan, "midday").reduce((s, it) => s + it.per100g.p * it.portion, 0);
     expect(mid).toBeGreaterThanOrEqual(20);
-    expect(inSlot(plan, "midday").some((it) => it.why.rule === "protein_per_feeding_leucine")).toBe(false);
-    expect(plan.relaxed).toContain("protein_per_feeding_leucine");
+    expect(inSlot(plan, "midday").some((it) => it.why.rule === "protein_spread")).toBe(false);
+    expect(plan.relaxed).toContain("protein_spread");
   });
 
   it("incidental protein (peanut butter in afternoon) is not flagged", () => {
-    expect(nov27().relaxed).not.toContain("protein_per_feeding_leucine");
+    expect(nov27().relaxed).not.toContain("protein_spread");
   });
 });
 

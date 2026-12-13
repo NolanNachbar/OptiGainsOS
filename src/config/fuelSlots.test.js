@@ -28,9 +28,9 @@ describe('RULES', () => {
       expect(sourced || tunable).toBe(true);
     }
   });
-  it('no creator-sourced rule is HARD', () => {
+  it('a creator-sourced rule is HARD only when Nolan made the call', () => {
     for (const r of RULES) {
-      if (/creator|aestheticvillain|instagram|tiktok|youtube/i.test(r.source || '')) {
+      if (/creator|aestheticvillain|instagram|tiktok|youtube/i.test(r.source || '') && !/Nolan/.test(r.source)) {
         expect(r.tier).not.toBe('HARD');
       }
     }
@@ -38,16 +38,20 @@ describe('RULES', () => {
   it('covers the required rules with their tiers and constants', () => {
     const by = Object.fromEntries(RULES.map((r) => [r.id, r]));
     expect(by.macro_targets.tier).toBe('HARD');
-    expect(by.post_exercise_carbs.tier).toBe('STRONG');
-    expect(by.post_exercise_carbs.tunable.next_session_within_h).toBeGreaterThanOrEqual(12.5);
-    expect(by.intra_session_carbs_only_if_long_or_fasted.tier).toBe('STRONG');
-    expect(by.intra_session_carbs_only_if_long_or_fasted.tunable.run_min_minutes).toBe(60);
-    expect(by.protein_per_feeding_leucine.tier).toBe('SOFT');
-    expect(by.protein_per_feeding_leucine.tunable.leucine_g_min).toBe(2.5);
-    expect(by.protein_per_feeding_leucine.tunable.leucine_g_max).toBe(3);
-    expect(by.casein_pre_bed.tier).toBe('SOFT');
-    expect(by.no_fat_peri_workout.tier).toBe('SOFT');
-    expect(typeof by.no_fat_peri_workout.tunable.fat_cap_g_per_slot).toBe('number');
+    expect(by.post_session_starch.tier).toBe('STRONG');
+    expect(by.post_session_starch.tunable.next_session_within_h).toBeGreaterThanOrEqual(12.5);
+    expect(by.intra_session_glucose.tier).toBe('STRONG');
+    expect(by.intra_session_glucose.tunable.run_min_minutes).toBe(60);
+    expect(by.intra_session_glucose.tunable.fasted_always).toBe(true);
+    expect(by.protein_spread.tier).toBe('SOFT');
+    expect(by.protein_spread.tunable.leucine_g_min).toBe(2.5);
+    expect(by.protein_spread.tunable.leucine_g_max).toBe(3);
+    expect(by.casein_before_bed.tier).toBe('STRONG');
+    expect(by.casein_before_bed.tunable.min_protein_g).toBe(40);
+    expect(by.low_fat_peri_workout.tier).toBe('SOFT');
+    expect(typeof by.low_fat_peri_workout.tunable.fat_cap_g_per_slot).toBe('number');
+    expect(by.carb_cycling.tunable.rest_day_carbs_g).toEqual([50, 100]);
+    expect(RULES.filter((r) => r.n >= 1).length).toBe(17);
   });
 });
 

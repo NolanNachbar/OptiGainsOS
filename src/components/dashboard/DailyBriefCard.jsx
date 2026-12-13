@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getTodayString } from "@/utils/dateUtils";
+import { useDietPhase } from "@/hooks/useDietPhase";
+import { BRIEF_REMINDERS } from "@/config/fuelSlots";
 import { format, parseISO } from "date-fns";
 
 // Career was cut from the IA — its coach is dropped here so the brief never
@@ -91,6 +93,11 @@ function CoachSection({ coach, content, defaultOpen = false }) {
 
 export default function DailyBriefCard({ today, hideWhenEmpty = false, defaultCollapsed = false }) {
   const { user } = useAuth();
+  const { activePhase } = useDietPhase();
+  const phaseType = (activePhase?.phase_type || "").toLowerCase();
+  const isCut = phaseType.includes("cut") || phaseType.includes("deficit");
+  // Nutrition doctrine habits (Nolan 2026-12-13): reminders only, the optimizer ignores them.
+  const reminders = BRIEF_REMINDERS.filter((r) => !r.cutOnly || isCut);
   const todayStr = today || getTodayString();
   // Honor a saved preference; otherwise fall back to the caller's default
   // (the home keeps the brief collapsed so it never dominates the page height,
@@ -216,6 +223,12 @@ export default function DailyBriefCard({ today, hideWhenEmpty = false, defaultCo
               ));
             })()}
           </div>
+
+          <ul className="mx-4 mb-4 mt-2 space-y-1" aria-label="Daily habits">
+            {reminders.map((r) => (
+              <li key={r.id} className="text-caption text-ink-secondary">{r.text}</li>
+            ))}
+          </ul>
         </>
       )}
     </Card>

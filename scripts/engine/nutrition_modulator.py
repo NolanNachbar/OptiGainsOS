@@ -142,7 +142,8 @@ class NutritionModulator:
     # same interpolation in spirit while staying provably weekly-total-preserving
     # from just those two aggregates (Σ_day share_day = 1 for any blend value).
     # At 0.5 a rest day floors at (1 − 0.5) × (1/7) ≈ half the flat per-day share. [ENG]
-    CARB_CYCLE_BLEND_NONCUT   = 0.5
+    CARB_CYCLE_BLEND_NONCUT   = 0.5   # retired 2026-12-13 (full swing replaced the blend)
+    REST_DAY_CARBS_G          = (50, 100)  # AV rest-day range; rest day takes the top  # tunable
 
     @staticmethod
     def _clamp(x, lo, hi):
@@ -284,22 +285,24 @@ class NutritionModulator:
             # DXNUR3qDTAd: carbs are never cut).
             baseline_carbs = max(0, round((calorie_target - protein_g * 4 - fat_floor_g * 9) / 4))
             carb_target_g = baseline_carbs
-            if phase == "cut":
-                # CUT only: cycle carbs toward hard days with the weekly total held
-                # flat (Nolan's call, 2026-07-27; blend is # tunable).
-                glyco_today_nc = float(signals.get("glyco_today") or 0.0)
-                glyco_week_nc  = float(signals.get("glyco_week") or 0.0)
-                weekly_carb_total = baseline_carbs * 7
-                raw_share = (glyco_today_nc / glyco_week_nc) if glyco_week_nc > 0 else (1.0 / 7)
-                blended_share = (self.CARB_CYCLE_BLEND_NONCUT * raw_share
-                                  + (1 - self.CARB_CYCLE_BLEND_NONCUT) * (1.0 / 7))
-                carb_target_g = round(weekly_carb_total * blended_share)
+            # Carb cycling, every phase (rule 9, Nolan 2026-12-13; AV DTL5MyUCM8E
+            # slide 8): rest days drop to REST_DAY_CARBS_G and the freed carbs move
+            # to training days by glycogen demand, so the WEEKLY carb total (and on
+            # a bulk the weekly surplus) is unchanged. A rest day may sit below
+            # maintenance on a bulk; that is his call. No plan this week = flat.
+            glyco_today = float(signals.get("glyco_today") or 0.0)
+            glyco_week = float(signals.get("glyco_week") or 0.0)
+            train_days = int(signals.get("train_days_week") or 0)
+            if glyco_week > 0 and 0 < train_days < 7:
+                rest_carbs = min(baseline_carbs, max(self.REST_DAY_CARBS_G[0],
+                                                     min(self.REST_DAY_CARBS_G[1], baseline_carbs)))
+                if glyco_today > 0:
+                    freed = (baseline_carbs - rest_carbs) * (7 - train_days)
+                    carb_target_g = round(baseline_carbs + freed * glyco_today / glyco_week)
+                else:
+                    carb_target_g = rest_carbs
                 calorie_target += (carb_target_g - baseline_carbs) * 4
                 kcal_deficit = round(self.maintenance_kcal - calorie_target)
-            # Bulk and maintenance are FLAT every day (2026-12-09): the target is
-            # maintenance (+ BULK_SURPLUS_KCAL on a bulk), carbs the remainder, no
-            # day-to-day swing. Cycling here had dropped a 3092 kcal bulk to 2720
-            # on a low-glycogen day, i.e. a deficit while "bulking".
         deficit_ratio = round(kcal_deficit / self.maintenance_kcal, 3) if self.maintenance_kcal else 0.0
 
         protein_feedings = None
@@ -313,13 +316,13 @@ class NutritionModulator:
             }
 
         if phase == "bulk":
-            rationale = (f"Bulking: {calorie_target} kcal every day, maintenance "
+            rationale = (f"Bulking: {calorie_target} kcal today. Maintenance "
                          f"({round(self.maintenance_kcal)} kcal) plus a {self.BULK_SURPLUS_KCAL} kcal "
-                         f"lean surplus (AV: +100 to +250), held flat with no carb cycling. Protein over "
-                         f"{self.PROTEIN_FEEDINGS} feedings; carbs are the remainder.")
+                         f"lean surplus on average across the week. Carbs cycle: "
+                         f"{carb_target_g} g today (training days high, rest days {self.REST_DAY_CARBS_G[1]} g).")
         elif phase != "cut":
-            rationale = (f"Maintaining: {calorie_target} kcal every day, your estimated "
-                         f"maintenance, held flat with no carb cycling.")
+            rationale = (f"Maintaining: {calorie_target} kcal today, maintenance on average "
+                         f"across the week. Carbs cycle: {carb_target_g} g today.")
         elif not gates:
             rationale = (f"Recovery is clear — running the full {round(deficit_ratio*100)}% deficit "
                          f"({kcal_deficit} kcal) for max fat loss.")

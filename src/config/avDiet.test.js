@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
 import { buildDayEntries } from "./dietPlans.js";
-import { RULES, EVIDENCE_TIERS } from "./fuelSlots.js";
+import { RULES, RULE_BY_ID, EVIDENCE_TIERS } from "./fuelSlots.js";
 import { FOOD_CATALOG, MENU_FOODS, DISLIKED_FOODS } from "./foodCatalog.js";
 import av from "../data/avProtocol.json";
 
 // Aesthetic Villain diet rules (goal optigains-size). His advice as given, post IDs cited.
 const items = Array.isArray(av) ? av : av.items;
 const FUEL_RULE_IDS = items.filter((i) => i.engine_hook === "fuel_rule").map((i) => i.id);
-const BY = Object.fromEntries(RULES.map((r) => [r.id, r]));
+const BY = RULE_BY_ID; // resolves retired avProtocol ids through aliases
 const T = (id) => BY[id].tunable;
 
 const SCHEDULE = { liftTime: "06:00", runTime: "17:30", runMinutes: 38, runHard: true, nextSessionGapH: 12.5, fasted: true };
@@ -28,7 +28,7 @@ describe("AV fuel rules in fuelSlots RULES", () => {
     for (const id of FUEL_RULE_IDS) {
       const r = BY[id];
       expect(r, id).toBeDefined();
-      expect([EVIDENCE_TIERS.STRONG, EVIDENCE_TIERS.SOFT]).toContain(r.tier);
+      expect(Object.values(EVIDENCE_TIERS)).toContain(r.tier);
       const item = items.find((i) => i.id === id);
       for (const src of item.sources) expect(r.source).toContain(src);
       expect(r.text.length).toBeGreaterThan(10);
@@ -46,14 +46,14 @@ describe("AV menu", () => {
     expect(MENU_FOODS).toContain("White Rice (Cooked)");
     expect(MENU_FOODS).toContain("Potatoes");
   });
-  it("avoid_oats_legumes_raw_veg / beef over pork: none of them on the menu by default", () => {
+  it("carb_sources / beef over pork: none of them on the menu by default", () => {
     for (const n of ["Oats (Dry)", "Pork Loin", "Cucumber", "Peanut Butter", "Pasta (Cooked)"]) {
       expect(MENU_FOODS).not.toContain(n);
       expect(DISLIKED_FOODS).toContain(n);
     }
     expect(MENU_FOODS).toContain("Beef 85/15");
   });
-  it("worst_training_carbs (SOFT): honey off the menu; fruit on the menu", () => {
+  it("starch_over_fruit_training (SOFT): honey off the menu; fruit on the menu", () => {
     expect(MENU_FOODS).not.toContain("Honey");
     for (const n of ["Bananas", "Raisins", "Oranges"]) expect(MENU_FOODS).toContain(n);
   });
@@ -70,8 +70,8 @@ describe.each(Object.entries(PHASES))("%s training day on the real menu", (_name
     expect(tot(rows, "protein_grams")).toBeGreaterThanOrEqual(p.proteinTarget - 0.5);
     expect(tot(rows, "fats_grams")).toBeGreaterThanOrEqual(p.fatTarget * 0.97);
   });
-  it("carbs_not_cut_energy: carbs stay high", () => {
-    expect(tot(rows, "carbs_grams")).toBeGreaterThanOrEqual(T("carbs_not_cut_energy").min_carbs_g);
+  it("carbs_phase_based: carbs stay high", () => {
+    expect(tot(rows, "carbs_grams")).toBeGreaterThanOrEqual(T("carbs_phase_based").min_carbs_g);
   });
   it("no_carbs_with_fat_randle: no slot holds a big carb dose and a big fat dose", () => {
     const t = T("no_carbs_with_fat_randle");
@@ -89,29 +89,29 @@ describe.each(Object.entries(PHASES))("%s training day on the real menu", (_name
     expect(slotSum(rows, "pre_lift", "carbs_grams")).toBeLessThanOrEqual(5);
     expect(slotSum(rows, "pre_lift", "fats_grams")).toBeLessThanOrEqual(3);
   });
-  it("glucose_during_training: glucose during the lift and the hard run", () => {
+  it("intra_session_glucose: glucose during the lift and the hard run", () => {
     expect(rows.some((r) => r.slot === "intra_lift" && r.food_name === "Nutricost Dextrose")).toBe(true);
     expect(slotSum(rows, "intra_run", "carbs_grams")).toBeGreaterThanOrEqual(15);
   });
-  it("post_workout_fast_low_fat_carbs / carb_sources_rice_potatoes: rice after the lift, potatoes after the run", () => {
+  it("post_session_starch / carb_sources: rice after the lift, potatoes after the run", () => {
     expect(rows.some((r) => r.slot === "post_lift" && r.food_name === "White Rice (Cooked)")).toBe(true);
     expect(rows.some((r) => r.slot === "dinner" && r.food_name === "Potatoes")).toBe(true);
   });
-  it("no_fat_around_training: fat stays out of the training window", () => {
-    const t = T("no_fat_around_training");
+  it("low_fat_peri_workout: fat stays out of the training window", () => {
+    const t = T("low_fat_peri_workout");
     for (const s of t.slots) expect(slotSum(rows, s, "fats_grams")).toBeLessThanOrEqual(t.fat_cap_g_per_slot);
   });
-  it("leucine_every_meal: about four feedings of ~35 g protein", () => {
-    const t = T("leucine_every_meal");
+  it("protein_spread: about four feedings of ~35 g protein", () => {
+    const t = T("protein_spread");
     const feedings = SLOTS_USED(rows).filter((s) => slotSum(rows, s, "protein_grams") >= t.feeding_min_protein_g);
     expect(feedings.length).toBeGreaterThanOrEqual(t.feedings);
   });
-  it("casein_before_bed / carbs_around_training_last_meal_protein_fat: casein last, carbs kept out", () => {
+  it("casein_before_bed / last_meal_protein_fat: casein last, carbs kept out", () => {
     expect(rows.some((r) => r.slot === "pre_bed" && r.food_name === "Greek Yogurt")).toBe(true);
     expect(slotSum(rows, "pre_bed", "protein_grams")).toBeGreaterThanOrEqual(T("casein_before_bed").casein_protein_g);
-    expect(slotSum(rows, "pre_bed", "carbs_grams")).toBeLessThanOrEqual(T("carbs_around_training_last_meal_protein_fat").last_meal_carb_cap_g);
+    expect(slotSum(rows, "pre_bed", "carbs_grams")).toBeLessThanOrEqual(T("last_meal_protein_fat").last_meal_carb_cap_g);
   });
-  it("avoid_oats_legumes_raw_veg: none planned", () => {
+  it("carb_sources: none planned", () => {
     for (const n of ["Oats (Dry)", "Cucumber", "Pork Loin", "Peanut Butter"]) expect(rows.some((r) => r.food_name === n)).toBe(false);
   });
 });

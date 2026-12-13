@@ -6,7 +6,7 @@
 
 import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
-import { SLOTS, RULES, DEFAULT_SCHEDULE } from "@/config/fuelSlots";
+import { SLOTS, RULE_BY_ID, DEFAULT_SCHEDULE } from "@/config/fuelSlots";
 import { slotForRow, FOOD_CATALOG } from "@/config/dietPlans";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile, useCustomFoods } from "@/hooks/useUserQueries";
@@ -20,10 +20,10 @@ import { getTodayString } from "@/utils/dateUtils";
 const DEFAULT_LEUCINE_PCT = 0.08; // tunable
 // Must match MIN_DAYS_PER_ARM in scripts/engine/fuel_feedback.py. // tunable
 export const FEEDBACK_MIN_DAYS = 10; // tunable
-const LEUCINE_TARGET = RULES.find((r) => r.id === "protein_per_feeding_leucine").tunable.leucine_g_min;
+const LEUCINE_TARGET = RULE_BY_ID.protein_spread.tunable.leucine_g_min;
 
 const LEUCINE_PCT = Object.fromEntries(FOOD_CATALOG.map((f) => [f.food, f.leucinePct]));
-const RULE_TEXT = Object.fromEntries(RULES.map((r) => [r.id, r.text]));
+const ruleText = (id) => RULE_BY_ID[id]?.text;
 const TIER_RANK = { STRONG: 3, SOFT: 2, HARD: 1 };
 const TIER_VARIANT = { STRONG: "volt", SOFT: "default", HARD: "outline" };
 // SOFT steps back (no border, muted ink) so STRONG reads first at a glance.
@@ -142,7 +142,7 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
       </ol>
       {relaxed.length > 0 && (
         <p className="ml-[3.5rem] text-caption text-ink-muted">
-          <span className="text-ink-secondary">Relaxed to hit macros:</span> {relaxed.map((id) => RULE_TEXT[id] || id).join(" ")}
+          <span className="text-ink-secondary">Relaxed to hit macros:</span> {relaxed.map((id) => ruleText(id) || id).join(" ")}
         </p>
       )}
       <div className="ml-[3.5rem]"><FeedbackLine feedback={feedback} /></div>

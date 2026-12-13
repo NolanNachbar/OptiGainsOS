@@ -1056,8 +1056,9 @@ def _glycogen_demand(user_id: str):
             "order": "scheduled_date.asc",
         }) or []
     except Exception:
-        return 0.0, 0.0
+        return 0.0, 0.0, 0
     today_d, week_d = 0.0, 0.0
+    train_days = 0
     for r in rows:
         sd = str(r.get("scheduled_date") or "")[:10]
         if not (week_start.isoformat() <= sd <= week_end.isoformat()):
@@ -1066,9 +1067,11 @@ def _glycogen_demand(user_id: str):
         cmin = sum(float(c.get("duration_minutes") or 0) for c in (r.get("cardio_sessions") or []))
         demand = sets + CARDIO_K * cmin
         week_d += demand
+        if demand > 0:
+            train_days += 1
         if sd == today.isoformat():
             today_d = demand
-    return round(today_d, 2), round(week_d, 2)
+    return round(today_d, 2), round(week_d, 2), train_days
 
 
 def _carb_windows(user_id: str, carb_target_g, profile=None):
@@ -1653,7 +1656,7 @@ def main():
         # Carb-cycling demand: distribute the week's carb budget by each day's
         # glycogen cost (lifting volume + cardio minutes), read from the scheduled
         # program_workouts for this week. glyco_today / glyco_week feed the modulator.
-        glyco_today, glyco_week = _glycogen_demand(USER_ID)
+        glyco_today, glyco_week, train_days_week = _glycogen_demand(USER_ID)
 
         # Sustained poor sleep (consecutive recent nights below threshold) — half of
         # the severe-crash recovery valve on a cut (the other half is HRV).
@@ -1685,6 +1688,7 @@ def main():
             "weeks_in_cut":  weeks_in_cut,
             "glyco_today":   glyco_today,
             "glyco_week":    glyco_week,
+            "train_days_week": train_days_week,
             "poor_sleep_days": poor_sleep_days,
             "ease_today":    ease_today,
             "force_full_deficit": push_today,

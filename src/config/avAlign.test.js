@@ -20,20 +20,20 @@ const S3 = { liftTime: "06:00", fasted: true, runTime: null, runMinutes: null, r
 const PRE_LIFT_P = [25, 40]; // tunable: protein_only_preworkout, 20-40 g whey (DTL5MyUCM8E, DTOYRhTjcDn)
 const PRE_LIFT_C_MAX = 5; // tunable: zero carbs before training (DTL5MyUCM8E); 5 g = whey's own carbs
 const PRE_LIFT_F_MAX = 3; // tunable: zero fat before training (DTL5MyUCM8E)
-const INTRA_DEX_G = [25, 40]; // tunable: glucose_during_training (DgduFOBCNaG)
-const POST_LIFT_F_MAX = 5; // tunable: post_workout_fast_low_fat_carbs (DTWJD1UjajW, DWZ6fNHCIOB)
+const INTRA_DEX_G = [25, 40]; // tunable: intra_session_glucose (DgduFOBCNaG)
+const POST_LIFT_F_MAX = 5; // tunable: post_session_starch (DTWJD1UjajW, DWZ6fNHCIOB)
 const RANDLE = { carbs: 40, fat: 15 }; // tunable: no_carbs_with_fat_randle (DTWJD1UjajW)
-const FAT_MEAL_C_MAX = 10; // tunable: carbs_around_training_last_meal_protein_fat (DgNuqHwEfxF)
+const FAT_MEAL_C_MAX = 10; // tunable: last_meal_protein_fat (DgNuqHwEfxF)
 const STARCH_MEAL_F_MAX = 8; // tunable: Randle (DTWJD1UjajW), lean protein with the starch
 const LAST_MEAL_C_MAX = 20; // tunable: last_meal_carb_cap_g (DgNuqHwEfxF)
 const BED_P = [35, 45]; // tunable: casein_before_bed, 40 g (DKnP-YiNfeG)
-const FEEDING_P = 25; // tunable: leucine_every_meal (DTOYRhTjcDn, DQz7uEmjXND)
+const FEEDING_P = 25; // tunable: protein_spread (DTOYRhTjcDn, DQz7uEmjXND)
 const FEEDINGS = 4; // tunable: four feedings of ~35 g (DTOYRhTjcDn)
 const SLOT_P_MAX = 55; // tunable: 35-40 g a feeding, never 70 (DQz7uEmjXND)
 const STARCH_CAP_G = 700; // tunable: practical portions (Nolan)
 const SLOT_KCAL_MAX = 1000; // tunable: practical portions (Nolan)
-const MIN_CARBS = 250; // tunable: carbs_not_cut_energy (De-frr9CIWu)
-const BANNED = /oat|pasta|pork|peanut|bean|lentil|legume|cucumber|berr|honey/i; // avoid_oats_legumes_raw_veg; worst_training_carbs is SOFT since 2026-12-13 (fruit allowed post-lift)
+const MIN_CARBS = 250; // tunable: carbs_phase_based (De-frr9CIWu)
+const BANNED = /oat|pasta|pork|peanut|bean|lentil|legume|cucumber|berr|honey/i; // carb_sources; starch_over_fruit_training is SOFT since 2026-12-13 (fruit allowed post-lift)
 
 const plan = (sched, t = BULK) =>
   buildDayEntries({ date: "2026-12-09", trainingDay: true, ...t, proteinFloor: t.proteinTarget, aggressiveCut: false, schedule: sched, excludeFoods: DISLIKED_FOODS });
@@ -134,7 +134,7 @@ describe("AV alignment on the 3092 kcal bulk", () => {
   it("the AV rule behind each slot is named in the why", () => {
     const s = bySlot(plan(S1), S1);
     expect(s.pre_lift.find((r) => r.food_name === WHEY).why.rule).toBe("protein_only_preworkout");
-    expect(s.post_lift.find((r) => r.food_name === "White Rice (Cooked)").why.rule).toBe("post_workout_fast_low_fat_carbs");
+    expect(s.post_lift.find((r) => r.food_name === "White Rice (Cooked)").why.rule).toBe("post_session_starch");
     expect(s.pre_bed.find((r) => r.food_name === "Greek Yogurt").why.text).toMatch(/casein/i);
   });
 });

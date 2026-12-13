@@ -33,7 +33,7 @@ export const FLOOR_BUFFER_PCT = 0.03;
 
 // Food catalog + fixed staples live in ./foodCatalog.js; re-exported so consumers are unchanged.
 import { FOOD_CATALOG, FIXED_ITEMS, DISLIKED_FOODS, MENU_TUNING, qualityFactor } from "./foodCatalog.js";
-import { DEFAULT_SCHEDULE, RULES } from "./fuelSlots.js";
+import { DEFAULT_SCHEDULE, RULES, RULE_BY_ID } from "./fuelSlots.js";
 export { FOOD_CATALOG, FIXED_ITEMS };
 
 // A food swapped in by hand has no purchase row, so it has no real $/100 g. It
@@ -539,8 +539,8 @@ function optimizeCore({
 // Each food lives in exactly ONE slot per schedule, so a saved food_entries row
 // (meal_type, timing, food_name) maps back to its slot with no stored column.
 // Peri-workout slots only ever hold low-fat foods, which is how the SOFT
-// no_fat_peri_workout cap holds without a solver.
-const RULE_BY_ID = Object.fromEntries(RULES.map((r) => [r.id, r]));
+// low_fat_peri_workout cap holds without a solver.
+// RULE_BY_ID resolves retired ids too (fuelSlots aliases).
 const hhmmMin = (t) => (typeof t === "string" && /^\d{2}:\d{2}$/.test(t) ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3)) : null);
 
 // A run at the same time as the lift (fuel_timing run_time === lift_time) means
@@ -551,7 +551,7 @@ function hasRun(schedule) {
 }
 
 function intraRunQualifies(schedule) {
-  const t = RULE_BY_ID.intra_session_carbs_only_if_long_or_fasted.tunable;
+  const t = RULE_BY_ID.intra_session_glucose.tunable;
   return hasRun(schedule) && ((t.run_hard_qualifies && !!schedule.runHard) || (schedule.runMinutes || 0) > t.run_min_minutes);
 }
 
@@ -565,7 +565,7 @@ const intraRunCarbsG = (minutes) =>
   Math.min(INTRA_RUN_CEIL_G, Math.max(INTRA_RUN_FLOOR_G, (INTRA_RUN_G_PER_H * (minutes || 0)) / 60));
 
 const postCarbsActive = (schedule) =>
-  schedule.nextSessionGapH != null && schedule.nextSessionGapH <= RULE_BY_ID.post_exercise_carbs.tunable.next_session_within_h;
+  schedule.nextSessionGapH != null && schedule.nextSessionGapH <= RULE_BY_ID.post_session_starch.tunable.next_session_within_h;
 
 // Food → slot table (tunable). Foods not listed fall back on meal_type/timing.
 // Menu proteins and starches are schedule-aware (see menuSlot below).
@@ -573,7 +573,7 @@ const FOOD_SLOT = {
   "Bananas": "pre_lift",
   // AV protein_only_preworkout (DTL5MyUCM8E, DTOYRhTjcDn): the whey scoop goes BEFORE the lift.
   "Gold Standard 100% Whey (Milk Chocolate)": "pre_lift",
-  // AV post_workout_fast_low_fat_carbs (DTWJD1UjajW): white rice after the lift with lean egg whites.
+  // AV post_session_starch (DTWJD1UjajW): white rice after the lift with lean egg whites.
   "Egg Whites": "post_lift",
   "White Rice (Cooked)": "post_lift",
   "Oats (Dry)": "midday",
@@ -592,12 +592,12 @@ const FOOD_SLOT = {
   "Greek Yogurt": "pre_bed",
   "2% Milk": "pre_bed",
 };
-// AV no_carbs_with_fat_randle (DTWJD1UjajW) + carbs_around_training_last_meal_protein_fat (DgNuqHwEfxF):
+// AV no_carbs_with_fat_randle (DTWJD1UjajW) + last_meal_protein_fat (DgNuqHwEfxF):
 // one starch meal (potatoes + lean chicken) and one protein-and-fat meal (beef, eggs, butter).
 // Run day: fat meal midday, starch after the run at dinner. No-run day: starch midday (still
 // in the post-lift window), protein and fat at dinner so the last meal carries no starch.
 // 2026-12-13: liver and tomato paste ride the fat meal (Ara: liver in ground beef, tomato paste with fat);
-// Oranges ride the starch meal; bananas and raisins may join the post-lift meal (worst_training_carbs, SOFT).
+// Oranges ride the starch meal; bananas and raisins may join the post-lift meal (starch_over_fruit_training, SOFT).
 const FAT_MEAL_FOODS = new Set(["Beef 85/15", "Eggs", "Butter", "Beef Liver", "Tomato Paste"]);
 const STARCH_MEAL_FOODS = new Set(["Potatoes", "Chicken Breast", "Oranges", "Raisins"]);
 const mealSlots = (s) => (hasRun(s) ? { fat: "midday", starch: "dinner" } : { fat: "dinner", starch: "midday" });
@@ -612,10 +612,10 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   const s = { ...DEFAULT_SCHEDULE, ...(schedule || {}) };
   const food = row?.food_name ?? row?.food;
   if (food === "Nutricost Dextrose") return s.fasted ? "intra_lift" : "post_lift";
-  // AV glucose_during_training (DgduFOBCNaG): the run bottle belongs to the run, never to a lift slot.
+  // AV intra_session_glucose (DgduFOBCNaG): the run bottle belongs to the run, never to a lift slot.
   if (food === "Dextrose (Run Bottle)") return intraRunQualifies(s) ? "intra_run" : "afternoon";
   if (food === "Honey") return intraRunQualifies(s) ? "intra_run" : "post_lift";
-  // Menu-path bananas after the lift are written as a breakfast "post" row (worst_training_carbs, SOFT).
+  // Menu-path bananas after the lift are written as a breakfast "post" row (starch_over_fruit_training, SOFT).
   if (food === "Bananas" && row?.timing === "post") return "post_lift";
   // Menu-path raisins are an anytime lunch/dinner row (starch meal); legacy rows keep the run slot.
   if (food === "Raisins" && !((row?.timing ?? "anytime") === "anytime" && ["lunch", "dinner"].includes(row?.meal_type ?? row?.meal)))
@@ -638,7 +638,7 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   return "afternoon";
 }
 
-// ─── Leucine per feeding (SOFT protein_per_feeding_leucine) ───────────────────
+// ─── Leucine per feeding (SOFT protein_spread) ───────────────────
 // Foods without a catalog leucinePct (oats, pasta, peanut butter, swapped-in
 // foods) count at a typical plant/grain share of protein: USDA amino-acid
 // profiles put wheat, oats and peanuts at ~0.065-0.08. tunable.
@@ -676,28 +676,28 @@ function slotLeucineStats(plan) {
 }
 
 function whyFor(item, slot, schedule, stats = {}) {
-  const leuMin = RULE_BY_ID.protein_per_feeding_leucine.tunable.leucine_g_min;
+  const leuMin = RULE_BY_ID.protein_spread.tunable.leucine_g_min;
   const st = stats[slot];
   let rule = "macro_targets";
   let text = "Fills the day's calorie and macro targets.";
   if (slot === "intra_lift") {
-    rule = "intra_session_carbs_only_if_long_or_fasted";
+    rule = "intra_session_glucose";
     text = "Fast carbs during a fasted lift.";
   } else if (slot === "intra_run") {
-    rule = "intra_session_carbs_only_if_long_or_fasted";
+    rule = "intra_session_glucose";
     text = "Carbs during a long or hard run.";
   } else if (slot === "pre_bed" && (item.caseinShare || 0) >= 0.5) {
-    rule = "casein_pre_bed";
+    rule = "casein_before_bed";
     text = "Slow casein protein before bed.";
   } else if (slot === "dinner" && STARCHES.has(item.food) && postCarbsActive(schedule)) {
-    rule = "post_exercise_carbs";
+    rule = "post_session_starch";
     const after = hasRun(schedule) ? "the run" : "training";
     text = `Starch after ${after} to refuel; next session in ${schedule.nextSessionGapH} h.`;
   } else if (st && st.anchor === item && st.leucine >= leuMin - 1e-6) {
-    rule = "protein_per_feeding_leucine";
+    rule = "protein_spread";
     text = "Protein spread so this feeding reaches about 2.5 to 3 g leucine.";
   } else if (["pre_lift", "post_lift"].includes(slot)) {
-    rule = "no_fat_peri_workout";
+    rule = "low_fat_peri_workout";
     text = "Low-fat fuel around training.";
   }
   return { tier: RULE_BY_ID[rule].tier, rule, text };
@@ -719,21 +719,21 @@ const FAT_CEILING_PCT = RULE_BY_ID.macro_targets.tunable.buffer_pct / 100 - 0.01
 function unmetSoftRules(plan, softRules) {
   const out = [];
   if (softRules) {
-    const minP = RULE_BY_ID.casein_pre_bed.tunable.min_protein_g;
+    const minP = RULE_BY_ID.casein_before_bed.tunable.min_protein_g;
     const bedCasein = plan
       .filter((it) => it.slot === "pre_bed" && (it.caseinShare || 0) >= 0.5)
       .reduce((s, it) => s + it.per100g.p * it.portion, 0);
-    if (bedCasein < minP - 1e-6) out.push("casein_pre_bed");
-    const leuMin = RULE_BY_ID.protein_per_feeding_leucine.tunable.leucine_g_min;
+    if (bedCasein < minP - 1e-6) out.push("casein_before_bed");
+    const leuMin = RULE_BY_ID.protein_spread.tunable.leucine_g_min;
     const stats = slotLeucineStats(plan);
     const short = Object.entries(stats).some(
       ([slot, st]) => isFeedingSlot(plan, slot) && st.protein >= FEEDING_MIN_PROTEIN_G && st.leucine < leuMin - 1e-6,
     );
-    if (short) out.push("protein_per_feeding_leucine");
+    if (short) out.push("protein_spread");
   }
-  const peri = RULE_BY_ID.no_fat_peri_workout.tunable;
+  const peri = RULE_BY_ID.low_fat_peri_workout.tunable;
   const fatIn = (slot) => plan.filter((it) => it.slot === slot).reduce((s, it) => s + it.per100g.f * it.portion, 0);
-  if (peri.slots.some((s) => fatIn(s) > peri.fat_cap_g_per_slot + 1e-6)) out.push("no_fat_peri_workout");
+  if (peri.slots.some((s) => fatIn(s) > peri.fat_cap_g_per_slot + 1e-6)) out.push("low_fat_peri_workout");
   return out;
 }
 
@@ -821,14 +821,14 @@ const AV = {
   preLiftProteinG: [25.5, 39.5], // tunable: protein_only_preworkout, 20-40 g whey (DTL5MyUCM8E, DTOYRhTjcDn)
   preLiftCarbMaxG: 4.9, // tunable: zero carbs pre-lift (DTL5MyUCM8E); whey's own carbs only
   preLiftFatMaxG: 2.9, // tunable: zero fat pre-lift (DTL5MyUCM8E)
-  intraLiftDexG: [30, 40], // tunable: glucose_during_training (DgduFOBCNaG)
-  periFatMaxG: 4.8, // tunable: no_fat_around_training / post_workout_fast_low_fat_carbs (DUeVdsECNsf, DTWJD1UjajW)
+  intraLiftDexG: [30, 40], // tunable: intra_session_glucose (DgduFOBCNaG)
+  periFatMaxG: 4.8, // tunable: low_fat_peri_workout / post_session_starch (DUeVdsECNsf, DTWJD1UjajW)
   starchMealFatMaxG: 7.8, // tunable: no_carbs_with_fat_randle, lean protein with the starch (DTWJD1UjajW)
-  fatMealCarbMaxG: 9.5, // tunable: carbs_around_training_last_meal_protein_fat (DgNuqHwEfxF)
+  fatMealCarbMaxG: 9.5, // tunable: last_meal_protein_fat (DgNuqHwEfxF)
   lastMealCarbMaxG: 19.5, // tunable: last_meal_carb_cap_g 20 (DgNuqHwEfxF)
   bedProteinG: [40.5, 44.5], // tunable: casein_before_bed, 40 g (DKnP-YiNfeG)
-  feedingMinProteinG: 26, // tunable: leucine_every_meal, 30-40 g a feeding (DTOYRhTjcDn)
-  feedingMinLeucineG: 2.6, // tunable: leucine_every_meal, 2.5-3 g (DgQz7K2CAJJ)
+  feedingMinProteinG: 26, // tunable: protein_spread, 30-40 g a feeding (DTOYRhTjcDn)
+  feedingMinLeucineG: 2.6, // tunable: protein_spread, 2.5-3 g (DgQz7K2CAJJ)
   slotProteinCapsG: [54.5, 70, 95], // tunable: four feedings of 35 g beat two of 70 g (DgQz7K2CAJJ slide 7); relaxed in order only when the target needs it
   // TNF (Protein & Nutrition for Hypertrophy): total daily protein dominates and nothing is gained
   // above the anchor, so protein over the anchor is capped and priced above extra fat.
@@ -841,10 +841,10 @@ const AV = {
   // food. 700 g cooked is a 3000+ kcal bulker's portion (Nolan); AV's own post-workout figure is
   // smaller, 100-200 g (DTL5MyUCM8E slide 7). Lower it only if the day can still reach 98% kcal.
   starchCapG: 700, // tunable
-  minStarchG: 150, // tunable: carb_sources_rice_potatoes, a real serving (DXNUR3qDTAd)
-  starchMealCarbMinG: 40, // tunable: post_exercise_carbs dose at the starch meal (DTWJD1UjajW)
+  minStarchG: 150, // tunable: carb_sources, a real serving (DXNUR3qDTAd)
+  starchMealCarbMinG: 40, // tunable: post_session_starch dose at the starch meal (DTWJD1UjajW)
   kcalPenalty: 0.05, // $ per kcal off target: dominates any food cost, so the target wins
-  carbPenalty: 0.02, // $ per g under carbs_not_cut_energy min_carbs_g (De-frr9CIWu)
+  carbPenalty: 0.02, // $ per g under carbs_phase_based min_carbs_g (De-frr9CIWu)
 };
 
 /**
@@ -866,7 +866,7 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   const dexSlot = slotForRow({ food: dex.food }, schedule);
   // An aggressive cut keeps the structure but lets the starches go to zero (carbs are workout fuel only).
   const riceLo = aggressiveCut ? 0 : AV.minStarchG / 100;
-  // post_exercise_carbs: at least ~40 g starch carbs at the starch meal (the STRONG rule's dose). tunable
+  // post_session_starch: at least ~40 g starch carbs at the starch meal (the STRONG rule's dose). tunable
   const potatoLo = aggressiveCut ? 0 : Math.max(AV.minStarchG, Math.ceil((AV.starchMealCarbMinG / byFood["Potatoes"].per100g.c) * 100)) / 100;
   const base = [
     v({ ...whey, fixed: true }, "pre_lift", AV.preLiftProteinG[0] / whey.per100g.p, wheyHi),
@@ -881,9 +881,9 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   ];
   // Optional menu foods (2026-12-13, quality tiers): chosen by quality-weighted cost, never forced.
   // Bananas may join the low-fat post-lift meal, ranked behind rice via fruit_post_lift_penalty
-  // (worst_training_carbs, SOFT); raisins and oranges go with the starch meal; liver and
+  // (starch_over_fruit_training, SOFT); raisins and oranges go with the starch meal; liver and
   // tomato paste go in the fat meal (Ara: liver in ground beef, tomato paste with fat).
-  const fruitPen = RULE_BY_ID.worst_training_carbs.tunable.fruit_post_lift_penalty;
+  const fruitPen = RULE_BY_ID.starch_over_fruit_training.tunable.fruit_post_lift_penalty;
   const optional = [["Bananas", "post_lift", fruitPen], ["Raisins", starchSlot, 1], ["Oranges", starchSlot, 1], ["Beef Liver", fatSlot, 1], ["Tomato Paste", fatSlot, 1]];
   for (const [f, slot, pen] of optional) if (byFood[f]) base.push({ ...v({ ...byFood[f], ...(slot === "post_lift" ? { meal: "breakfast", timing: "post" } : {}) }, slot, 0, byFood[f].max / 100), pen });
   const bottle = byFood["Dextrose (Run Bottle)"];
@@ -893,7 +893,7 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     base.push(v(bottle, "intra_run", Math.min(lo, hi), hi));
   }
   const fatHi = fatTarget * (1 + FAT_CEILING_PCT);
-  const minCarbs = RULE_BY_ID.carbs_not_cut_energy.tunable.min_carbs_g;
+  const minCarbs = RULE_BY_ID.carbs_phase_based.tunable.min_carbs_g;
   const feedings = ["pre_lift", "post_lift", fatSlot, starchSlot, "pre_bed"];
 
   const solveFor = (eggsG, pCap) => {
@@ -959,7 +959,7 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     if (ci > 0) {
       plan.proteinSpreadShortfall =
         `Protein target ${Math.round(proteinTarget)} g does not fit in feedings of ${AV.slotProteinCapsG[0]} g; ` +
-        `largest feeding allowed up to ${pCap} g (AV leucine_every_meal, DgQz7K2CAJJ).`;
+        `largest feeding allowed up to ${pCap} g (AV protein_spread, DgQz7K2CAJJ).`;
     }
     return plan;
   }
@@ -971,20 +971,20 @@ function avWhyFor(item, slot, schedule) {
   const R = (rule, text) => ({ tier: RULE_BY_ID[rule].tier, rule, text });
   const food = item.food;
   if (slot === "pre_lift") return R("protein_only_preworkout", "Whey only before the lift: protein, no carbs, no fat (AV DTL5MyUCM8E).");
-  if (slot === "intra_lift") return R("glucose_during_training", "Glucose during the fasted lift, after the first heavy sets (AV DgduFOBCNaG).");
-  if (slot === "intra_run") return R("glucose_during_training", "Glucose in the bottle during the run (AV DgduFOBCNaG).");
+  if (slot === "intra_lift") return R("intra_session_glucose", "Glucose during the fasted lift, after the first heavy sets (AV DgduFOBCNaG).");
+  if (slot === "intra_run") return R("intra_session_glucose", "Glucose in the bottle during the run (AV DgduFOBCNaG).");
   if (slot === "post_lift") {
-    if (food === "White Rice (Cooked)") return R("post_workout_fast_low_fat_carbs", "White rice after the lift: fast, low-fat carbs (AV DTWJD1UjajW).");
-    return R("post_workout_fast_low_fat_carbs", "Low-fat food after the lift so the rice refills glycogen fast (AV DTWJD1UjajW).");
+    if (food === "White Rice (Cooked)") return R("post_session_starch", "White rice after the lift: fast, low-fat carbs (AV DTWJD1UjajW).");
+    return R("post_session_starch", "Low-fat food after the lift so the rice refills glycogen fast (AV DTWJD1UjajW).");
   }
   if (slot === "pre_bed") return R("casein_before_bed", "Casein-rich Greek yogurt before bed for overnight protein (AV DKnP-YiNfeG).");
   const { fat, starch } = mealSlots(schedule);
   if (slot === starch) {
     if (food === "Potatoes") {
       if (hasRun(schedule) && postCarbsActive(schedule)) {
-        return R("post_exercise_carbs", `Starch after the run to refuel; next session in ${schedule.nextSessionGapH} h (AV DTWJD1UjajW).`);
+        return R("post_session_starch", `Starch after the run to refuel; next session in ${schedule.nextSessionGapH} h (AV DTWJD1UjajW).`);
       }
-      return R("carb_sources_rice_potatoes", hasRun(schedule)
+      return R("carb_sources", hasRun(schedule)
         ? "Well-cooked potatoes with lean protein (AV DXNUR3qDTAd)."
         : "Second starch meal after training: potatoes with lean protein (AV DXNUR3qDTAd).");
     }
@@ -992,7 +992,7 @@ function avWhyFor(item, slot, schedule) {
   }
   if (slot === fat) {
     return slot === "dinner"
-      ? R("carbs_around_training_last_meal_protein_fat", "Last meal is protein and fat; carbs stay around training (AV DgNuqHwEfxF).")
+      ? R("last_meal_protein_fat", "Last meal is protein and fat; carbs stay around training (AV DgNuqHwEfxF).")
       : R("no_carbs_with_fat_randle", "Protein and fat with no starch, kept apart from the carbs (Randle, AV DTWJD1UjajW).");
   }
   return R("macro_targets", "Fills the day's calorie and macro targets.");
@@ -1007,6 +1007,48 @@ function avWhyFor(item, slot, schedule) {
  * final plan does not satisfy.
  * Without `schedule` the legacy plan is returned, slotted with DEFAULT_SCHEDULE.
  */
+// ─── Rule checker (Nolan 2026-12-13) ───────────────────────────────────────────
+// Lists every HARD or STRONG rule (fuelSlots RULES) a generated training day breaks,
+// so a plan that needs hand fixes fails a test instead of reaching him. SOFT rules
+// are reported separately as plan.relaxed. Returns [{ id, detail }].
+const SEED_OILS = /canola|soybean|vegetable oil|sunflower|safflower|corn oil|cottonseed|grapeseed/i;
+const NOT_COMPLETE_PROTEIN = /collagen|gelatin/i;
+export function planRuleViolations(plan, { schedule = DEFAULT_SCHEDULE, proteinTarget = null } = {}) {
+  const out = [];
+  const sum = (rows, k) => rows.reduce((s, it) => s + it.per100g[k] * it.portion, 0);
+  const inSlot = (slot) => plan.filter((it) => it.slot === slot);
+  const tol = RULE_BY_ID.macro_targets.tunable.buffer_pct / 100;
+  if (proteinTarget) {
+    const p = sum(plan.filter((it) => !NOT_COMPLETE_PROTEIN.test(it.food)), "p");
+    if (p < proteinTarget * (1 - tol)) out.push({ id: "protein_total_first", detail: `${Math.round(p)} g complete protein vs ${proteinTarget} g` });
+  }
+  const pre = inSlot("pre_lift");
+  if (sum(pre, "c") > 5 || sum(pre, "f") > 5) out.push({ id: "protein_only_preworkout", detail: "carbs or fat before the lift" });
+  if (schedule.fasted && schedule.liftTime && sum(inSlot("intra_lift"), "c") <= 0) {
+    out.push({ id: "intra_session_glucose", detail: "no glucose during a fasted lift" });
+  }
+  if (intraRunQualifies(schedule) && sum(inSlot("intra_run"), "c") <= 0) {
+    out.push({ id: "intra_session_glucose", detail: "no run bottle on a long or hard run" });
+  }
+  if (postCarbsActive(schedule)) {
+    if (sum(inSlot("post_lift"), "c") < 30) out.push({ id: "post_session_starch", detail: "no starch after the lift" });
+    if (hasRun(schedule) && sum(inSlot("dinner"), "c") < 30) out.push({ id: "post_session_starch", detail: "no starch after the run" });
+  }
+  const bedCasein = inSlot("pre_bed").filter((it) => (it.caseinShare || 0) >= 0.5).reduce((s, it) => s + it.per100g.p * it.portion, 0);
+  if (bedCasein < RULE_BY_ID.casein_before_bed.tunable.min_protein_g - 1) {
+    out.push({ id: "casein_before_bed", detail: `${Math.round(bedCasein)} g casein protein at bed` });
+  }
+  const r = RULE_BY_ID.no_carbs_with_fat_randle.tunable;
+  for (const slot of new Set(plan.map((it) => it.slot))) {
+    const rows = inSlot(slot);
+    if (sum(rows, "c") >= r.big_carb_g && sum(rows, "f") >= r.big_fat_g) {
+      out.push({ id: "no_carbs_with_fat_randle", detail: `${slot}: ${Math.round(sum(rows, "c"))} g carbs with ${Math.round(sum(rows, "f"))} g fat` });
+    }
+  }
+  if (plan.some((it) => SEED_OILS.test(it.food))) out.push({ id: "fat_floor_quality", detail: "seed oil in the plan" });
+  return out;
+}
+
 export function optimizeDay({ schedule = null, softRules = true, ...args } = {}) {
   if (!schedule) {
     const plan = attachSlots(optimizeCore(args), DEFAULT_SCHEDULE);
@@ -1036,7 +1078,7 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   const strongMins = {};
   const trainingDay = args.trainingDay !== false;
   if (trainingDay && intraRunQualifies(sch)) {
-    // AV glucose_during_training (DgduFOBCNaG): glucose in the bottle first; honey/raisins only off-menu.
+    // AV intra_session_glucose (DgduFOBCNaG): glucose in the bottle first; honey/raisins only off-menu.
     const f = cheapest(["Dextrose (Run Bottle)", "Raisins", "Honey"].map((n) => byFood[n]).filter(Boolean), "c");
     if (f) strongMins[f.food] = Math.min(f.max, gramsFor(f, intraRunCarbsG(sch.runMinutes), "c"));
   }
@@ -1044,7 +1086,7 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
     const f = cheapest([...STARCHES].map((n) => byFood[n]).filter(Boolean), "c");
     if (f) strongMins[f.food] = Math.min(f.max, gramsFor(f, 40, "c")); // tunable
     const pr = cheapest(menu.filter((x) => FOOD_SLOT[x.food] === "dinner" && x.per100g.p >= 10), "p");
-    // AV leucine_every_meal (DTOYRhTjcDn): the post-run meal is a full ~35 g protein feeding.
+    // AV protein_spread (DTOYRhTjcDn): the post-run meal is a full ~35 g protein feeding.
     if (pr) strongMins[pr.food] = Math.min(pr.max, gramsFor(pr, 35, "p")); // tunable
   }
   if (args.restrictToMenu !== false && !args.aggressiveCut) {
@@ -1057,10 +1099,10 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   // SOFT rules that need a minimum, in the order they relax (weakest first).
   const soft = [];
   if (softRules) {
-    const minP = RULE_BY_ID.casein_pre_bed.tunable.min_protein_g;
+    const minP = RULE_BY_ID.casein_before_bed.tunable.min_protein_g;
     const casein = menu.filter((f) => (f.caseinShare || 0) >= 0.5 && (f.max * f.per100g.p) / 100 >= minP);
     const f = cheapest(casein, "p");
-    soft.push({ id: "casein_pre_bed", mins: f ? { [f.food]: gramsFor(f, minP, "p") } : null });
+    soft.push({ id: "casein_before_bed", mins: f ? { [f.food]: gramsFor(f, minP, "p") } : null });
   }
 
   const merge = (...ms) => {

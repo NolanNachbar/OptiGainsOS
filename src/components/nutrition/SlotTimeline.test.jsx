@@ -53,8 +53,8 @@ describe("SlotTimeline", () => {
   });
 
   it("lists relaxed SOFT rules", () => {
-    expect(html({ relaxed: ["casein_pre_bed"] })).toMatch(/Relaxed/i);
-    expect(html({ relaxed: ["casein_pre_bed"] })).toMatch(/casein/i);
+    expect(html({ relaxed: ["casein_before_bed"] })).toMatch(/Relaxed/i);
+    expect(html({ relaxed: ["casein_before_bed"] })).toMatch(/casein/i);
   });
 
   it("shows the insufficient-data feedback line", () => {

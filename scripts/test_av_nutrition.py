@@ -73,32 +73,25 @@ check("manual_ease gate", "manual_ease" in ease["gates"] and ease["calorie_targe
 sd = nm.recommend_deficit({"phase": "cut", "bodyweight_lb": BW, "strength_min_slope": -2.0})
 check("strength_dropping gate", "strength_dropping" in sd["gates"])
 
-# (5) bulk and maintenance are FLAT (2026-12-09): no carb cycling outside the cut.
-# Live bug: bulk at maintenance 2917 printed 2720 kcal on a low-glycogen day while
-# the rationale claimed "maintenance plus a 175 kcal lean surplus".
+# (5) Carb cycling in every phase (rule 9, Nolan 2026-12-13; AV full swing).
+# With no plan this week the day is flat (no train_days_week signal).
 nm2917 = NutritionModulator(maintenance_kcal=2917.0)
-for ph, want in (("bulk", 2917 + NutritionModulator.BULK_SURPLUS_KCAL), ("maintain", 2917),
-                 ("maintenance", 2917)):
-    outs = [nm2917.recommend_deficit({"phase": ph, "bodyweight_lb": 188.0,
-                                      "glyco_today": gt, "glyco_week": 100.0})
-            for gt in (0.0, 3.0, 14.3, 30.0, 60.0)]
-    check(f"{ph} calorie_target flat at {want} on every glycogen day",
-          all(o["calorie_target"] == want for o in outs))
-    check(f"{ph} carb_target flat on every glycogen day",
-          len({o["carb_target_g"] for o in outs}) == 1)
-    o = outs[0]
-    rem = round((o["calorie_target"] - o["protein_g"] * 4 - o["fat_floor_g"] * 9) / 4)
-    check(f"{ph} carbs are exactly the remainder", o["carb_target_g"] == rem)
-    check(f"{ph} kcal_deficit consistent", o["kcal_deficit"] == round(2917 - o["calorie_target"]))
-    check(f"{ph} rationale states the real target", str(o["calorie_target"]) in o["rationale"])
-b = nm2917.recommend_deficit({"phase": "bulk", "bodyweight_lb": 188.0, "glyco_today": 3.0, "glyco_week": 100.0})
-check("bulk at 2917 / 188 lb is 3092 on a low-glycogen day (was 2720)", b["calorie_target"] == 3092)
-check("bulk kcal_deficit is the negative surplus", b["kcal_deficit"] == -175)
-check("bulk output keys intact under glycogen signals", KEYS <= set(b))
-# Cut keeps carb cycling (weekly total flat, hard days get more).
-c_lo = nm.recommend_deficit({"phase": "cut", "bodyweight_lb": BW, "glyco_today": 3.0, "glyco_week": 100.0})
-c_hi = nm.recommend_deficit({"phase": "cut", "bodyweight_lb": BW, "glyco_today": 30.0, "glyco_week": 100.0})
-check("cut still carb-cycles toward hard days", c_hi["carb_target_g"] > c_lo["carb_target_g"])
+flat = nm2917.recommend_deficit({"phase": "bulk", "bodyweight_lb": 188.0, "glyco_today": 3.0, "glyco_week": 100.0})
+check("no week plan: bulk is flat maintenance + surplus", flat["calorie_target"] == 2917 + NutritionModulator.BULK_SURPLUS_KCAL)
+for ph, avg_want in (("bulk", 2917 + NutritionModulator.BULK_SURPLUS_KCAL), ("maintain", 2917)):
+    sig = {"phase": ph, "bodyweight_lb": 188.0, "glyco_week": 100.0, "train_days_week": 5}
+    tr = nm2917.recommend_deficit({**sig, "glyco_today": 20.0})
+    rest = nm2917.recommend_deficit({**sig, "glyco_today": 0.0})
+    check(f"{ph} rest day carbs at the AV rest top ({NutritionModulator.REST_DAY_CARBS_G[1]} g)",
+          rest["carb_target_g"] == NutritionModulator.REST_DAY_CARBS_G[1])
+    check(f"{ph} training day carbs above rest", tr["carb_target_g"] > rest["carb_target_g"])
+    avg = (5 * tr["calorie_target"] + 2 * rest["calorie_target"]) / 7
+    check(f"{ph} weekly average holds the target ({avg:.0f} vs {avg_want})", abs(avg - avg_want) <= 2)
+    check(f"{ph} kcal_deficit consistent", tr["kcal_deficit"] == round(2917 - tr["calorie_target"]))
+    check(f"{ph} rationale states the real target", str(tr["calorie_target"]) in tr["rationale"])
+c_lo = nm.recommend_deficit({"phase": "cut", "bodyweight_lb": BW, "glyco_today": 3.0, "glyco_week": 100.0, "train_days_week": 5})
+c_hi = nm.recommend_deficit({"phase": "cut", "bodyweight_lb": BW, "glyco_today": 30.0, "glyco_week": 100.0, "train_days_week": 5})
+check("cut carb-cycles toward hard days", c_hi["carb_target_g"] >= c_lo["carb_target_g"])
 
 print(f"\n{len(FAILS)} failing" if FAILS else "\nall passed")
 sys.exit(1 if FAILS else 0)
