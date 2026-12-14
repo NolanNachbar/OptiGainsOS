@@ -933,6 +933,8 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     rows.push({ a: inSlot(fatSlot, (it) => it.per100g.c), op: "<=", b: AV.fatMealCarbMaxG });
     rows.push({ a: inSlot("pre_bed", (it) => it.per100g.c), op: "<=", b: AV.lastMealCarbMaxG });
     // post_session_starch: post-lift starch carbs at least one real cooked-rice serving's worth.
+    // Potatoes across both meals stay under one day's starch cap.
+    rows.push({ a: row((x) => (x.item.food === "Potatoes" ? 1 : 0)), op: "<=", b: cap("Potatoes") });
     if (!aggressiveCut) rows.push({ a: inSlot("post_lift", (it) => (it.food === starchFood || it.food === "Potatoes" ? it.per100g.c : 0)), op: ">=", b: riceLo * 100 * 0.282 });
     const tot = (k) => row((x) => x.item.per100g[k]);
     rows.push({ a: [...vars.map((x) => x.item.per100g.cal), 1, -1, 0, 0, 0], op: "=", b: calorieTarget });
@@ -962,7 +964,7 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
       .map((x, i) => ({
         ...x.item,
         // Two-meal foods are written as lunch/dinner + anytime so slotForRow maps a saved row back.
-        ...(FAT_MEAL_FOODS.has(x.item.food) || STARCH_MEAL_FOODS.has(x.item.food)
+        ...((FAT_MEAL_FOODS.has(x.item.food) || STARCH_MEAL_FOODS.has(x.item.food)) && x.slot !== "post_lift"
           ? { meal: x.slot === "midday" ? "lunch" : "dinner", timing: "anytime" }
           : {}),
         portion: Math.round(best.x[i] * 100) / 100,
@@ -987,6 +989,7 @@ function avWhyFor(item, slot, schedule) {
   if (slot === "intra_lift") return R("intra_session_glucose", "Glucose during the fasted lift, after the first heavy sets (AV DgduFOBCNaG).");
   if (slot === "intra_run") return R("intra_session_glucose", "Glucose in the bottle during the run (AV DgduFOBCNaG).");
   if (slot === "post_lift") {
+    if (food === "Potatoes" && slot === "post_lift") return R("post_session_starch", "Potatoes after the lift: low-fat starch (AV DTWJD1UjajW).");
     if (food === "Cream of Rice (Dry)") return R("post_session_starch", "Cream of rice after the lift: fast, low-fat carbs (AV DTWJD1UjajW).");
     if (food === "White Rice (Cooked)") return R("post_session_starch", "White rice after the lift: fast, low-fat carbs (AV DTWJD1UjajW).");
     return R("post_session_starch", "Low-fat food after the lift so the rice refills glycogen fast (AV DTWJD1UjajW).");
