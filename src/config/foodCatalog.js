@@ -34,7 +34,7 @@
 // (DTL5MyUCM8E); beef over pork; no oats, legumes or raw veg (DV9jA7gCFc7). Tilapia and
 // egg whites are lean proteins so the post-lift and post-run starch meals stay low fat (Randle,
 // DTWJD1UjajW) while beef and eggs carry the fat at the carb-free midday meal.
-export const MENU_FOODS = ["Butter", "Dextrose (Run Bottle)", "White Rice (Cooked)", "Potatoes", "Egg Whites", "Eggs", "Chicken Breast", "Beef 85/15", "Greek Yogurt",
+export const MENU_FOODS = ["Butter", "Dextrose (Run Bottle)", "Cream of Rice (Dry)", "Potatoes", "Egg Whites", "Eggs", "Chicken Breast", "Beef 85/15", "Greek Yogurt",
   // Added 2026-12-13: foods in Nolan's adapted day that the optimizer could never pick, plus doctrine food-first micronutrients.
   "Bananas", "Raisins", "Oranges", "Beef Liver", "Tomato Paste"];
   // Honey stays off: AV allows 5-15 g pre-bed only and the planner has no honey slot yet.
@@ -55,6 +55,7 @@ export const QUALITY_TIERS = {
   "Butter":                { tier: "S", src: "milk and dairy: Owen, Ignacio, Ara" },
   "Honey":                 { tier: "S", src: "Reece, Scotty, Ignacio" },
   "White Rice (Cooked)":   { tier: "A", src: "AV (Scotty rates it B unless organic)" },
+  "Cream of Rice (Dry)":   { tier: "A", src: "AV DTWJD1UjajW (post-workout: white rice, cream of rice, hot potatoes)" },
   "Oranges":               { tier: "A", src: "fruit: Reece, Ignacio" },
   "Bananas":               { tier: "A", src: "fruit: Reece, Ignacio" },
   "Raisins":               { tier: "A", src: "fruit: Reece, Ignacio" },
@@ -112,6 +113,10 @@ export const FOOD_CATALOG = [
   { food: "Blueberries (Frozen)",  per100g: { cal: 57,  p: 0.0,  c: 13.6, f: 0.0 },  role: "fruit",   meal: "snack",     timing: "anytime", min: 0,  max: 150, minServe: 50,            purchase: { label: "16 oz bag",      gramsPerUnit: 454,  price: 3.12 }, creami: true },
   // AV menu additions (menuOnly: left out of the legacy whole-catalog plan so its pinned fixtures hold).
   // White rice, cooked: USDA SR 20045 per 100 g; a 5 lb dry bag cooks to ~3x its weight. Price estimate. `// tunable`
+  // Nolan 2026-12-13: hates rice; cream of rice (made with water) replaces it after the lift.
+  // Weighed DRY. Label: 45 g = 170 kcal, 3 g P, 38 g C, 0 g F. Price = Sam's 25 lb white rice
+  // ground at home; the boxed brand was not found at Sam's and Walmart blocked the lookup.
+  { food: "Cream of Rice (Dry)",   per100g: { cal: 378, p: 6.7,  c: 84.4, f: 0.0 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 300, minServe: 45,            purchase: { label: "25 lb white rice, ground (Sam's)", gramsPerUnit: 11340, price: 11.98 }, menuOnly: true }, // tunable
   { food: "White Rice (Cooked)",   per100g: { cal: 130, p: 2.7,  c: 28.2, f: 0.3 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 900, minServe: 150,           purchase: { label: "25 lb bag dry (Sam's)", gramsPerUnit: 34020, price: 11.98 }, menuOnly: true }, // tunable
   // Glucose for the run bottle (AV DgduFOBCNaG: carbs during training, taken with you). Same Nutricost bag as the intra-lift scoop.
   { food: "Dextrose (Run Bottle)", per100g: { cal: 375, p: 0,    c: 94.0, f: 0.0 },  role: "carb",    meal: "snack",     timing: "anytime", min: 0,  max: 60,  minServe: 15,            purchase: { label: "10 lb bag",      gramsPerUnit: 4540, price: 26.95 }, menuOnly: true }, // tunable

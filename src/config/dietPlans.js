@@ -576,6 +576,7 @@ const FOOD_SLOT = {
   // AV post_session_starch (DTWJD1UjajW): white rice after the lift with lean egg whites.
   "Egg Whites": "post_lift",
   "White Rice (Cooked)": "post_lift",
+  "Cream of Rice (Dry)": "post_lift",
   "Oats (Dry)": "midday",
   "Turkey 90/10": "midday",
   "Oranges": "midday",
@@ -854,7 +855,11 @@ const AV = {
  * items (optimizeCore shape) or null when the menu cannot hold the structure.
  */
 function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, aggressiveCut = false }) {
-  const need = ["White Rice (Cooked)", "Egg Whites", "Potatoes", "Chicken Breast", "Beef 85/15", "Eggs", "Butter", "Greek Yogurt"];
+  // Post-lift starch: cream of rice when it's on the menu (Nolan hates rice), else white rice.
+  // AV starch bounds are in cooked-rice grams, so scale them by carb density.
+  const RICE = "White Rice (Cooked)";
+  const starchFood = byFood["Cream of Rice (Dry)"] ? "Cream of Rice (Dry)" : RICE;
+  const need = [starchFood, "Egg Whites", "Potatoes", "Chicken Breast", "Beef 85/15", "Eggs", "Butter", "Greek Yogurt"];
   if (!calorieTarget || !proteinTarget || !fatTarget || need.some((f) => !byFood[f])) return null;
   const { fat: fatSlot, starch: starchSlot } = mealSlots(schedule);
   const fixed = Object.fromEntries(FIXED_ITEMS.map((f) => [f.food, f]));
@@ -866,12 +871,13 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   const dexSlot = slotForRow({ food: dex.food }, schedule);
   // An aggressive cut keeps the structure but lets the starches go to zero (carbs are workout fuel only).
   const riceLo = aggressiveCut ? 0 : AV.minStarchG / 100;
+  const riceScale = starchFood === RICE ? 1 : 28.2 / byFood[starchFood].per100g.c; // cooked-rice carbs per 100 g
   // post_session_starch: at least ~40 g starch carbs at the starch meal (the STRONG rule's dose). tunable
   const potatoLo = aggressiveCut ? 0 : Math.max(AV.minStarchG, Math.ceil((AV.starchMealCarbMinG / byFood["Potatoes"].per100g.c) * 100)) / 100;
   const base = [
     v({ ...whey, fixed: true }, "pre_lift", AV.preLiftProteinG[0] / whey.per100g.p, wheyHi),
     v({ ...dex, fixed: true }, dexSlot, AV.intraLiftDexG[0] / 100, (dexSlot === "intra_lift" ? AV.intraLiftDexG[1] : AV.intraLiftDexG[0]) / 100),
-    v(byFood["White Rice (Cooked)"], "post_lift", riceLo, cap("White Rice (Cooked)")),
+    v(byFood[starchFood], "post_lift", riceLo * riceScale, starchFood === RICE ? cap(RICE) : (Math.min(AV.starchCapG, 900) / 100) * riceScale),
     v(byFood["Egg Whites"], "post_lift", 0, byFood["Egg Whites"].max / 100),
     v(byFood["Beef 85/15"], fatSlot, 0, byFood["Beef 85/15"].max / 100),
     v(byFood["Butter"], fatSlot, 0, byFood["Butter"].max / 100),
@@ -974,6 +980,7 @@ function avWhyFor(item, slot, schedule) {
   if (slot === "intra_lift") return R("intra_session_glucose", "Glucose during the fasted lift, after the first heavy sets (AV DgduFOBCNaG).");
   if (slot === "intra_run") return R("intra_session_glucose", "Glucose in the bottle during the run (AV DgduFOBCNaG).");
   if (slot === "post_lift") {
+    if (food === "Cream of Rice (Dry)") return R("post_session_starch", "Cream of rice after the lift: fast, low-fat carbs (AV DTWJD1UjajW).");
     if (food === "White Rice (Cooked)") return R("post_session_starch", "White rice after the lift: fast, low-fat carbs (AV DTWJD1UjajW).");
     return R("post_session_starch", "Low-fat food after the lift so the rice refills glycogen fast (AV DTWJD1UjajW).");
   }

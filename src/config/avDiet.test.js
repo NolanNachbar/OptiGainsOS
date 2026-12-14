@@ -43,7 +43,8 @@ describe("AV menu", () => {
     expect(rice.per100g.cal).toBeGreaterThan(110);
     expect(rice.per100g.cal).toBeLessThan(150);
     expect(rice.purchase.price).toBeGreaterThan(0);
-    expect(MENU_FOODS).toContain("White Rice (Cooked)");
+    // Nolan hates rice (2026-12-13): cream of rice is the post-lift starch on the menu.
+    expect(MENU_FOODS).toContain("Cream of Rice (Dry)");
     expect(MENU_FOODS).toContain("Potatoes");
   });
   it("carb_sources / beef over pork: none of them on the menu by default", () => {
@@ -94,7 +95,7 @@ describe.each(Object.entries(PHASES))("%s training day on the real menu", (_name
     expect(slotSum(rows, "intra_run", "carbs_grams")).toBeGreaterThanOrEqual(15);
   });
   it("post_session_starch / carb_sources: rice after the lift, potatoes after the run", () => {
-    expect(rows.some((r) => r.slot === "post_lift" && r.food_name === "White Rice (Cooked)")).toBe(true);
+    expect(rows.some((r) => r.slot === "post_lift" && r.food_name === "Cream of Rice (Dry)")).toBe(true);
     expect(rows.some((r) => r.slot === "dinner" && r.food_name === "Potatoes")).toBe(true);
   });
   it("low_fat_peri_workout: fat stays out of the training window", () => {

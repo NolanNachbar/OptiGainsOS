@@ -64,7 +64,7 @@ function checkAlignment(rows, sched, t, { runDay }) {
   if (!runDay) need(!rows.some((r) => r.food_name === "Dextrose (Run Bottle)"), "R2 run bottle on a no-run day");
   // R3
   const post = s.post_lift || [];
-  need(has(post, "White Rice (Cooked)"), "R3 no rice post-lift");
+  need(has(post, "Cream of Rice (Dry)"), "R3 no cream of rice post-lift");
   need(has(post, "Egg Whites") || has(post, WHEY), "R3 no low-fat protein post-lift");
   need(sum(post, "fats_grams") <= POST_LIFT_F_MAX, `R3 post_lift fat ${sum(post, "fats_grams")}`);
   // R4
@@ -94,7 +94,7 @@ function checkAlignment(rows, sched, t, { runDay }) {
   if (over.length) need(typeof rows.proteinSpreadShortfall === "string" && rows.proteinSpreadShortfall.length > 0, `R8 slot over ${SLOT_P_MAX} g with no shortfall reason: ${JSON.stringify(over)}`);
   // R9
   const grams = (food) => sum(rows.filter((r) => r.food_name === food), "serving_size");
-  need(grams("White Rice (Cooked)") <= STARCH_CAP_G, `R9 rice ${grams("White Rice (Cooked)")}`);
+  need(grams("Cream of Rice (Dry)") * (84.4 / 28.2) <= STARCH_CAP_G + 1, `R9 cream of rice ${grams("Cream of Rice (Dry)")}`);
   need(grams("Potatoes") <= STARCH_CAP_G, `R9 potatoes ${grams("Potatoes")}`);
   for (const [slot, rs] of Object.entries(s)) need(sum(rs, "calories") <= SLOT_KCAL_MAX, `R9 ${slot} ${sum(rs, "calories")} kcal`);
   // R10
@@ -134,7 +134,7 @@ describe("AV alignment on the 3092 kcal bulk", () => {
   it("the AV rule behind each slot is named in the why", () => {
     const s = bySlot(plan(S1), S1);
     expect(s.pre_lift.find((r) => r.food_name === WHEY).why.rule).toBe("protein_only_preworkout");
-    expect(s.post_lift.find((r) => r.food_name === "White Rice (Cooked)").why.rule).toBe("post_session_starch");
+    expect(s.post_lift.find((r) => r.food_name === "Cream of Rice (Dry)").why.rule).toBe("post_session_starch");
     expect(s.pre_bed.find((r) => r.food_name === "Greek Yogurt").why.text).toMatch(/casein/i);
   });
 });
