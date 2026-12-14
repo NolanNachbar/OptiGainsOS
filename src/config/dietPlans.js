@@ -618,6 +618,8 @@ export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   if (food === "Honey") return "pre_bed"; // starch_over_fruit_training (rule 14): no honey before or during training, 5-15 g pre-bed only
   // Menu-path bananas after the lift are written as a breakfast "post" row (starch_over_fruit_training, SOFT).
   if (food === "Bananas" && row?.timing === "post") return "post_lift";
+  // Menu-path potatoes chosen as the post-lift starch are a breakfast "post" row (2026-12-13).
+  if (food === "Potatoes" && row?.timing === "post" && (row?.meal_type ?? row?.meal) === "breakfast") return "post_lift";
   // Menu-path raisins are an anytime lunch/dinner row (starch meal); legacy rows keep the run slot.
   if (food === "Raisins" && !((row?.timing ?? "anytime") === "anytime" && ["lunch", "dinner"].includes(row?.meal_type ?? row?.meal)))
     return intraRunQualifies(s) ? "intra_run" : "afternoon";
@@ -877,7 +879,10 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   const base = [
     v({ ...whey, fixed: true }, "pre_lift", AV.preLiftProteinG[0] / whey.per100g.p, wheyHi),
     v({ ...dex, fixed: true }, dexSlot, AV.intraLiftDexG[0] / 100, (dexSlot === "intra_lift" ? AV.intraLiftDexG[1] : AV.intraLiftDexG[0]) / 100),
-    v(byFood[starchFood], "post_lift", riceLo * riceScale, starchFood === RICE ? cap(RICE) : (Math.min(AV.starchCapG, 900) / 100) * riceScale),
+    // Post-lift starch: cream of rice (or rice) and potatoes compete on quality-weighted cost;
+    // a carb floor below keeps a real serving (Nolan 2026-12-13: optimize cost, potatoes may win).
+    v(byFood[starchFood], "post_lift", 0, starchFood === RICE ? cap(RICE) : (Math.min(AV.starchCapG, 900) / 100) * riceScale),
+    v({ ...byFood["Potatoes"], meal: "breakfast", timing: "post" }, "post_lift", 0, cap("Potatoes")),
     v(byFood["Egg Whites"], "post_lift", 0, byFood["Egg Whites"].max / 100),
     v(byFood["Beef 85/15"], fatSlot, 0, byFood["Beef 85/15"].max / 100),
     v(byFood["Butter"], fatSlot, 0, byFood["Butter"].max / 100),
@@ -927,6 +932,8 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     rows.push({ a: inSlot(starchSlot, (it) => it.per100g.f), op: "<=", b: AV.starchMealFatMaxG });
     rows.push({ a: inSlot(fatSlot, (it) => it.per100g.c), op: "<=", b: AV.fatMealCarbMaxG });
     rows.push({ a: inSlot("pre_bed", (it) => it.per100g.c), op: "<=", b: AV.lastMealCarbMaxG });
+    // post_session_starch: post-lift starch carbs at least one real cooked-rice serving's worth.
+    if (!aggressiveCut) rows.push({ a: inSlot("post_lift", (it) => (it.food === starchFood || it.food === "Potatoes" ? it.per100g.c : 0)), op: ">=", b: riceLo * 100 * 0.282 });
     const tot = (k) => row((x) => x.item.per100g[k]);
     rows.push({ a: [...vars.map((x) => x.item.per100g.cal), 1, -1, 0, 0, 0], op: "=", b: calorieTarget });
     rows.push({ a: tot("p"), op: ">=", b: proteinTarget });

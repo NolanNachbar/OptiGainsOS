@@ -115,7 +115,8 @@ export const FOOD_CATALOG = [
   // White rice, cooked: USDA SR 20045 per 100 g; a 5 lb dry bag cooks to ~3x its weight. Price estimate. `// tunable`
   // Nolan 2026-12-13: hates rice; cream of rice (made with water) replaces it after the lift.
   // Weighed DRY. Label: 45 g = 170 kcal, 3 g P, 38 g C, 0 g F. Price = Sam's 25 lb white rice
-  // ground at home; the boxed brand was not found at Sam's and Walmart blocked the lookup.
+  // ground in a blender (Nolan 2026-12-13). Boxed Cream of Rice at Walmart is $0.99-1.09/100 g
+  // (12 x 14 oz $47.20), Rani idly rava 4 lb $13.29 ($0.73/100 g); ground rice is ~$0.11/100 g.
   { food: "Cream of Rice (Dry)",   per100g: { cal: 378, p: 6.7,  c: 84.4, f: 0.0 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 300, minServe: 45,            purchase: { label: "25 lb white rice, ground (Sam's)", gramsPerUnit: 11340, price: 11.98 }, menuOnly: true }, // tunable
   { food: "White Rice (Cooked)",   per100g: { cal: 130, p: 2.7,  c: 28.2, f: 0.3 },  role: "carb",    meal: "breakfast", timing: "post",    min: 0,  max: 900, minServe: 150,           purchase: { label: "25 lb bag dry (Sam's)", gramsPerUnit: 34020, price: 11.98 }, menuOnly: true }, // tunable
   // Glucose for the run bottle (AV DgduFOBCNaG: carbs during training, taken with you). Same Nutricost bag as the intra-lift scoop.
