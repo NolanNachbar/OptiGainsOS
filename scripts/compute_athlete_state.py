@@ -1036,6 +1036,16 @@ def compute_normalized_cardio_trimp(recovery_rows: list) -> float:
     return 0.0
 
 
+def _calorie_goal(user_id: str):
+    """Standing calorie goal (user_profiles.calorie_goal_kcal) for this user, or None."""
+    try:
+        rows = sb_get("user_profiles", {"select": "calorie_goal_kcal",
+                                        "created_by": f"eq.{user_id}", "limit": "1"}) or []
+    except Exception:
+        return None
+    return (rows[0] or {}).get("calorie_goal_kcal") if rows else None
+
+
 def _glycogen_demand(user_id: str):
     """
     Per-day glycogen demand for carb cycling, from this week's scheduled
@@ -1689,6 +1699,7 @@ def main():
             "glyco_today":   glyco_today,
             "glyco_week":    glyco_week,
             "train_days_week": train_days_week,
+            "calorie_goal":  _calorie_goal(USER_ID),
             "poor_sleep_days": poor_sleep_days,
             "ease_today":    ease_today,
             "force_full_deficit": push_today,

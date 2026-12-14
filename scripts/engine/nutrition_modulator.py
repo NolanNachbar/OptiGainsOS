@@ -278,6 +278,13 @@ class NutritionModulator:
             gates = []
             kcal_deficit = -self.BULK_SURPLUS_KCAL if phase == "bulk" else 0
             calorie_target = round(self.maintenance_kcal - kcal_deficit)
+            # Standing calorie goal (user_profiles.calorie_goal_kcal, Nolan 2026-12-13):
+            # replaces maintenance(+surplus) as the weekly average. Carb cycling below
+            # still swings it between training and rest days.
+            goal = signals.get("calorie_goal")
+            if goal:
+                calorie_target = round(float(goal))
+                kcal_deficit = round(self.maintenance_kcal - calorie_target)
 
         carb_target_g = None
         if bw > 0:
@@ -315,7 +322,11 @@ class NutritionModulator:
                 "leucine_g_max": self.LEUCINE_G_PER_FEEDING_MAX,
             }
 
-        if phase == "bulk":
+        if phase != "cut" and signals.get("calorie_goal"):
+            rationale = (f"Your goal: {round(float(signals['calorie_goal']))} kcal a day on average "
+                         f"(engine maintenance {round(self.maintenance_kcal)}). {calorie_target} kcal today; "
+                         f"carbs cycle, {carb_target_g} g today.")
+        elif phase == "bulk":
             rationale = (f"Bulking: {calorie_target} kcal today. Maintenance "
                          f"({round(self.maintenance_kcal)} kcal) plus a {self.BULK_SURPLUS_KCAL} kcal "
                          f"lean surplus on average across the week. Carbs cycle: "
