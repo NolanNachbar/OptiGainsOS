@@ -44,20 +44,21 @@ export default function Fuel() {
             {/* Today leads: the calorie ring + macro bars land first. The week
                 plan (carb cycle, shopping list, approve) is a navigate-elsewhere
                 row, so it sits BELOW the daily log where it never crowds it. */}
-            <FoodTracker />
-            {/* Read-only fuel timing for the rest of today: slot, why, tier. */}
-            <div className="max-w-3xl mx-auto bg-charcoal-surface">
-              <TodaySlotTimeline />
-            </div>
-            <div className="pb-[var(--dock-clearance)] max-w-3xl mx-auto border-t border-charcoal-border bg-charcoal-surface">
+            {/* Week plan first (Nolan 2026-12-14: it was buried under the whole log). */}
+            <div className="max-w-3xl mx-auto border-b border-charcoal-border bg-charcoal-surface">
               <ListRow
                 onClick={() => setShowWeekPlan(true)}
                 aria-haspopup="dialog"
                 aria-expanded={showWeekPlan}
                 leading={<CalendarRange className="w-4 h-4" />}
                 title="Week plan"
-                detail="Carb-cycled targets, shopping list, approve"
+                detail="Meal plan, grocery list, load the week"
               />
+            </div>
+            <FoodTracker />
+            {/* Read-only fuel timing for the rest of today: slot, why, tier. */}
+            <div className="max-w-3xl mx-auto bg-charcoal-surface pb-[var(--dock-clearance)]">
+              <TodaySlotTimeline />
             </div>
 
             <Dialog open={showWeekPlan} onOpenChange={setShowWeekPlan}>

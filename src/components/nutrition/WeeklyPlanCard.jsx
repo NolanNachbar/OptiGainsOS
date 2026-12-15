@@ -212,6 +212,16 @@ function deltaText(value, maintenance) {
 
 // `bare` drops the card's own glass chrome — used when it renders inside an
 // already-glass container (the Fuel page's week-plan modal).
+// Grocery list helpers: group by the store named in the purchase label, and
+// show the unit without the store in parentheses.
+const storeOf = (label = "") => (/sam'?s/i.test(label) ? "Sam's Club" : /walmart/i.test(label) ? "Walmart" : "Other");
+const cleanUnit = (label = "") => label.replace(/\s*\((?:Sam'?s|Walmart)[^)]*\)/i, "").trim() || label;
+function groceryByStore(items) {
+  const groups = {};
+  for (const it of items) (groups[storeOf(it.unitLabel)] ||= []).push(it);
+  return ["Sam's Club", "Walmart", "Other"].filter((s) => groups[s]).map((s) => [s, groups[s].sort((a, b) => a.food.localeCompare(b.food))]);
+}
+
 export default function WeeklyPlanCard({ bare = false }) {
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -221,13 +231,14 @@ export default function WeeklyPlanCard({ bare = false }) {
 
   const today = getTodayString(profile?.timezone);
   const [showShopping, setShowShopping] = useState(false);
+  const [showForce, setShowForce] = useState(false);
   const [openDay, setOpenDay] = useState(null);
   const [showRationale, setShowRationale] = useState(false);
 
   // ONE source of truth for today's targets — the same hook the daily log rings
   // use (engine recovery-gated target → profile goal). Days the engine hasn't
   // scored yet fall back to these numbers.
-  const { calories: calTarget, protein: proteinTarget, fats: fatTarget, engineSet, recommended: rec, isCut, aggressiveCut, manualOverride, carbWindows, nutrition, dietPhase, phasePending } = useDailyTargets(today);
+  const { calories: calTarget, protein: proteinTarget, fats: fatTarget, engineSet, recommended: rec, isCut, aggressiveCut, manualOverride, nutrition, dietPhase, phasePending } = useDailyTargets(today);
 
   const phaseRaw = (activePhase?.phase_type || "").toLowerCase();
   const isBulk = phaseRaw.includes("bulk") || phaseRaw.includes("surplus");
@@ -568,24 +579,6 @@ export default function WeeklyPlanCard({ bare = false }) {
         </div>
       )}
 
-      {/* ── Carb timing: today's carb target split around session(s) — empty
-          on a rest day, so nothing renders. ── */}
-      {(carbWindows || []).length > 0 && (
-        <div className="mx-5 mb-3 surface-2 px-3.5 py-2.5">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-            <span className="text-body text-ink font-semibold">Carb timing</span>
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {carbWindows.map((w) => (
-              <div key={w.label} className="text-caption text-ink-secondary">
-                <span className="font-technical text-ink">{w.grams}g</span> {w.label}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* ── Week strip: tap a day to see exactly what's planned for it ── */}
       <div className="px-5">
         <div className="grid grid-cols-7 gap-1.5">
@@ -643,6 +636,14 @@ export default function WeeklyPlanCard({ bare = false }) {
           </div>
           {/* ── Force a food into this day (e.g. a Creami-sized cottage cheese
               portion) — cost-driven everywhere else, this is the manual override. ── */}
+          {!showForce ? (
+            <button
+              onClick={() => setShowForce(true)}
+              className="w-full text-left px-3.5 py-2 border-b hairline text-micro font-semibold text-ink-muted"
+            >
+              + Force a food into this day
+            </button>
+          ) : (
           <div className="flex items-center gap-1.5 px-3.5 py-2 border-b hairline text-caption">
             <Snowflake className="w-3 h-3 text-carb shrink-0" />
             <select
@@ -677,6 +678,7 @@ export default function WeeklyPlanCard({ bare = false }) {
               </button>
             )}
           </div>
+          )}
           {openDayData.rows.length === 0 ? (
             <p className="px-3.5 py-3 text-caption text-ink-muted">
               This day's budget is already used up by logged food, nothing left to plan.
@@ -700,10 +702,6 @@ export default function WeeklyPlanCard({ bare = false }) {
                   ))}
                 </div>
               ))}
-              <div className="border-b hairline">
-                <div className="px-3.5 pt-2 text-micro text-ink-faint font-semibold">Timing</div>
-                <SlotTimeline rows={openDayData.rows} schedule={openDayData.schedule} relaxed={openDayData.relaxed} feedback={dayContext?.fuelFeedback?.[openDayData.date]} />
-              </div>
               <div className="px-3.5 py-2.5">
                 <div className="flex items-center justify-between text-caption mb-1">
                   <span className="text-ink-muted font-semibold">Day macros</span>
@@ -757,34 +755,34 @@ export default function WeeklyPlanCard({ bare = false }) {
         {showShopping ? <ChevronUp className="w-3.5 h-3.5 ml-auto" /> : <ChevronDown className="w-3.5 h-3.5 ml-auto" />}
       </button>
       {showShopping && (
-        <div className="px-5 pb-3 -mt-1 rise-in">
-          <div className="glass-inset divide-y divide-charcoal-borderSoft">
-            {shopping.items.map((it) => {
-              const done = !!checked[it.food];
-              return (
-                <button
-                  key={it.food}
-                  onClick={() => toggleChecked(it.food)}
-                  className="glass-interactive w-full flex items-center gap-3 min-h-[44px] px-3.5 py-3 text-caption text-left hover:bg-charcoal-surface active:scale-[0.99]"
-                >
-                  {/* Done is a neutral checklist state, NOT a biometric reading —
-                      the ok/warn/bad/info spectrum (and leaf) is reserved for
-                      physiological data. A neutral ink check on the empty-track
-                      ring + the label's existing strikethrough carries "done"
-                      without borrowing a data hue. (ink-* tokens carry baked
-                      alpha, so /xx modifiers don't apply, use the solid token.) */}
-                  <span className={`shrink-0 w-5 h-5 rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 [transition-timing-function:var(--ease)] ${done ? "border-track bg-track text-ink-faint" : "border-track text-transparent"}`}>
-                    <Check className="w-3 h-3" />
-                  </span>
-                  <span className={`font-semibold flex-1 truncate ${done ? "text-ink-faint line-through" : "text-ink"}`}>{it.food}</span>
-                  <span className={`font-technical whitespace-nowrap ${done ? "text-ink-faint" : "text-ink-muted"}`}>
-                    {it.units != null ? `${it.units} × ${it.unitLabel}` : `${it.grams} g`}
-                  </span>
-                  {it.cost != null && <span className={`font-technical w-12 text-right ${done ? "text-ink-faint" : "text-ink-muted"}`}>${it.cost.toFixed(2)}</span>}
-                </button>
-              );
-            })}
-          </div>
+        <div className="px-5 pb-4 rise-in space-y-4">
+          {groceryByStore(shopping.items).map(([store, items]) => (
+            <div key={store}>
+              <div className="text-caption font-semibold text-ink-secondary mb-1.5">{store}</div>
+              <div className="glass-inset divide-y divide-charcoal-borderSoft">
+                {items.map((it) => {
+                  const done = !!checked[it.food];
+                  return (
+                    <button
+                      key={it.food}
+                      onClick={() => toggleChecked(it.food)}
+                      className="w-full flex items-center gap-3 min-h-[56px] px-3.5 py-2.5 text-left active:scale-[0.99]"
+                    >
+                      <span className={`shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center ${done ? "border-track bg-track text-ink-faint" : "border-track text-transparent"}`}>
+                        <Check className="w-3.5 h-3.5" />
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className={`block text-body font-semibold ${done ? "text-ink-faint line-through" : "text-ink"}`}>{it.food}</span>
+                        <span className={`block text-caption ${done ? "text-ink-faint" : "text-ink-muted"}`}>
+                          {it.units != null ? `Buy ${it.units} × ${cleanUnit(it.unitLabel)}` : `${it.grams} g`}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       )}
 
