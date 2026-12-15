@@ -609,6 +609,12 @@ const STARCHES = new Set(["Pasta (Cooked)", "Potatoes"]);
  * item { meal, timing, food }). Pure; used by /fuel to rebuild slots for rows
  * already in the DB.
  */
+// Workout tag for a planned row, from its fuel slot (not the catalog's timing field,
+// which marked dextrose and pre-lift whey "post"). Nolan 2026-12-15.
+export const tagForSlot = (slot) =>
+  slot === "pre_lift" ? "pre" : slot === "intra_lift" || slot === "intra_run" ? "intra" : slot === "post_lift" ? "post" : null;
+export const TAG_LABEL = { pre: "Pre-WO", intra: "Intra-WO", post: "Post-WO" };
+
 export function slotForRow(row, schedule = DEFAULT_SCHEDULE) {
   const s = { ...DEFAULT_SCHEDULE, ...(schedule || {}) };
   const food = row?.food_name ?? row?.food;

@@ -423,7 +423,7 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption font-technical mt-1 font-semibold text-ink-muted min-w-0">
                               {entry.tag && (
                                 <span className="section-label shrink-0 glass-inset px-1.5 py-0.5">
-                                  {entry.tag === 'pre' ? 'Pre-WO' : 'Post-WO'}
+                                  {entry.tag === 'pre' ? 'Pre-WO' : entry.tag === 'intra' ? 'Intra-WO' : 'Post-WO'}
                                 </span>
                               )}
                               {(formatEntryServing(entry) || entry.planned) && (

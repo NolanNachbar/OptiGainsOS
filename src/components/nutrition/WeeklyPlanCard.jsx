@@ -13,7 +13,7 @@ import { resolveDayPlan } from "@/utils/dayPlan";
 import SlotTimeline from "@/components/nutrition/SlotTimeline";
 import { getTodayString } from "@/utils/dateUtils";
 import { invalidateFood } from "@/lib/queryKeys";
-import { buildShoppingList, FOOD_CATALOG } from "@/config/dietPlans";
+import { buildShoppingList, FOOD_CATALOG, tagForSlot, TAG_LABEL } from "@/config/dietPlans";
 import { Cpu, Dumbbell, Moon, ShoppingCart, Check, ChevronDown, ChevronUp, Sparkles, Flame, Snowflake, SlidersHorizontal } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { format, parseISO, addDays } from "date-fns";
@@ -458,7 +458,7 @@ export default function WeeklyPlanCard({ bare = false }) {
         carbs_grams: e.carbs_grams, fats_grams: e.fats_grams,
         date: e.date, planned: true, created_by: user.id,
         // Carry the workout-timing window so the log can badge pre/post meals.
-        tag: e.timing && e.timing !== "anytime" ? e.timing : null,
+        tag: tagForSlot(e.slot),
         cost_usd: e.cost_usd ?? null,
       }));
       // One insert instead of one request per row: a single PostgREST insert
@@ -691,9 +691,9 @@ export default function WeeklyPlanCard({ bare = false }) {
                   {openDayData.rows.filter((r) => r.meal_type === m).map((r) => (
                     <div key={r.food_name} className="flex items-center gap-2 py-0.5 text-caption">
                       <span className="text-ink font-semibold flex-1 truncate">{r.food_name}</span>
-                      {r.timing && r.timing !== "anytime" && (
+                      {tagForSlot(r.slot) && (
                         <span className="shrink-0 text-micro font-semibold px-1.5 py-0.5 rounded-full text-ink-muted bg-charcoal-surface">
-                          {r.timing === "pre" ? "Pre-WO" : "Post-WO"}
+                          {TAG_LABEL[tagForSlot(r.slot)]}
                         </span>
                       )}
                       <span className="font-technical text-ink-muted w-12 text-right">{r.serving_size} g</span>

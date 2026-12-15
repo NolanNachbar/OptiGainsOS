@@ -12,6 +12,7 @@ import { db, supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { invalidateFood } from "@/lib/queryKeys";
 import { resolveDayPlan } from "@/utils/dayPlan";
+import { tagForSlot } from "@/config/dietPlans";
 
 export function useFoodSwap({
   date,
@@ -88,7 +89,7 @@ export function useFoodSwap({
         date,
         planned: true,
         created_by: user.id,
-        tag: e.timing && e.timing !== "anytime" ? e.timing : null,
+        tag: tagForSlot(e.slot),
         cost_usd: e.cost_usd ?? null,
       })));
 
