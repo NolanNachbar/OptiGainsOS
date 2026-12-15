@@ -6,6 +6,7 @@ import { getTodayString } from "@/utils/dateUtils";
 import { Button } from "@/components/ui/button";
 import { Check, X, Brain, Camera } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSetDietPhase, ENGINE_TO_PHASE } from "@/hooks/useSetDietPhase";
 
 // The engine's coaching call on cut / maintain / bulk. Advisory — accept applies
 // it to your diet phase, reject dismisses. Reads athlete_state.nutrition.phase_recommendation.
@@ -17,6 +18,7 @@ export default function PhaseRecommendationCard() {
   const [dismissed, setDismissed] = useState(false);
   const [applied, setApplied] = useState(false);
   const [busy, setBusy] = useState(false);
+  const setPhase = useSetDietPhase(getTodayString(profile?.timezone));
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -36,14 +38,16 @@ export default function PhaseRecommendationCard() {
 
   if (!rec || dismissed) return null;
 
+  // One write path for a phase change (profile diet_phase AND the diet_phases
+  // row the app reads). Writing only the profile left an old cut active in the
+  // app while the engine ran a bulk (found 2026-12-14).
   const accept = async () => {
     setBusy(true);
-    // Write to diet_phase (cut/maintain/bulk) — NOT training_phase, which holds
-    // the tactical/training focus. The engine reads diet_phase for the diet math.
-    const { error } = await supabase.from("user_profiles")
-      .update({ diet_phase: rec.phase }).eq("created_by", user.id);
+    try {
+      await setPhase.mutateAsync(ENGINE_TO_PHASE[rec.phase] || rec.phase);
+      setApplied(true); setCurrentPhase(rec.phase);
+    } catch { /* stays unapplied */ }
     setBusy(false);
-    if (!error) { setApplied(true); setCurrentPhase(rec.phase); }
   };
 
   const samePhase = currentPhase && currentPhase === rec.phase;
