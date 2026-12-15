@@ -856,7 +856,11 @@ const AV = {
  * mealSlots), run bottle on a qualifying run, Greek yogurt pre-bed. Returns plan
  * items (optimizeCore shape) or null when the menu cannot hold the structure.
  */
-function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, aggressiveCut = false }) {
+// Red meat anchors the fat meal (Nolan 2026-12-14: butter, the cheapest fat, was
+// crowding beef out entirely). Dropped to 0 only when the day can't fit it.
+const BEEF_FLOOR_G = 150; // tunable
+
+function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, aggressiveCut = false, beefFloorG = BEEF_FLOOR_G }) {
   // Post-lift starch: cream of rice when it's on the menu (Nolan hates rice), else white rice.
   // AV starch bounds are in cooked-rice grams, so scale them by carb density.
   const RICE = "White Rice (Cooked)";
@@ -884,7 +888,7 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
     v(byFood[starchFood], "post_lift", 0, starchFood === RICE ? cap(RICE) : (Math.min(AV.starchCapG, 900) / 100) * riceScale),
     v({ ...byFood["Potatoes"], meal: "breakfast", timing: "post" }, "post_lift", 0, cap("Potatoes")),
     v(byFood["Egg Whites"], "post_lift", 0, byFood["Egg Whites"].max / 100),
-    v(byFood["Beef 85/15"], fatSlot, 0, byFood["Beef 85/15"].max / 100),
+    v(byFood["Beef 85/15"], fatSlot, Math.min(beefFloorG, byFood["Beef 85/15"].max) / 100, byFood["Beef 85/15"].max / 100),
     v(byFood["Butter"], fatSlot, 0, byFood["Butter"].max / 100),
     v(byFood["Potatoes"], starchSlot, potatoLo, cap("Potatoes")),
     v(byFood["Chicken Breast"], starchSlot, byFood["Chicken Breast"].minServe / 100, byFood["Chicken Breast"].max / 100),
@@ -896,7 +900,9 @@ function planAvDay({ calorieTarget, proteinTarget, fatTarget, schedule, byFood, 
   // tomato paste go in the fat meal (Ara: liver in ground beef, tomato paste with fat).
   const fruitPen = RULE_BY_ID.starch_over_fruit_training.tunable.fruit_post_lift_penalty;
   const optional = [["Bananas", "post_lift", fruitPen], ["Raisins", starchSlot, 1], ["Oranges", starchSlot, 1], ["Beef Liver", fatSlot, 1], ["Tomato Paste", fatSlot, 1]];
-  for (const [f, slot, pen] of optional) if (byFood[f]) base.push({ ...v({ ...byFood[f], ...(slot === "post_lift" ? { meal: "breakfast", timing: "post" } : {}) }, slot, 0, byFood[f].max / 100), pen });
+  // Liver rides with the beef floor (Ara: liver mixed into ground beef), up to its cap.
+  const optLo = (f) => (f === "Beef Liver" && beefFloorG > 0 ? byFood[f].max / 100 : 0);
+  for (const [f, slot, pen] of optional) if (byFood[f]) base.push({ ...v({ ...byFood[f], ...(slot === "post_lift" ? { meal: "breakfast", timing: "post" } : {}) }, slot, optLo(f), byFood[f].max / 100), pen });
   const bottle = byFood["Dextrose (Run Bottle)"];
   if (bottle && intraRunQualifies(schedule)) {
     const lo = Math.ceil((intraRunCarbsG(schedule.runMinutes) / bottle.per100g.c) * 100) / 100;
@@ -1081,7 +1087,8 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   // the old rest-day path put bananas on the list and dropped liver and butter).
   const noExtras = !(args.extraFoods || []).length && !Object.keys(args.foodMins || {}).length;
   if (args.restrictToMenu !== false && noExtras) {
-    const av = planAvDay({ calorieTarget: args.calorieTarget, proteinTarget: args.proteinTarget, fatTarget: args.fatTarget, schedule: sch, byFood, aggressiveCut: !!args.aggressiveCut });
+    const avArgs = { calorieTarget: args.calorieTarget, proteinTarget: args.proteinTarget, fatTarget: args.fatTarget, schedule: sch, byFood, aggressiveCut: !!args.aggressiveCut };
+    const av = planAvDay(avArgs) || planAvDay({ ...avArgs, beefFloorG: 0 });
     if (av) {
       for (const it of av) it.slot = slotForRow(it, sch);
       for (const it of av) it.why = avWhyFor(it, it.slot, sch);
