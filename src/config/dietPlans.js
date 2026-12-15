@@ -1077,9 +1077,10 @@ export function optimizeDay({ schedule = null, softRules = true, ...args } = {})
   const menu = FOOD_CATALOG.filter((f) => !excluded.has(f.food) && (args.restrictToMenu !== false || !f.menuOnly)).map((f) => (args.restrictToMenu === false ? f : { ...f, ...MENU_TUNING[f.food] }));
   const byFood = Object.fromEntries(menu.map((f) => [f.food, f]));
   // AV menu path: the fixed meal structure solved exactly (planAvDay). Hand swaps, forced
-  // minimums or a rest day keep the greedy optimizer below.
+  // minimums keep the greedy optimizer below. Rest days use it too (Nolan 2026-12-14:
+  // the old rest-day path put bananas on the list and dropped liver and butter).
   const noExtras = !(args.extraFoods || []).length && !Object.keys(args.foodMins || {}).length;
-  if (args.restrictToMenu !== false && args.trainingDay !== false && noExtras) {
+  if (args.restrictToMenu !== false && noExtras) {
     const av = planAvDay({ calorieTarget: args.calorieTarget, proteinTarget: args.proteinTarget, fatTarget: args.fatTarget, schedule: sch, byFood, aggressiveCut: !!args.aggressiveCut });
     if (av) {
       for (const it of av) it.slot = slotForRow(it, sch);
