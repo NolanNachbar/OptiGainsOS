@@ -5,11 +5,35 @@
 import { useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ArrowLeftRight, Check } from "lucide-react";
+import { ArrowLeftRight, Check, ScanLine } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/api/supabaseClient";
+import { useAuth } from "@/contexts/AuthContext";
+import BarcodeScanner from "@/components/nutrition/BarcodeScanner";
 import { FOOD_CATALOG, servingGrams } from "@/config/dietPlans";
 
 export default function SwapFoodDialog({ open, onOpenChange, entry, customFoods = [], swaps = {}, onSwap, onRevert, pending }) {
   const [q, setQ] = useState("");
+  const [scanning, setScanning] = useState(false);
+  const { user } = useAuth();
+
+  // Barcode swap (Nolan 2026-12-14): scanned macros are per 100 g, so save the
+  // product as one of his foods at 100 g and swap it straight in.
+  const swapScanned = async (food) => {
+    setScanning(false);
+    const row = {
+      created_by: user.id,
+      food_name: food.brandOwner ? `${food.description} (${food.brandOwner})` : food.description,
+      calories: food.calories, protein_grams: food.protein, carbs_grams: food.carbs, fats_grams: food.fats,
+      serving_size: 100, serving_unit: "g", serving_grams: 100, source: "barcode",
+    };
+    const existing = customFoods.find((f) => f.food_name === row.food_name && servingGrams(f));
+    if (!existing) {
+      const { error } = await supabase.from("custom_foods").insert(row);
+      if (error) { toast.error("Could not save the scanned food. Try again."); return; }
+    }
+    onSwap(row.food_name, existing || row);
+  };
   const original = entry?.food_name;
   // This row IS a swap-in if some earlier swap points at it — offer the plan's
   // own food back rather than making him remember what it displaced.
@@ -44,7 +68,8 @@ export default function SwapFoodDialog({ open, onOpenChange, entry, customFoods 
   }, [customFoods, original, q]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+    <Dialog open={open && !scanning} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-body">
@@ -64,8 +89,15 @@ export default function SwapFoodDialog({ open, onOpenChange, entry, customFoods 
             Put {displaced} back
           </button>
         )}
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => setScanning(true)}
+          className="mt-1 w-full min-h-[44px] flex items-center justify-center gap-2 glass-inset text-body font-semibold text-ink active:scale-[0.99]"
+        >
+          <ScanLine className="w-4 h-4" /> Scan a barcode
+        </button>
         <Input
-          autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Type a food"
@@ -94,5 +126,15 @@ export default function SwapFoodDialog({ open, onOpenChange, entry, customFoods 
         </div>
       </DialogContent>
     </Dialog>
+      <BarcodeScanner
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onFoodFound={swapScanned}
+        onNotFound={(barcode) => {
+          setScanning(false);
+          if (barcode) toast.info("Product not found. Type the food instead.");
+        }}
+      />
+    </>
   );
 }

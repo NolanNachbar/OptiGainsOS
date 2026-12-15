@@ -61,9 +61,9 @@ export function useDaySummary({ allFoodEntries, copyFromDate, customFoods, foodE
     });
   };
 
-  const runSwap = (replacement) => {
+  const runSwap = (replacement, extraFood = null) => {
     const original = swapEntry?.food_name;
-    foodSwap.mutate({ original, replacement }, {
+    foodSwap.mutate({ original, replacement, extraFood }, {
       onSuccess: ({ plan }) => {
         setSwapEntry(null);
         const row = plan.rows.find((r) => r.food_name === replacement);

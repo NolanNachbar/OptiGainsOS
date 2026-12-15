@@ -34,7 +34,8 @@ export function useFoodSwap({
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ original, replacement }) => {
+    // extraFood: a food just scanned and saved, not yet in the customFoods query.
+    mutationFn: async ({ original, replacement, extraFood = null }) => {
       if (!user || !date || !original) throw new Error("Nothing to swap");
 
       const { data: existing, error: readErr } = await supabase
@@ -65,7 +66,7 @@ export function useFoodSwap({
       };
       const plan = resolveDayPlan({
         date, trainingDay, dayContext: ctx, calTarget, proteinTarget, fatTarget,
-        isCut, profile, aggressiveCut, customFoods,
+        isCut, profile, aggressiveCut, customFoods: extraFood ? [...(customFoods || []), extraFood] : customFoods,
       });
 
       // Only the un-eaten plan rows are rebuilt. Anything already checked off is
