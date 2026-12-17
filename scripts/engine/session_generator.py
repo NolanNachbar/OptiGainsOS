@@ -2460,8 +2460,9 @@ def _prt_session(sim_date: date, split) -> list:
         return [
             _prt_ex("Mock PRT push-ups (2 min max)", "horizontal_push", "COMPOUND_PERIPHERAL",
                     ["chest", "triceps"], 1, 70, 0, 300,
-                    "FULL MOCK PRT, step 1 of 3. 2:00 timer, max reps, even cadence, no redlining "
-                    "early. Log the rep count. Then rest 5-10 min.",
+                    "FULL MOCK PRT, step 1 of 3. 2:00 timer, max reps. Stew Smith technique: hands just "
+                    "outside shoulder width, go fast first, rest in the up position and shake out one "
+                    "arm at a time, then sets of 5-10. Log the rep count. Then rest 5-10 min.",
                     fatigue_cost=2.5, is_bodyweight=True),
             _prt_ex("Mock PRT plank (max hold)", "isolation_lower", "ISOLATION", ["core"],
                     1, 200, 0, 300,
@@ -2474,28 +2475,36 @@ def _prt_session(sim_date: date, split) -> list:
                 _prt_plank(4 + (w >= 2), secs, note="OCS prep. 4-5 holds, after the push-ups. "
                                                      "Reps field is SECONDS.")]
     if split == "upper_a":
+        # Stew Smith super sets (Navy SEAL Fitness ch9/ch12; Nolan 2026-12-16): one cycle
+        # every 2:00, 30 push-ups across three grips with a plank hold as the core piece.
+        cycles = 10 + 2 * w                    # 10 -> 16 cycles over the window (ch9 short version is 10)
+        hold = 30 + 5 * w
         return [
-            _prt_ex("Push-ups (paced 2-min set)", "horizontal_push", "COMPOUND_PERIPHERAL",
-                    ["chest", "triceps"], 1, 55 + 2 * w, 2, 120,
-                    "OCS prep. One paced 2:00 set: practise a steady cadence, do not redline early.",
-                    fatigue_cost=2.0, is_bodyweight=True),
-            _prt_plank(3 + (w >= 2), secs, note="OCS prep. 3-4 holds, the first right after the paced "
-                                                 "push-up set. Reps field is SECONDS."),
-            _prt_ex("Push-up HIIT circuit", "isolation_lower", "ISOLATION", ["core"],
-                    3, 10, 2, 30,
-                    "OCS prep. 8-12 min, short rest: push-ups, plank variations, mountain climbers, "
-                    "burpees. Reps field is rounds. Skip if not recovered."),
+            _prt_ex("Push-up Super Sets", "horizontal_push", "COMPOUND_PERIPHERAL",
+                    ["chest", "triceps"], cycles, 30, 0, 0,
+                    f"OCS prep, Stew Smith super sets. One cycle every 2:00, {cycles} cycles: "
+                    f"10 regular push-ups, 10 triceps push-ups, 10 wide push-ups, then a {hold} s "
+                    "forearm plank; rest whatever is left of the 2:00. Sets = cycles, reps = push-ups "
+                    "per cycle. Go to failure and finish the cycle on knees if needed.",
+                    fatigue_cost=3.0, is_bodyweight=True),
         ]
     if split == "lower_hinge_primary":
         return [_prt_pushups(3, lo, lo + 5, note="OCS prep. Light-to-moderate."),
                 _prt_plank(3 + (w >= 2), secs, note="OCS prep. After the push-ups. Plus side planks "
                                                      "and hard-style holds. Reps field is SECONDS.")]
     if split == "upper_b":
-        return [_prt_pushups(5 + (w >= 2), lo + 5, hi + 5,
-                             note="OCS prep. The high push-up day. Follow the hardest set straight "
-                                  "into a plank hold. Drop the hard sets if front delts complain."),
-                _prt_plank(3, secs, note="OCS prep. Do one hold immediately after the hardest "
-                                          "push-up set. Reps field is SECONDS.")]
+        # Stew Smith PT pyramid (ch9; Nolan 2026-12-16): levels 1-10-1, push-ups x2 per
+        # level = 200 reps over 19 sets, to failure, then plank holds.
+        top = 10
+        return [
+            _prt_ex("Push-up PT Pyramid", "horizontal_push", "COMPOUND_PERIPHERAL",
+                    ["chest", "triceps"], 2 * top - 1, "-".join(str(2 * l) for l in list(range(1, top + 1)) + list(range(top - 1, 0, -1))), 0, 20,
+                    f"OCS prep, Stew Smith PT pyramid. Climb levels 1 to {top} and back down "
+                    f"(19 sets): push-ups = 2 x level ({top * top * 2} total). Short rest, go to "
+                    "failure; drop to knees to finish a level. Hands just outside shoulder width.",
+                    fatigue_cost=3.0, is_bodyweight=True),
+            _prt_plank(3, secs, note="OCS prep. After the pyramid, 3 holds. Reps field is SECONDS."),
+        ]
     # Run-only days and any other split: the daily base.
     return [_prt_pushups(4, lo, hi), _prt_plank(3, secs)]
 
@@ -2503,6 +2512,7 @@ def _prt_session(sim_date: date, split) -> list:
 # Every name this module can append, for the validator's "strip the add-on" helpers.
 _PRT_BLOCK = (_prt_session(PRT_WINDOW_START, None)
               + _prt_session(PRT_WINDOW_START, "upper_a")
+              + _prt_session(PRT_WINDOW_START, "upper_b")
               + _prt_session(MOCK_PRT_DATES[0], None))
 PRT_NAMES = {e["name"] for e in _PRT_BLOCK} | {"Push-ups", "Plank"}
 
