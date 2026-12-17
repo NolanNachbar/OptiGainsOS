@@ -1,6 +1,7 @@
 import { getTodayString } from "@/utils/dateUtils";
 import { format, parseISO, isValid, subDays } from "date-fns";
-import { Module, SegmentedControl } from "@/components/ui/system";
+import { Module, SegmentedControl, Section } from "@/components/ui/system";
+import { nextMealType, isFreshEntry } from "@/components/nutrition/tracker/mealOpen";
 import { Flame, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus, BookOpen, UtensilsCrossed, Calculator, ChevronUp, ChevronDown, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { eatenOnly, formatEntryServing } from "@/utils/nutritionUtils";
@@ -11,6 +12,7 @@ import RecipeBuilder from "@/components/nutrition/RecipeBuilder";
 import MealPlanIdeas from "@/components/nutrition/MealPlanIdeas";
 import { ChevronRight } from "lucide-react";
 import { useId, useState } from "react";
+import FuelViewTabs from "@/components/nutrition/tracker/FuelViewTabs";
 import { targetBasis } from "@/components/nutrition/tracker/targetBasis";
 
 // The calorie basis is the point of the line, so it wraps instead of
@@ -43,7 +45,14 @@ function BasisLine({ children, detail }) {
 }
 
 // Extracted from FoodTracker.jsx (no behavior change).
-export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntries, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, foodEntries, fuelNutritionView, intakeStats, mealGroups, openActionsId, planFit, plannedCount, profile, quickRelogFood, recentFoods, refetchEntries, selectedDate, setCopyFromDate, setCopySelection, setFuelNutritionViewPersist, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowCopyDayDialog, setShowGoalsModal, setShowIntakeStats, setShowMoreSheet, setShowNewRecipe, setShowSaveTemplateDialog, setShowStatsModal, setSidebarTab, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, showNewRecipe, sidebarTab, startEditEntry, statsWindow, targets, tdee, togglePlannedMutation, totals }) {
+export default function TrackerBody({ view = "log", onViewChange = () => {}, timing = null, week = null, activePhase, addFoodMutation, allFoodEntries, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, foodEntries, fuelNutritionView, intakeStats, mealGroups, openActionsId, planFit, plannedCount, profile, quickRelogFood, recentFoods, refetchEntries, selectedDate, setCopyFromDate, setCopySelection, setFuelNutritionViewPersist, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowCopyDayDialog, setShowGoalsModal, setShowIntakeStats, setShowMoreSheet, setShowNewRecipe, setShowSaveTemplateDialog, setShowStatsModal, setSidebarTab, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, showNewRecipe, sidebarTab, startEditEntry, statsWindow, targets, tdee, togglePlannedMutation, totals }) {
+  const [mealOpen, setMealOpen] = useState({});
+  const upcoming = selectedDate === getTodayString() ? nextMealType(new Date()) : null;
+  // Next upcoming meal opens; so does any meal holding an entry logged in the
+  // last few minutes (you just added it, you want to see it). Others collapse.
+  const defaultOpenFor = (mealType, entries) =>
+    mealType === upcoming || entries.some(isFreshEntry) ||
+    (!upcoming && mealType === ['breakfast', 'lunch', 'dinner', 'snack'].find((m) => mealGroups[m]?.length));
   return (
     <>
       {/* Two-column body */}
@@ -57,7 +66,115 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
               the full FAB footprint here would open a >100px dead band before the
               Week-plan row. The final container (Fuel's Week-plan wrapper) carries
               --dock-clearance. */}
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3 pb-3.5 space-y-2">
+          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-s-3 pb-[var(--dock-clearance)] lg:pb-s-6 space-y-s-2">
+            <FuelViewTabs value={view} onChange={onViewChange} />
+            {view === "week" && (
+              <>
+            {/* 7-day strip (DESIGN.md/directions "B · Fuel" .wk): a kcal bar per
+                  day against a dashed goal tick, today highlighted, tap to select —
+                  reuses the same selectedDate state the date-nav pill above drives. */}
+              {calorieTrend.every((d) => !(d.calories > 0)) ? (
+                <p className="text-caption text-ink-muted px-1">Nothing logged this week yet. Your week fills in as you log.</p>
+              ) : (
+              <div className="grid grid-cols-7 gap-1.5">
+                {calorieTrend.map((day) => {
+                  const isSelected = day.date === selectedDate;
+                  const isTodayCol = day.date === getTodayString();
+                  // One shared scale across all 7 days (goal × ~1.2 headroom, or the
+                  // tallest day if someone blew way past goal) so an over-target day
+                  // visibly crosses its own dashed tick instead of clipping flat, and
+                  // the tick itself sits a few px clear of the track's top edge
+                  // instead of getting clipped by the track's overflow-hidden.
+                  const scaleMax = Math.max(
+                    ...calorieTrend.map((d) => Math.max(d.calories, d.goal || 0)),
+                    1
+                  ) * 1.22;
+                  const barPct = Math.min(100, (day.calories / scaleMax) * 100);
+                  const tickPct = day.goal > 0 ? Math.min(100, (day.goal / scaleMax) * 100) : null;
+                  return (
+                    <button
+                      key={day.date}
+                      type="button"
+                      onClick={() => setSelectedDate(day.date)}
+                      aria-pressed={isSelected}
+                      aria-label={`${format(parseISO(day.date), 'EEEE, MMM d')} · ${Math.round(day.calories)} kcal`}
+                      className={`min-h-[44px] flex flex-col items-center gap-1 py-1 rounded-lg transition-colors duration-200 [transition-timing-function:var(--ease)] ${
+                        isSelected ? 'glass-inset' : 'hover:bg-charcoal-surface2/60'
+                      }`}
+                    >
+                      <span className={`text-micro font-semibold ${isSelected || isTodayCol ? 'text-ink' : 'text-ink-muted'}`}>
+                        {day.label[0]}
+                      </span>
+                      {/* Track uses the shared `track` material (same token as the
+                          macro bars below) so an empty day reads as a subtle rail,
+                          not a heavy filled box. Selection is carried by a visible
+                          ring on the track itself — independent of whether that
+                          day has any bar fill — so a 0-kcal selected day still
+                          reads as selected. */}
+                      <div
+                        className="relative w-full h-11 rounded-sm bg-track overflow-hidden"
+                        style={isSelected ? { boxShadow: 'inset 0 0 0 1px var(--text-secondary)' } : undefined}
+                      >
+                        <div
+                          className="absolute inset-x-0 bottom-0 rounded-sm"
+                          style={{
+                            height: `${barPct}%`,
+                            background: isSelected ? 'var(--text-primary)' : 'var(--text-faint)',
+                          }}
+                        />
+                        {tickPct != null && (
+                          <span
+                            className="absolute inset-x-0 z-10 border-t-2 border-dashed pointer-events-none"
+                            style={{
+                              bottom: `${tickPct}%`,
+                              // On a selected day at/over goal the bright
+                              // (--text-primary) bar fill reaches the same
+                              // color as a --text-primary tick and swallows
+                              // it. Flip the tick to the page background at
+                              // that point so it still reads as a notch cut
+                              // into the fill, in both themes.
+                              borderColor: isSelected && barPct >= tickPct ? 'var(--color-bg)' : 'var(--text-primary)',
+                            }}
+                          />
+                        )}
+                      </div>
+                      <span className="font-technical text-caption font-semibold tabular-nums text-ink-secondary">
+                        {Math.round(day.calories) || 0}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              )}
+  
+                <div className="surface overflow-hidden">{week}</div>
+              </>
+            )}
+            {view === "timing" && (
+              <>
+            {/* Carb timing: today's carb target split around session(s) — same
+                data WeeklyPlanCard surfaces, mirrored here since this is the
+                page people actually check while eating. Empty on a rest day. */}
+            {(targets.carbWindows || []).length > 0 && (
+              <div className="glass px-4 sm:px-5 py-3.5">
+                <div className="flex items-center gap-2 mb-1.5">
+                  <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
+                  <span className="section-label">Carb Timing</span>
+                </div>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {targets.carbWindows.map((w) => (
+                    <div key={w.label} className="text-caption text-ink-secondary">
+                      <span className="font-technical text-ink">{w.grams}g</span> {w.label}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {!(targets.carbWindows || []).length && <p className="t-meta text-ink-muted px-1">No carb split today (rest day).</p>}
+              <div className="surface overflow-hidden">{timing}</div>
+              </>
+            )}
+            {view === "log" && (<>
 
             {/* Recent/go-to foods rail (mf-app-screens.md Fuel pattern #2,
                 "Hourly Go-Tos"): the page's most-recently-eaten foods as a
@@ -70,83 +187,6 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
             {/* While the 90-day history loads, hold the Recent card's height (~122px)
                 so it popping in doesn't shove the log and the Templates button down
                 mid-tap. */}
-
-            {/* 7-day strip (DESIGN.md/directions "B · Fuel" .wk): a kcal bar per
-                day against a dashed goal tick, today highlighted, tap to select —
-                reuses the same selectedDate state the date-nav pill above drives. */}
-            {calorieTrend.every((d) => !(d.calories > 0)) ? (
-              <p className="text-caption text-ink-muted px-1">Nothing logged this week yet. Your week fills in as you log.</p>
-            ) : (
-            <div className="grid grid-cols-7 gap-1.5">
-              {calorieTrend.map((day) => {
-                const isSelected = day.date === selectedDate;
-                const isTodayCol = day.date === getTodayString();
-                // One shared scale across all 7 days (goal × ~1.2 headroom, or the
-                // tallest day if someone blew way past goal) so an over-target day
-                // visibly crosses its own dashed tick instead of clipping flat, and
-                // the tick itself sits a few px clear of the track's top edge
-                // instead of getting clipped by the track's overflow-hidden.
-                const scaleMax = Math.max(
-                  ...calorieTrend.map((d) => Math.max(d.calories, d.goal || 0)),
-                  1
-                ) * 1.22;
-                const barPct = Math.min(100, (day.calories / scaleMax) * 100);
-                const tickPct = day.goal > 0 ? Math.min(100, (day.goal / scaleMax) * 100) : null;
-                return (
-                  <button
-                    key={day.date}
-                    type="button"
-                    onClick={() => setSelectedDate(day.date)}
-                    aria-pressed={isSelected}
-                    aria-label={`${format(parseISO(day.date), 'EEEE, MMM d')} · ${Math.round(day.calories)} kcal`}
-                    className={`min-h-[44px] flex flex-col items-center gap-1 py-1 rounded-lg transition-colors duration-200 [transition-timing-function:var(--ease)] ${
-                      isSelected ? 'glass-inset' : 'hover:bg-charcoal-surface2/60'
-                    }`}
-                  >
-                    <span className={`text-micro font-semibold ${isSelected || isTodayCol ? 'text-ink' : 'text-ink-muted'}`}>
-                      {day.label[0]}
-                    </span>
-                    {/* Track uses the shared `track` material (same token as the
-                        macro bars below) so an empty day reads as a subtle rail,
-                        not a heavy filled box. Selection is carried by a visible
-                        ring on the track itself — independent of whether that
-                        day has any bar fill — so a 0-kcal selected day still
-                        reads as selected. */}
-                    <div
-                      className="relative w-full h-11 rounded-sm bg-track overflow-hidden"
-                      style={isSelected ? { boxShadow: 'inset 0 0 0 1px var(--text-secondary)' } : undefined}
-                    >
-                      <div
-                        className="absolute inset-x-0 bottom-0 rounded-sm"
-                        style={{
-                          height: `${barPct}%`,
-                          background: isSelected ? 'var(--text-primary)' : 'var(--text-faint)',
-                        }}
-                      />
-                      {tickPct != null && (
-                        <span
-                          className="absolute inset-x-0 z-10 border-t-2 border-dashed pointer-events-none"
-                          style={{
-                            bottom: `${tickPct}%`,
-                            // On a selected day at/over goal the bright
-                            // (--text-primary) bar fill reaches the same
-                            // color as a --text-primary tick and swallows
-                            // it. Flip the tick to the page background at
-                            // that point so it still reads as a notch cut
-                            // into the fill, in both themes.
-                            borderColor: isSelected && barPct >= tickPct ? 'var(--color-bg)' : 'var(--text-primary)',
-                          }}
-                        />
-                      )}
-                    </div>
-                    <span className="font-technical text-caption font-semibold tabular-nums text-ink-secondary">
-                      {Math.round(day.calories) || 0}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            )}
 
             {/* Intake vs pace (DESIGN.md/directions "B · Fuel" .mod/.cols): kcal
                 left leads the module header, then flat 8px eaten/target bars for
@@ -240,25 +280,6 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
             })()}
 
 
-            {/* Carb timing: today's carb target split around session(s) — same
-                data WeeklyPlanCard surfaces, mirrored here since this is the
-                page people actually check while eating. Empty on a rest day. */}
-            {(targets.carbWindows || []).length > 0 && (
-              <div className="glass px-4 sm:px-5 py-3.5">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-                  <span className="section-label">Carb Timing</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {targets.carbWindows.map((w) => (
-                    <div key={w.label} className="text-caption text-ink-secondary">
-                      <span className="font-technical text-ink">{w.grams}g</span> {w.label}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
             {/* Quick-action grid removed: Barcode lives in the Add dialog (Scan)
                 and Recipes in the More sheet, so search owns the one Add path and
                 the top of the page goes straight to the ring → log. */}
@@ -324,7 +345,7 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                 ))}
               </div>
             ) : (
-            <div className="surface px-4 sm:px-5 py-1 rise-in-2">
+            <div className="surface px-4 sm:px-5 rise-in-2">
               {[
                 { mealType: 'breakfast', label: 'Breakfast' },
                 { mealType: 'lunch',     label: 'Lunch' },
@@ -351,38 +372,28 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                   return !earliest || d < earliest ? d : earliest;
                 }, null);
                 return (
-                  <section key={mealType} className={i > 0 ? 'mt-1 pt-1 border-t hairline' : ''}>
-                    <div className="flex items-center gap-2.5 py-3 border-b hairline">
-                      <div className={`w-2 h-2 rounded-full shrink-0 ${hasEntries ? 'bg-ink-secondary' : 'bg-track'}`} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-emph font-semibold text-ink truncate">{label}</span>
-                          {plannedInMeal > 0 && (
-                            <span className="font-technical text-caption font-semibold text-ink-muted shrink-0">+{plannedInMeal} planned</span>
-                          )}
-                          {mealTime && (
-                            <span className="font-technical text-caption font-semibold text-ink-muted shrink-0">{format(mealTime, 'h:mm a')}</span>
-                          )}
-                        </div>
-                        {hasEntries && <MacroInline p={mealP} c={mealC} f={mealF} />}
-                      </div>
-                      {hasEntries && (
-                        <span className="font-technical text-emph font-bold text-ink tabular-nums shrink-0">
-                          {Math.round(mealCals)}<span className="text-caption font-semibold text-ink-muted ml-1">kcal</span>
-                        </span>
-                      )}
-                      {hasEntries && (
-                        <button
-                          onClick={() => { setTemplateEntries(entries); setTemplateMealType(mealType); setShowSaveTemplateDialog(true); }}
-                          className="shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] -mr-2 text-ink-faint hover:text-brand transition-colors duration-200 [transition-timing-function:var(--ease)]"
-                          aria-label="Save meal as template"
-                          title="Save as template"
-                        >
-                          <Bookmark className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-
+                  <Section
+                    key={mealType}
+                    className={i === 3 ? 'border-b-0' : ''}
+                    open={mealOpen[mealType] ?? defaultOpenFor(mealType, entries)}
+                    onOpenChange={(o) => setMealOpen((m) => ({ ...m, [mealType]: o }))}
+                    title={label}
+                    meta={hasEntries
+                      ? `${Math.round(mealCals)} kcal · ${entries.length} ${entries.length === 1 ? 'item' : 'items'}${plannedInMeal > 0 ? ` (${plannedInMeal} planned)` : ''}${mealTime ? ` · ${format(mealTime, 'h:mm a')}` : ''}`
+                      : 'Empty'}
+                    bodyClassName="!pb-s-1"
+                    right={hasEntries ? (
+                      <button
+                        onClick={() => { setTemplateEntries(entries); setTemplateMealType(mealType); setShowSaveTemplateDialog(true); }}
+                        className="shrink-0 flex items-center justify-center min-w-[44px] min-h-[44px] -mr-2 text-ink-faint hover:text-brand transition-colors duration-200 [transition-timing-function:var(--ease)]"
+                        aria-label="Save meal as template"
+                        title="Save as template"
+                      >
+                        <Bookmark className="w-4 h-4" />
+                      </button>
+                    ) : null}
+                  >
+                    {hasEntries && <div className="px-1 pb-s-1"><MacroInline p={mealP} c={mealC} f={mealF} /></div>}
                     {/* Food rows */}
                     {entries.map((entry) => (
                       <div
@@ -501,7 +512,7 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                       <Plus className="w-3.5 h-3.5 text-ink-faint group-hover:text-brand shrink-0" />
                       <span className="text-body font-semibold text-ink-muted group-hover:text-brand">Add to {label.toLowerCase()}</span>
                     </button>
-                  </section>
+                  </Section>
                 );
               })}
             </div>
@@ -510,9 +521,9 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
             {/* One "More" list instead of seven equal-weight buttons; the per-meal
                 Add stays the action. Templates, recipes and ideas share one sheet. */}
             {(() => {
-              const rowCls = "flex w-full min-h-[48px] items-center gap-3 px-4 text-left text-body font-semibold text-ink-secondary hover:text-ink active:bg-charcoal-surface2/60 transition-colors duration-150";
+              const rowCls = "inline-flex min-h-[44px] items-center gap-s-2 px-s-3 rounded-control glass-inset t-meta font-semibold text-ink-secondary hover:text-ink transition-colors duration-150";
               const rows = [
-                { key: 'sheet', label: 'Templates, recipes and ideas', Icon: BookOpen, mobileOnly: true,
+                { key: 'sheet', label: 'Templates & recipes', Icon: BookOpen, mobileOnly: true,
                   aria: 'Recipes: Templates, recipes & ideas',
                   onClick: () => { setSidebarTab('recipes'); setShowMoreSheet(true); } },
                 { key: 'copy', label: 'Copy a day', Icon: Bookmark,
@@ -530,12 +541,12 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                   } },
                 { key: 'stats', label: 'Intake stats', Icon: Calculator, expanded: showIntakeStats,
                   onClick: () => setShowIntakeStats((v) => !v) },
-                ...(foodEntries.length > 0 ? [{ key: 'save', label: 'Save day as template', Icon: Save,
+                ...(foodEntries.length > 0 ? [{ key: 'save', label: 'Save as template', Icon: Save,
                   onClick: () => { setTemplateEntries(foodEntries); setTemplateMealType(null); setShowSaveTemplateDialog(true); } }] : []),
                 { key: 'goals', label: 'Edit goals', Icon: Pencil, onClick: () => setShowGoalsModal(true) },
               ];
               return (
-                <div className="glass divide-y hairline overflow-hidden">
+                <div className="flex flex-wrap gap-s-2">
                   {rows.map(({ key, label, Icon, onClick, aria, expanded, mobileOnly }) => (
                     <button
                       key={key}
@@ -545,11 +556,9 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                       aria-expanded={expanded}
                       className={`${rowCls} ${mobileOnly ? 'lg:hidden' : ''}`}
                     >
-                      <Icon className="w-4 h-4 shrink-0 text-ink-muted" />
-                      <span className="flex-1 min-w-0">{label}</span>
-                      {expanded !== undefined
-                        ? (expanded ? <ChevronUp className="w-4 h-4 text-ink-faint" /> : <ChevronDown className="w-4 h-4 text-ink-faint" />)
-                        : <ChevronRight className="w-4 h-4 text-ink-faint" />}
+                      <Icon className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
+                      <span>{label}</span>
+                      {expanded !== undefined && (expanded ? <ChevronUp className="w-3.5 h-3.5 text-ink-faint" /> : <ChevronDown className="w-3.5 h-3.5 text-ink-faint" />)}
                     </button>
                   ))}
                 </div>
@@ -625,11 +634,11 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
               </div>
             )}
 
-            <div className="pb-2" />
 
             {recentFoods.length > 0 && (
-              <Module label="Recent">
-                <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-5 sm:px-5 [mask-image:linear-gradient(to_right,black_85%,transparent)]">
+              <div>
+                <div className="section-label mb-s-1 px-1">Recent</div>
+                <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6 [mask-image:linear-gradient(to_right,black_85%,transparent)]">
                   {recentFoods.map((entry, i) => (
                     <button
                       key={`${entry.food_name}-${i}`}
@@ -637,7 +646,7 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                       onClick={() => quickRelogFood(entry)}
                       disabled={addFoodMutation.isPending}
                       aria-label={`Log ${entry.food_name} again`}
-                      className="shrink-0 w-[148px] text-left bg-charcoal-surface2 rounded-control px-3 py-2.5 min-h-[44px] active:scale-[0.98] transition-transform duration-fast disabled:opacity-50"
+                      className="shrink-0 w-[136px] text-left bg-charcoal-surface2 rounded-control px-3 py-1.5 min-h-[44px] active:scale-[0.98] transition-transform duration-fast disabled:opacity-50"
                     >
                       <div className="text-body font-semibold text-ink truncate">{entry.food_name}</div>
                       <div className="mt-0.5 flex items-center justify-between text-caption text-ink-muted">
@@ -647,9 +656,9 @@ export default function TrackerBody({ activePhase, addFoodMutation, allFoodEntri
                     </button>
                   ))}
                 </div>
-              </Module>
+              </div>
             )}
-
+            </>)}
           </div>
         </div>
 
