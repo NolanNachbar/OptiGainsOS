@@ -142,9 +142,12 @@ export function Stat({ label, value, unit, delta, reason, size = "md", hue = "no
   );
 }
 
-/* EmptyState: what the engine needs and how long. No illustration, no mascot.
+/* EmptyState
+   Usage: <EmptyState icon={Droplet} title="No water logged" action={<Button>Log water</Button>}>Body text</EmptyState>
+   (`body` prop is an alias for children.)
+   EmptyState: what the engine needs and how long. No illustration, no mascot.
    Optional progress {value, max} and one action. */
-export function EmptyState({ icon: Icon, title, children, progress, action, className = "" }) {
+export function EmptyState({ icon: Icon, title, body, children = body, progress, action, className = "" }) {
   return (
     <div className={cn("flex flex-col items-start gap-2 px-gutter py-8", className)}>
       {Icon && <Icon aria-hidden="true" className="h-5 w-5 text-ink-faint" strokeWidth={1.75} />}

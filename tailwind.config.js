@@ -150,6 +150,14 @@ export default {
         stack: 'var(--space-stack)',
         row: 'var(--space-row)',
         tap: 'var(--space-tap)',
+        // Density scale 4/8/12/16/24/32/48 (goal optigains-ui-density).
+        's-1': '4px', 's-2': '8px', 's-3': '12px', 's-4': '16px',
+        's-6': '24px', 's-8': '32px', 's-12': '48px',
+        card: 'var(--space-card)',
+      },
+      maxWidth: {
+        page: 'var(--page-max)',
+        'page-wide': 'var(--page-max-wide)',
       },
       minHeight: { tap: 'var(--space-tap)' },
       minWidth: { tap: 'var(--space-tap)' },
