@@ -51,7 +51,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
   // Next upcoming meal opens; so does any meal holding an entry logged in the
   // last few minutes (you just added it, you want to see it). Others collapse.
   const defaultOpenFor = (mealType, entries) =>
-    mealType === upcoming || entries.some(isFreshEntry) ||
+    mealType === upcoming || eatenOnly(entries).some(isFreshEntry) ||
     (!upcoming && mealType === ['breakfast', 'lunch', 'dinner', 'snack'].find((m) => mealGroups[m]?.length));
   return (
     <>
