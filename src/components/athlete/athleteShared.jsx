@@ -9,9 +9,9 @@ import { Badge } from "@/components/ui/badge";
 export function StallBadge({ risk, rate }) {
   if (risk == null) return null;
   const gaining = Number(rate) > 0;
-  if (isStalled(risk, rate)) return <Badge className="bg-warn/15 text-warn border-none text-caption">Stalled</Badge>;
-  if (risk >= 0.4) return <Badge className="bg-charcoal-surface2 text-muted-2 border-none text-caption">{gaining ? "Slowing" : "Watch"}</Badge>;
-  return <Badge className="bg-teal/15 text-teal border-none text-caption">Progressing</Badge>;
+  if (isStalled(risk, rate)) return <Badge className="bg-warn/15 text-warn border-none t-meta">Stalled</Badge>;
+  if (risk >= 0.4) return <Badge className="bg-charcoal-surface2 text-muted-2 border-none t-meta">{gaining ? "Slowing" : "Watch"}</Badge>;
+  return <Badge className="bg-teal/15 text-teal border-none t-meta">Progressing</Badge>;
 }
 
 export function FatigueColor({ score }) {
@@ -23,7 +23,7 @@ export function SectionHeader({ icon: Icon, title, color = "text-teal" }) {
   return (
     <div className="flex items-center gap-2 mb-4">
       <Icon className={`w-3.5 h-3.5 ${color}`} />
-      <h2 className="text-micro text-ink">{title}</h2>
+      <h2 className="t-meta text-ink">{title}</h2>
     </div>
   );
 }

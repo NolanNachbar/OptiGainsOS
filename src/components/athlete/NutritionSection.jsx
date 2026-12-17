@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 
 export default function NutritionSection({ data, targets }) {
-  if (!data) return <p className="text-xs font-semibold text-muted-2">No nutrition data computed yet.</p>;
+  if (!data) return <p className="t-meta font-semibold text-muted-2">No nutrition data computed yet.</p>;
 
   const {
     phase,
@@ -39,11 +39,11 @@ export default function NutritionSection({ data, targets }) {
     <div className="space-y-4">
       {/* Phase + on-track badge */}
       <div className="flex items-center gap-3">
-        <span className={`text-sm font-extrabold ${phaseColor}`}>
+        <span className={`t-body font-extrabold ${phaseColor}`}>
           {phase ?? "--"}
         </span>
         {on_track != null && (
-          <Badge className={`border-none text-caption ${on_track ? "bg-teal/15 text-teal" : "bg-bad/15 text-bad"}`}>
+          <Badge className={`border-none t-meta ${on_track ? "bg-teal/15 text-teal" : "bg-bad/15 text-bad"}`}>
             {on_track ? "On Track" : "Off Track"}
           </Badge>
         )}
@@ -51,7 +51,7 @@ export default function NutritionSection({ data, targets }) {
 
       {/* Calorie adherence */}
       <div>
-        <div className="flex items-center justify-between text-xs mb-1">
+        <div className="flex items-center justify-between t-meta mb-1">
           <span className="font-bold text-secondary">Calories (7d avg)</span>
           <span className="font-technical text-ink font-bold">
             {avgCal ? Math.round(avgCal).toLocaleString() : "--"}
@@ -75,7 +75,7 @@ export default function NutritionSection({ data, targets }) {
 
       {/* Protein */}
       <div>
-        <div className="flex items-center justify-between text-xs mb-1">
+        <div className="flex items-center justify-between t-meta mb-1">
           <span className="font-bold text-secondary">Protein (7d avg)</span>
           <span className="font-technical text-ink font-bold">
             {avg_protein_7d != null ? `${Math.round(avg_protein_7d)}g` : "--"}
@@ -96,11 +96,11 @@ export default function NutritionSection({ data, targets }) {
 
       {/* Weight trend */}
       <div className="flex items-center justify-between bg-charcoal-surface2 rounded-control px-3 py-2">
-        <span className="text-micro text-ink-muted flex items-center gap-1.5">
+        <span className="t-meta text-ink-muted flex items-center gap-1.5">
           <i className="w-[5px] h-[5px] rounded-full shrink-0 bg-violet" />
           Weight Trend
         </span>
-        <span className={`font-technical text-sm font-extrabold ${weightTrendColor}`}>
+        <span className={`font-technical t-body font-extrabold ${weightTrendColor}`}>
           {weight_trend_lbs_per_week != null
             ? `${weight_trend_lbs_per_week > 0 ? "+" : ""}${weight_trend_lbs_per_week} lbs/wk`
             : "Not enough data"}

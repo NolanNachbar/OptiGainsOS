@@ -86,7 +86,7 @@ function FeedbackLine({ feedback }) {
   if (feedback.status !== "ok") {
     const n = Math.min(feedback.n_with || 0, feedback.n_without || 0);
     return (
-      <p className="text-caption text-ink-muted">
+      <p className="t-meta text-ink-muted">
         {`Not enough data yet: ${n} of ${FEEDBACK_MIN_DAYS} days in each arm (with / without intra-lift carbs).`}
       </p>
     );
@@ -97,7 +97,7 @@ function FeedbackLine({ feedback }) {
   if (typeof d === "number") parts.push(`late-set rep drop ${d > 0 ? "+" : ""}${d.toFixed(1)} pts`);
   if (typeof p === "number") parts.push(`run efficiency ${p > 0 ? "+" : ""}${p.toFixed(2)} m/beat`);
   return (
-    <p className="text-caption text-ink-secondary">
+    <p className="t-meta text-ink-secondary">
       Days with intra-lift carbs vs without ({feedback.n_with} / {feedback.n_without}): {parts.join(", ") || "no measurable difference"}.{" "}
       <span className="text-ink-muted">{feedback.note || "association, not causal"}</span>
     </p>
@@ -112,25 +112,25 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
       <ol className="relative space-y-3 border-l border-charcoal-border ml-[2.75rem]">
         {timeline.map((s, i) => (
           <li key={s.id} className="relative pl-3">
-            <span className="absolute -left-[2.9rem] top-0 w-10 text-right font-technical text-micro text-ink-muted tabular-nums">{s.time}</span>
+            <span className="absolute -left-[2.9rem] top-0 w-10 text-right font-technical t-meta text-ink-muted tabular-nums">{s.time}</span>
             <span aria-hidden className={`absolute -left-[4px] top-1 h-2 w-2 rounded-full ${s.why?.tier === "STRONG" ? "bg-brand" : "bg-charcoal-border"}`} />
             <div className="flex items-center gap-2">
-              <span className="text-caption font-semibold text-ink flex-1">{s.label}</span>
+              <span className="t-meta font-semibold text-ink flex-1">{s.label}</span>
               {s.why?.tier && <Badge variant={TIER_VARIANT[s.why.tier]} className={`shrink-0 ${TIER_CLASS[s.why.tier] || ""}`}>{s.why.tier}</Badge>}
             </div>
             {/* Same why as the slot above: say it once, the badge still marks the tier. */}
             {s.why?.text && s.why.text !== timeline[i - 1]?.why?.text && (
-              <p className="text-micro text-ink-muted mt-0.5 text-pretty">{s.why.text}</p>
+              <p className="t-meta text-ink-muted mt-0.5 text-pretty">{s.why.text}</p>
             )}
             <ul className="mt-1">
               {s.rows.map((r) => (
-                <li key={r.food_name} className="flex items-baseline gap-2 text-caption py-px">
+                <li key={r.food_name} className="flex items-baseline gap-2 t-meta py-px">
                   <span className="text-ink-secondary flex-1 min-w-0 break-words">{r.food_name}</span>
                   <span className="shrink-0 font-technical text-ink-muted tabular-nums">{`${r.serving_size} g`}</span>
                 </li>
               ))}
             </ul>
-            <div className="mt-1 flex gap-3 font-technical text-micro tabular-nums">
+            <div className="mt-1 flex gap-3 font-technical t-meta tabular-nums">
               <span className="text-coral">{Math.round(s.protein)}p</span>
               <span className="text-carb">{Math.round(s.carbs)}c</span>
               {s.protein >= 8 && (
@@ -141,7 +141,7 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
         ))}
       </ol>
       {relaxed.length > 0 && (
-        <p className="ml-[3.5rem] text-caption text-ink-muted">
+        <p className="ml-[3.5rem] t-meta text-ink-muted">
           <span className="text-ink-secondary">Relaxed to hit macros:</span> {relaxed.map((id) => ruleText(id) || id).join(" ")}
         </p>
       )}
@@ -170,7 +170,7 @@ export function TodaySlotTimeline() {
   if (!day?.rows.length) return null;
   return (
     <div className="border-t border-charcoal-border">
-      <div className="px-3.5 pt-3 text-micro font-semibold text-ink-faint">Fuel timing, rest of today</div>
+      <div className="px-3.5 pt-3 t-meta font-semibold text-ink-faint">Fuel timing, rest of today</div>
       <SlotTimeline rows={day.rows} schedule={day.schedule} relaxed={day.relaxed} feedback={dayContext?.fuelFeedback?.[today]} />
     </div>
   );

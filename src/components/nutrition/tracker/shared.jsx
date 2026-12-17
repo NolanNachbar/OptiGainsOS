@@ -38,7 +38,7 @@ export const getEatenAt = (loggingMode, mealType, dateStr) => {
 // "Eating it right now" vs "logging it earlier" segmented toggle — governs
 // eaten_at on the entries this dialog creates.
 export const LoggingModeToggle = ({ value, onChange }) => (
-  <div className="inline-flex rounded-lg surface-2 p-0.5 text-caption">
+  <div className="inline-flex rounded-lg surface-2 p-0.5 t-meta">
     {[["now", "Eating now"], ["earlier", "Logging earlier"]].map(([id, label]) => (
       <button
         key={id}
@@ -58,7 +58,7 @@ export const LoggingModeToggle = ({ value, onChange }) => (
 // (kcal=gold, P=coral, C=carb, F=fat) so the result list reads with the same
 // color grammar as the summary tiles. Dot separators stay faint ink.
 export const MacroResultLine = ({ cal, p, c, f, per100g = false }) => (
-  <div className="flex flex-wrap gap-x-1.5 mt-0.5 text-caption font-technical tabular-nums">
+  <div className="flex flex-wrap gap-x-1.5 mt-0.5 t-meta font-technical tabular-nums">
     <span className="text-ink">{Math.round(cal)} kcal{per100g ? ' / 100g' : ''}</span>
     <span className="text-ink-faint">·</span>
     <span className="text-coral">P {Math.round(p)}g</span>
@@ -77,7 +77,7 @@ export const MacroResultLine = ({ cal, p, c, f, per100g = false }) => (
 // radius / hover-accent overrides. Documented here rather than in index.css since
 // this surface owns only FoodTracker.jsx.
 export const GHOST_DASHED =
-  "flex items-center justify-center gap-1.5 min-h-[44px] border border-dashed border-charcoal-border text-caption font-semibold text-ink-muted transition-all duration-200 [transition-timing-function:var(--ease)]";
+  "flex items-center justify-center gap-1.5 min-h-[44px] border border-dashed border-charcoal-border t-meta font-semibold text-ink-muted transition-all duration-200 [transition-timing-function:var(--ease)]";
 
 // Default neutral hover for the dashed ghost; the desktop "Set up TDEE / Edit
 // goals" affordance swaps this for a teal action-hover instead.
@@ -162,7 +162,7 @@ export async function fnErrorMessage(error) {
 export const MacroInline = ({ p, c, f, fields = false }) => {
   const n = (v, key) => (fields ? <span data-field={key}>{Math.round(v)}</span> : Math.round(v));
   return (
-    <span className="font-technical text-caption font-semibold tabular-nums whitespace-nowrap">
+    <span className="font-technical t-meta font-semibold tabular-nums whitespace-nowrap">
       <span className="text-coral">{n(p, "protein")}P</span>{" "}
       <span className="text-carb">{n(c, "carbs")}C</span>{" "}
       <span className="text-fat">{n(f, "fats")}F</span>
@@ -206,12 +206,12 @@ export function GoalsFormContent({
                 {/* One hero number: the saved Daily Calories goal (kcal owns
                     gold). The phase target demotes to a muted reference line. */}
                 <div className="mt-2 flex items-baseline gap-1.5">
-                  <span className="type-display text-ink text-display tabular-nums">
+                  <span className="type-display text-ink t-page tabular-nums">
                     {(profile?.daily_calorie_goal || goalForm?.calories || phaseCalories).toLocaleString()}
                   </span>
-                  <span className="text-caption font-semibold text-ink-muted">cal/day</span>
+                  <span className="t-meta font-semibold text-ink-muted">cal/day</span>
                 </div>
-                <div className="text-caption text-ink-muted mt-0.5 tabular-nums">
+                <div className="t-meta text-ink-muted mt-0.5 tabular-nums">
                   Phase target {phaseCalories.toLocaleString()} cal/day
                 </div>
               </div>
@@ -224,7 +224,7 @@ export function GoalsFormContent({
                 coral reserved for the Sync Goals action (SYS-09c). */}
             {goalsOutOfSync && (
               <div className="flex items-center justify-between gap-3 pt-1 border-t hairline">
-                <p className="text-caption text-ink-secondary">
+                <p className="t-meta text-ink-secondary">
                   Your saved goals ({(profile?.daily_calorie_goal || 0).toLocaleString()} cal) don't match your phase target.
                 </p>
                 <Button type="button" variant="volt" size="sm" className="min-h-[44px] shrink-0"
@@ -305,7 +305,7 @@ export function GoalsFormContent({
           onChange={(e) => setFiberGoal(e.target.value)}
           placeholder={String(fiberDefault)}
         />
-        <p className="text-caption text-ink-faint">
+        <p className="t-meta text-ink-faint">
           Leave blank to track 14 g per 1,000 kcal (
           {fiberDefault} g at your current calorie target).
         </p>

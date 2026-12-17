@@ -15,7 +15,7 @@ export default function AdaptiveEnginePanel({ date }) {
     return (
       <Card className="mb-4">
         <CardHeader className="pb-2 pt-4 px-5">
-          <CardTitle className="text-micro text-ink-muted flex items-center gap-2 normal-case">
+          <CardTitle className="t-meta text-ink-muted flex items-center gap-2 normal-case">
             <Cpu className="w-3.5 h-3.5 text-teal" /> Adaptive Engine
           </CardTitle>
         </CardHeader>
@@ -60,43 +60,43 @@ export default function AdaptiveEnginePanel({ date }) {
   return (
     <Card className="mb-4 rise-in">
       <CardHeader className="pb-2 pt-4 px-5">
-        <CardTitle className="text-micro text-ink-muted flex items-center gap-2 normal-case">
+        <CardTitle className="t-meta text-ink-muted flex items-center gap-2 normal-case">
           <Cpu className="w-3.5 h-3.5 text-teal" /> Adaptive Engine
         </CardTitle>
       </CardHeader>
       <CardContent className="px-5 pb-4">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className="bg-charcoal-surface2 rounded-control px-3 py-2.5 text-center">
-            <div className="text-micro text-ink-muted flex items-center justify-center gap-1.5 mb-1">
+            <div className="t-meta text-ink-muted flex items-center justify-center gap-1.5 mb-1">
               <i className="w-[5px] h-[5px] rounded-full bg-teal" /> VDOT
             </div>
             <div className="font-technical text-xl font-extrabold text-ink">{vdot != null ? Number(vdot).toFixed(1) : "--"}</div>
             {vdotTrend != null && Math.abs(vdotTrend) >= 0.05 && (
-              <div className={`font-technical text-caption font-bold ${vdotTrend >= 0 ? "text-teal" : "text-muted-2"}`}>
+              <div className={`font-technical t-meta font-bold ${vdotTrend >= 0 ? "text-teal" : "text-muted-2"}`}>
                 {vdotTrend >= 0 ? "▲" : "▼"} {Math.abs(vdotTrend).toFixed(1)}
               </div>
             )}
           </div>
           <div className="bg-charcoal-surface2 rounded-control px-3 py-2.5 text-center">
-            <div className="text-micro text-ink-muted mb-1">Personalization</div>
-            <div className="text-sm font-bold text-ink mt-1.5">{personalization}</div>
+            <div className="t-meta text-ink-muted mb-1">Personalization</div>
+            <div className="t-body font-bold text-ink mt-1.5">{personalization}</div>
           </div>
           <div className="bg-charcoal-surface2 rounded-control px-3 py-2.5 text-center">
-            <div className="text-micro text-ink-muted mb-1">Model Confidence</div>
+            <div className="t-meta text-ink-muted mb-1">Model Confidence</div>
             <div className="font-technical text-xl font-extrabold text-ink">{confidence != null ? `${Math.round(confidence * 100)}%` : "--"}</div>
           </div>
           <div className="bg-charcoal-surface2 rounded-control px-3 py-2.5 text-center">
-            <div className="text-micro text-ink-muted mb-1">Interference</div>
-            <div className="text-sm font-bold text-ink mt-1.5">{prescription?.interference?.interference_level || "--"}</div>
+            <div className="t-meta text-ink-muted mb-1">Interference</div>
+            <div className="t-body font-bold text-ink mt-1.5">{prescription?.interference?.interference_level || "--"}</div>
           </div>
         </div>
 
         {/* What the engine has learned about you (RLS constants + volume probe) */}
         {(tauFat != null || probe) && (
           <div className="mt-4 pt-3 border-t hairline space-y-1.5">
-            <div className="text-micro text-ink-muted">Learnings</div>
+            <div className="t-meta text-ink-muted">Learnings</div>
             {tauFat != null && (
-              <p className="text-xs font-semibold text-secondary">
+              <p className="t-meta font-semibold text-secondary">
                 Fatigue clears in <span className="font-technical font-extrabold text-ink">{tauFat.toFixed(0)}d</span>
                 <span className="text-faint"> (pop. avg 15d)</span>
                 {tauFit != null && <>, fitness decays over <span className="font-technical font-extrabold text-ink">{tauFit.toFixed(0)}d</span><span className="text-faint"> (pop. 45d)</span></>}
@@ -104,7 +104,7 @@ export default function AdaptiveEnginePanel({ date }) {
               </p>
             )}
             {probe && (
-              <p className="text-xs font-semibold text-secondary">
+              <p className="t-meta font-semibold text-secondary">
                 Volume probe: <span className="text-ink font-bold">{String(probe.muscle).replace(/_/g, " ")}</span>
                 <span className="text-faint"> · {probe.pulls} test{probe.pulls === 1 ? "" : "s"}</span>
                 {probe.reward != null && Number.isFinite(probe.reward) && (

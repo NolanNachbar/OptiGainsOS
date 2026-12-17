@@ -380,15 +380,15 @@ export default function WeeklySchedule() {
                 chevron={!isRest && !log && !isCurrentDay}
                 leading={
                   <span className={cn("w-[38px] text-center tabular-nums", isCurrentDay ? "text-ink" : "text-ink-muted")}>
-                    <span className="block text-caption font-medium">{format(day, "EEE")}</span>
-                    <span className="block text-emph font-semibold">{format(day, "d")}</span>
+                    <span className="block t-meta font-medium">{format(day, "EEE")}</span>
+                    <span className="block t-body font-semibold">{format(day, "d")}</span>
                   </span>
                 }
                 title={<span className={cn(isRest && "text-ink-muted font-normal", log && "text-ink-secondary")}>{isRest ? "Rest" : splitDayTitle(detail).name || "Session"}</span>}
                 detail={!isRest ? (splitDayTitle(detail).meta || (showType ? TYPE_LABELS[type] : undefined)) : undefined}
                 trailing={
                   isCurrentDay && !isRest && !log ? (
-                    <span className="text-caption font-semibold text-charcoal bg-ink rounded-pill px-2.5 py-1">Today</span>
+                    <span className="t-meta font-semibold text-charcoal bg-ink rounded-pill px-2.5 py-1">Today</span>
                   ) : log && !isSelected ? (
                     <CheckCircle2 aria-label="Logged" className="w-4 h-4 text-leaf" />
                   ) : null
@@ -513,7 +513,7 @@ export default function WeeklySchedule() {
                 <Card key={`c${idx}`}>
                   <CardHeader className="pb-1">
                     <SectionLabel>{isTwoADay ? "PM, Run" : "Cardio"}</SectionLabel>
-                    {isTwoADay && <p className="text-caption text-ink-muted">About 6 h after the AM session</p>}
+                    {isTwoADay && <p className="t-meta text-ink-muted">About 6 h after the AM session</p>}
                   </CardHeader>
                   {runs.map((ex, j) => {
                     const name = ex.title || `${ex.zone || 'Z2'} ${ex.activity_type || 'run'}`;
@@ -577,8 +577,8 @@ export default function WeeklySchedule() {
                       <div key={muscle} className="px-gutter py-2 border-t border-charcoal-borderSoft">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
                           <span className="text-body text-ink capitalize truncate">{muscle.replace(/_/g, " ")}</span>
-                          <span className="text-emph tabular-nums text-ink shrink-0">
-                            {sets} <span className="text-caption font-normal text-ink-muted">sets</span>
+                          <span className="t-body tabular-nums text-ink shrink-0">
+                            {sets} <span className="t-meta font-normal text-ink-muted">sets</span>
                           </span>
                         </div>
                         <div className="h-1 bg-track rounded-pill overflow-hidden">
@@ -593,7 +593,7 @@ export default function WeeklySchedule() {
                       <button
                         onClick={() => setShowAllMuscles(v => !v)}
                         aria-expanded={showAllMuscles}
-                        className="w-full min-h-tap flex items-center justify-center text-caption text-ink-muted hover:text-ink border-t border-charcoal-borderSoft transition-colors duration-base"
+                        className="w-full min-h-tap flex items-center justify-center t-meta text-ink-muted hover:text-ink border-t border-charcoal-borderSoft transition-colors duration-base"
                       >
                         {showAllMuscles ? "Show less" : `Show all ${muscleVolume.length}`}
                       </button>

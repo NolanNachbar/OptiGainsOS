@@ -51,7 +51,7 @@ export default function MuscleHeatMap({ data = [], className = "", view: control
       </div>
 
       {/* Load legend */}
-      <div className="flex items-center gap-2 text-caption text-ink-muted shrink-0">
+      <div className="flex items-center gap-2 t-meta text-ink-muted shrink-0">
         <span>Low</span>
         <div className="flex h-2 w-16 rounded-pill overflow-hidden bg-track">
           <div className="flex-1" style={{ background: colors[0] }} />

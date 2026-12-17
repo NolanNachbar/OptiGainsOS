@@ -66,8 +66,8 @@ export default function Train() {
         >
           <Play className={`w-4 h-4 shrink-0 ${resumePath ? "text-brand" : "text-ink-muted"}`} aria-hidden="true" />
           <span className="flex-1 min-w-0">
-            <span className="block text-emph truncate">{resumePath ? "Resume workout" : isRestDay ? "Rest day" : "Today's session"}</span>
-            <span className="block text-caption text-ink-muted truncate">
+            <span className="block t-body truncate">{resumePath ? "Resume workout" : isRestDay ? "Rest day" : "Today's session"}</span>
+            <span className="block t-meta text-ink-muted truncate">
               {resumePath ? "Pick up where you left off." : isRestDay ? "Nothing scheduled. Log recovery on Today." : "Check in, then start."}
             </span>
           </span>
@@ -78,8 +78,8 @@ export default function Train() {
         <PageContainer wide={activeTab !== "schedule"} className="pt-2">
           <div className="flex items-center justify-between gap-3 py-row border-b border-charcoal-borderSoft">
             <div className="min-w-0">
-              <span className="text-micro text-ink-muted block">Active program</span>
-              <span className="text-emph text-ink truncate block">{activeEnrollment.program.title}</span>
+              <span className="t-meta text-ink-muted block">Active program</span>
+              <span className="t-body text-ink truncate block">{activeEnrollment.program.title}</span>
             </div>
             <Link
               to={`/program-builder?edit=${activeEnrollment.program.id}`}

@@ -47,7 +47,7 @@ export default function TrackerDateBar({ totals, targets, changeDate, isViewingT
           {!isViewingToday && (
             <button
               onClick={() => setSelectedDate(getTodayString())}
-              className="text-caption font-semibold text-ink-secondary hover:text-ink glass-inset px-2.5 h-11 ml-1 flex items-center transition-colors duration-200 [transition-timing-function:var(--ease)]"
+              className="t-meta font-semibold text-ink-secondary hover:text-ink glass-inset px-2.5 h-11 ml-1 flex items-center transition-colors duration-200 [transition-timing-function:var(--ease)]"
             >
               Today
             </button>
@@ -91,25 +91,19 @@ export default function TrackerDateBar({ totals, targets, changeDate, isViewingT
               </button>
             </>
           )}
-          {/* Coral discipline: the sticky-bar 'Add Food' is desktop-only. On
-              mobile it lives behind the dock's raised '+' -> Log Food
-              (QuickAddMenu.jsx), which navigates to
-              /food-tracker?addFood=true and opens this same dialog (see the
-              addFood searchParams effect above) -- this page no longer
-              renders its own FAB. It used to (a bottom-right coral '+'), but
-              the dock's own unconditional '+' made that a second, redundant
-              Add-Food affordance showing on screen at once (r5 review,
-              major). */}
+          {/* Desktop-only: on mobile the dock's raised '+' -> Log Food
+              (QuickAddMenu.jsx) is the one Add Food path; it navigates to
+              /food-tracker?addFood=true and opens this same dialog. */}
           {!showAddDialog && (
             <Button
               variant="volt"
               size="lg"
               onClick={() => { resetForm(); setShowAddDialog(true); }}
               aria-label="Add Food"
-              className="max-lg:px-3"
+              className="max-lg:hidden"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span className="max-sm:sr-only">Add Food</span>
+              <span>Add Food</span>
             </Button>
           )}
 

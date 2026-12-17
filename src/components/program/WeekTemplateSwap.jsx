@@ -84,7 +84,7 @@ export default function WeekTemplateSwap({ programId, weekDates, today }) {
   return (
     <>
       <div className="flex items-center justify-between gap-2 mb-3 px-1">
-        <span className="text-caption text-ink-muted truncate">
+        <span className="t-meta text-ink-muted truncate">
           {activeTemplate ? <>Running <span className="text-ink">{activeTemplate}</span> this week</> : "Engine plan"}
         </span>
         <div className="flex gap-2 shrink-0">
@@ -128,8 +128,8 @@ export default function WeekTemplateSwap({ programId, weekDates, today }) {
                   folder === f.folder ? "border-brand bg-charcoal-surface2" : "border-charcoal-border"
                 )}
               >
-                <span className="block text-emph">{f.folder}</span>
-                <span className="block text-caption text-ink-muted truncate">{f.workouts.map((w) => w.title).join(" · ")}</span>
+                <span className="block t-body">{f.folder}</span>
+                <span className="block t-meta text-ink-muted truncate">{f.workouts.map((w) => w.title).join(" · ")}</span>
               </button>
             ))}
           </div>
@@ -140,8 +140,8 @@ export default function WeekTemplateSwap({ programId, weekDates, today }) {
                 <p className="text-body text-ink-muted">No days left in this week to plan.</p>
               ) : (
                 <>
-                  <p className="text-micro text-ink-muted mb-2">Engine plan to template</p>
-                  <ul className="space-y-2 text-caption">
+                  <p className="t-meta text-ink-muted mb-2">Engine plan to template</p>
+                  <ul className="space-y-2 t-meta">
                     {plan.map(({ row, workout }) => (
                       <li key={row.id} className="flex justify-between gap-3">
                         <span className="text-ink-muted shrink-0">{format(parseISO(row.scheduled_date), "EEE MMM d")}</span>
@@ -153,7 +153,7 @@ export default function WeekTemplateSwap({ programId, weekDates, today }) {
                       </li>
                     ))}
                   </ul>
-                  <p className="text-caption text-ink-muted mt-3">
+                  <p className="t-meta text-ink-muted mt-3">
                     Limited to {plan.length} day{plan.length === 1 ? "" : "s"}: days already trained or started stay as logged.
                   </p>
                 </>

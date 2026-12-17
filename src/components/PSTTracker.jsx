@@ -22,13 +22,13 @@ const PST_TARGETS = {
 };
 
 // Shared section-header pattern (mirrors the SectionHeader in AthleteState):
-// hue-coded icon + text-micro font-semibold tracking-[0.08em] text-ink-muted heading. Kept local since the AthleteState
+// hue-coded icon + t-meta font-semibold tracking-[0.08em] text-ink-muted heading. Kept local since the AthleteState
 // copy is not exported; markup is intentionally identical so siblings match.
 function SectionHeader({ icon: Icon, title, color = "text-teal" }) {
   return (
     <div className="flex items-center gap-2">
       <Icon className={`w-3.5 h-3.5 ${color}`} />
-      <h2 className="text-micro font-semibold tracking-[0.08em] text-ink">{title}</h2>
+      <h2 className="t-meta font-semibold tracking-[0.08em] text-ink">{title}</h2>
     </div>
   );
 }
@@ -43,9 +43,9 @@ function fmtTime(seconds) {
 function PSTBar({ event, value }) {
   const cfg = PST_TARGETS[event];
   if (!value) return (
-    <div className="flex items-center justify-between text-sm mb-3">
+    <div className="flex items-center justify-between t-body mb-3">
       <span className="text-muted-2 font-semibold w-28">{cfg.label}</span>
-      <span className="text-muted-2 font-semibold text-xs">Not logged</span>
+      <span className="text-muted-2 font-semibold t-meta">Not logged</span>
     </div>
   );
 
@@ -69,7 +69,7 @@ function PSTBar({ event, value }) {
 
   return (
     <div className="mb-3">
-      <div className="flex items-center justify-between text-xs mb-1">
+      <div className="flex items-center justify-between t-meta mb-1">
         <span className="text-secondary font-bold">{cfg.label}</span>
         <span className={`font-technical font-bold ${hue.text}`}>
           {display} <span className="text-muted-2 font-semibold">/ target {targetDisplay}</span>
@@ -133,13 +133,13 @@ function TimeField({ unit, value, onChange, disabled, max, placeholder = "0" }) 
         />
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-secondary tabular-nums"
+          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 t-meta font-semibold text-secondary tabular-nums"
         >
           {unit}
         </span>
       </div>
       {clamped && cap != null && (
-        <p className="mt-1 text-caption font-semibold text-muted-2 tabular-nums">Max {cap}</p>
+        <p className="mt-1 t-meta font-semibold text-muted-2 tabular-nums">Max {cap}</p>
       )}
     </div>
   );
@@ -213,26 +213,26 @@ export default function PSTTracker() {
     <Card className="bg-charcoal-surface border border-charcoal-border transition-colors duration-base hover:bg-charcoal-surface2">
       <CardHeader className="pb-2 pt-4 px-5">
         <div className="flex items-center justify-between gap-2">
-          {/* Shared SectionHeader pattern (icon + text-micro font-semibold tracking-[0.08em] text-ink),
+          {/* Shared SectionHeader pattern (icon + t-meta font-semibold tracking-[0.08em] text-ink),
               matching the AthleteState sibling cards, with Log Test kept as a
               trailing action. Waves carries the endurance hue (teal). */}
           <SectionHeader icon={Waves} title="PST Performance" />
-          <Button variant="ghost" size="sm" className="min-h-[44px] gap-1 text-xs px-4" onClick={() => setShowForm(true)}>
+          <Button variant="ghost" size="sm" className="min-h-[44px] gap-1 t-meta px-4" onClick={() => setShowForm(true)}>
             <Plus className="w-3.5 h-3.5" /> Log Test
           </Button>
         </div>
         {latest?.test_date && (
-          <p className="font-technical text-caption font-semibold text-muted-2 mt-1">Last tested: {format(parseISO(latest.test_date), "MMM d, yyyy")}</p>
+          <p className="font-technical t-meta font-semibold text-muted-2 mt-1">Last tested: {format(parseISO(latest.test_date), "MMM d, yyyy")}</p>
         )}
       </CardHeader>
       <CardContent className="px-5 pb-4">
         {isLoading ? (
-          <p className="text-xs font-semibold text-muted-2">Loading…</p>
+          <p className="t-meta font-semibold text-muted-2">Loading…</p>
         ) : !latest ? (
           <div className="text-center py-4">
             <Trophy className="w-8 h-8 mx-auto text-faint mb-2" />
-            <p className="text-sm font-semibold text-muted-2">No PST tests logged.</p>
-            <p className="text-xs font-semibold text-faint mt-1">Log a test and your results appear here.</p>
+            <p className="t-body font-semibold text-muted-2">No PST tests logged.</p>
+            <p className="t-meta font-semibold text-faint mt-1">Log a test and your results appear here.</p>
           </div>
         ) : (
           <>
@@ -245,8 +245,8 @@ export default function PSTTracker() {
             {/* Comparison with previous */}
             {prev && (
               <div className="mt-3 pt-3 border-t hairline">
-                <p className="text-micro font-semibold tracking-[0.08em] text-ink-muted mb-2">vs previous ({format(parseISO(prev.test_date), "MMM d, yyyy")})</p>
-                <div className="grid grid-cols-5 gap-1 text-center text-caption">
+                <p className="t-meta font-semibold tracking-[0.08em] text-ink-muted mb-2">vs previous ({format(parseISO(prev.test_date), "MMM d, yyyy")})</p>
+                <div className="grid grid-cols-5 gap-1 text-center t-meta">
                   {[
                     { label: "Swim", cur: latest.swim_seconds, prv: prev.swim_seconds, lower: true },
                     { label: "Push", cur: latest.pushups,      prv: prev.pushups,      lower: false },

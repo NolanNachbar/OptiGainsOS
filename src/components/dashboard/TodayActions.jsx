@@ -157,7 +157,7 @@ export default function TodayActions({ today, briefActions = [], isError = false
   const total = todos.length;
 
   if (isError) return (
-    <div className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 pt-3 pb-3 text-sm text-bad">Could not load today's actions</div>
+    <div className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 pt-3 pb-3 t-body text-bad">Could not load today's actions</div>
   );
 
   return (
@@ -176,7 +176,7 @@ export default function TodayActions({ today, briefActions = [], isError = false
         </Button>
       </div>
       {total === 0 && !adding && (
-        <p className="text-xs text-faint py-2">No actions yet. Tap + to add one.</p>
+        <p className="t-meta text-faint py-2">No actions yet. Tap + to add one.</p>
       )}
       {total > 0 && (
         <div className="h-1 bg-track rounded-full mt-2.5">
@@ -203,7 +203,7 @@ export default function TodayActions({ today, briefActions = [], isError = false
                   : <Circle className="w-4 h-4" />
                 }
               </button>
-              <span className={`flex-1 min-w-0 [overflow-wrap:anywhere] text-sm font-semibold leading-normal ${todo.completed ? "line-through text-muted-2" : "text-secondary"}`}>
+              <span className={`flex-1 min-w-0 [overflow-wrap:anywhere] t-body font-semibold leading-normal ${todo.completed ? "line-through text-muted-2" : "text-secondary"}`}>
                 {todo.text}
               </span>
               {todo.source === "ai_generated" && (
@@ -231,7 +231,7 @@ export default function TodayActions({ today, briefActions = [], isError = false
                 if (e.key === "Escape") { setAdding(false); setNewText(""); }
               }}
               placeholder="Add a task..."
-              className="text-sm flex-1"
+              className="t-body flex-1"
               maxLength={500}
             />
             <Button
