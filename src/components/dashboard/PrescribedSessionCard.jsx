@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button, ReasonLine } from "@/components/ui";
+import { Button, ReasonLine, StickyActionBar } from "@/components/ui";
 import { useTodayPrescription } from "@/hooks/useEngineQueries";
 import { useCardioCompletions } from "@/hooks/useCardioCompletions";
 import { useTodayGarminCardio } from "@/hooks/useTodayGarminCardio";
@@ -409,6 +409,10 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
       estMinutes && `~${estMinutes} min`,
     ].filter(Boolean).join(" · ");
 
+    const startPlanned = () => beginSession(programHref || "/quick-workout", programHref ? undefined : {
+      prescribedSession: { title: titleText, exercises: prescribedExercises },
+      preNote: preNote.trim() || undefined,
+    });
     if (isRest) {
       return (
         <div className="sess flex items-center justify-between gap-3 min-h-[56px]">
@@ -449,15 +453,21 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
           </div>
           <button
             type="button"
-            onClick={() => beginSession(programHref || "/quick-workout", programHref ? undefined : {
-              prescribedSession: { title: titleText, exercises: prescribedExercises },
-              preNote: preNote.trim() || undefined,
-            })}
-            className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap`}
+            onClick={startPlanned}
+            className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap max-lg:hidden`}
           >
             Start
           </button>
         </div>
+        {/* Mobile: Start is the sticky primary above the dock. */}
+        <StickyActionBar
+          className="lg:hidden"
+          primary={(
+            <button type="button" onClick={startPlanned} className={`${demoteCta ? "cta-ghost" : "cta-action"} whitespace-nowrap`}>
+              Start
+            </button>
+          )}
+        />
         {/* Conditioning mark-done — the compact row still needs this: for a
             run/swim not auto-detected via Garmin, this manual toggle
             (cardio_completions) is the ONLY way to check it off, and Today is

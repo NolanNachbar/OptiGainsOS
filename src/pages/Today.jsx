@@ -45,10 +45,10 @@ import MuscleHeatMap from "@/components/MuscleHeatMap";
 import PrescribedSessionCard from "@/components/dashboard/PrescribedSessionCard";
 import DailyBriefCard from "@/components/dashboard/DailyBriefCard";
 import TodayActions from "@/components/dashboard/TodayActions";
-import { MetricTile, SectionLabel, SegmentedControl, Module, MiniRing } from "@/components/ui/system";
-import { PageHeader, Stat } from "@/components/ui";
+import { MetricTile, SegmentedControl, Module, MiniRing } from "@/components/ui/system";
+import { PageHeader, Stat, PageContainer, Section } from "@/components/ui";
 import { targetBasis } from "@/components/nutrition/tracker/targetBasis";
-import { Activity, AlertTriangle, ChevronRight, ChevronDown, Flame, Check } from "lucide-react";
+import { Activity, AlertTriangle, ChevronRight, Flame, Check } from "lucide-react";
 import { format, parseISO, addDays } from "date-fns";
 
 const fmt = (n, d = 0) => (n == null || Number.isNaN(Number(n)) ? "--" : Number(n).toFixed(d));
@@ -194,7 +194,7 @@ export default function Today() {
   // State / Muscle) replaces three stacked disclosure drawers. Defaults to
   // "brief" so the Daily Brief headline is promoted highest (per IA) when the
   // detail card is opened.
-  const [detailTab, setDetailTab] = useState("brief");
+  const [detailTab, setDetailTab] = useState("state");
   // The whole detail card is collapsed behind a single disclosure on mobile
   // (default closed) so the primary surface ends near the 2-viewport mark; on
   // desktop the right rail has room, so it renders open. EXCEPTION (density):
@@ -206,7 +206,14 @@ export default function Today() {
   // null = the user hasn't toggled the detail card yet, so its open state falls
   // back to a data-driven default (see detailOpenResolved below). Once they
   // toggle, their choice sticks.
-  const [detailOpen, setDetailOpen] = useState(null);
+  const { todayWeight: todayWeightRow, isLoading: weighLoading, isFetching: weighFetching } = useTodayBodyWeight(today);
+  // Progress opens (and stays open) once we see today has no weigh-in, so the
+  // weigh-in form is reachable without a tap.
+  const [progressOpen, setProgressOpen] = useState(null);
+  const [briefOpen, setBriefOpen] = useState(null);
+  const [needsTodos, setNeedsTodos] = useState(false);
+  const [needsWeighIn, setNeedsWeighIn] = useState(false);
+  if (!needsWeighIn && !weighLoading && !weighFetching && todayWeightRow?.weight == null) setNeedsWeighIn(true);
 
   // Consumed/Remaining view for the Nutrition module — a saved display
   // preference (localStorage, not the profile row), mirroring MacroFactor's
@@ -435,7 +442,23 @@ export default function Today() {
   // toggle once they make one, otherwise fall back to a data-driven default that
   // auto-opens when the loaded brief seeds no actions, filling that hollow.
   const briefActions = todayBrief?.brief_json?.today_actions;
-  const detailOpenResolved = detailOpen ?? (todayBrief !== undefined && !briefActions?.length);
+  // Same key/fn as TodayActions so the cache is shared; only used for the meta.
+  const { data: todoRows = [] } = useQuery({
+    queryKey: ["todos", today, user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("todos").select("*").eq("created_by", user.id).eq("date", today)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!user,
+  });
+  const openTodos = new Set(todoRows.filter((t) => !t.completed).map((t) => t.text)).size;
+  // Open Progress (latched) when to-dos exist so they stay one glance away.
+  if (!needsTodos && todoRows.length > 0) setNeedsTodos(true);
+  const progressOpenResolved = progressOpen ?? (needsWeighIn || needsTodos);
+  const todoMeta = openTodos > 0 ? `${openTodos} to-do${openTodos === 1 ? "" : "s"}` : undefined;
 
   const recovery = useMemo(() => state?.recovery || {}, [state?.recovery]);
   const fatigue = state?.fatigue || {};
@@ -581,7 +604,6 @@ export default function Today() {
   // lighter inset SegmentedControl, NOT the global elevated coral SubTabs
   // strip, so this in-card switch doesn't mimic the page-level nav pills.
   const detailTabs = [
-    { value: "brief", label: "Brief" },
     { value: "state", label: "State" },
     { value: "muscle", label: "Muscle" },
   ];
@@ -702,8 +724,8 @@ export default function Today() {
   }, [weight30d, today]);
 
   return (
-    <div
-      className="min-h-full px-4 sm:px-6 pt-2 max-w-2xl mx-auto"
+    <PageContainer
+      className="min-h-full pt-2"
       style={{ paddingBottom: "calc(var(--floating-chrome-bottom) + 64px)" }}
     >
       <PageHeader
@@ -812,7 +834,7 @@ export default function Today() {
               );
             })}
           </div>
-          {kcalBasis && (
+          {kcalBasis && nutritionView === "consumed" && (
             <p className="mt-2 text-caption text-ink-muted tabular-nums">{kcalBasis.line}</p>
           )}
         </Module>
@@ -914,6 +936,18 @@ export default function Today() {
           onConfirm={handleConfirmDiscardStale}
         />
 
+        {/* Daily brief: its own section, above Progress. */}
+        <Section title="Daily brief" meta={todayBrief ? undefined : "none yet"} open={briefOpen ?? !!todayBrief} onOpenChange={setBriefOpen}>
+          <DailyBriefCard today={today} />
+        </Section>
+
+        <Section
+          title="Progress"
+          meta={todoMeta}
+          open={progressOpenResolved}
+          onOpenChange={setProgressOpen}
+          bodyClassName="space-y-2"
+        >
         {/* 3 — Weight trend: EWMA trend value + compact 30-day sparkline,
             reusing the same useBodyWeightEntries/calculateEWMA the full
             WeightProgressChart (Fuel → Body) uses, with the weigh-in input
@@ -968,24 +1002,24 @@ export default function Today() {
             Exercises) is skipped since OptiGains doesn't store a weekly
             planned-sets target — Needs Nolan if that's wanted later. */}
         {!weeklyRingsUnknown && weeklyTarget > 0 && (
-          <Module label="Weekly training">
-            <div className="flex items-center justify-between gap-3 py-0.5">
-              <span className="text-body font-semibold text-muted-2">This week</span>
-              <MiniRing
-                label="Workouts"
-                value={`${weeklyCompleted}/${weeklyTarget}`}
-                frac={weeklyCompleted / weeklyTarget}
-                hue="var(--hue-teal)"
-                size={44}
-              />
-            </div>
-          </Module>
+          <div className="flex items-center justify-between gap-3 px-1">
+            <span className="t-body font-semibold text-muted-2">Weekly training · this week</span>
+            <MiniRing
+              label="Workouts"
+              value={`${weeklyCompleted}/${weeklyTarget}`}
+              frac={weeklyCompleted / weeklyTarget}
+              hue="var(--hue-teal)"
+              size={36}
+            />
+          </div>
         )}
 
         {/* 6 — To-do checklist. Self-hides when empty. */}
         <div>
           <TodayActions today={today} briefActions={briefActions} isError={briefError} />
         </div>
+
+        </Section>
 
         {/* Below the fold: everything else — secondary or collapsed.
             Carb timing chip → Vitals + Brief/State/Muscle detail disclosure. */}
@@ -1009,38 +1043,17 @@ export default function Today() {
           </div>
         )}
 
-        {/* Consolidated detail card — one header, one body. The three former
-            disclosure drawers (Brief / State / Muscle) collapse into a single
-            card switched by the lighter inset SegmentedControl, plus the Vitals
-            row. Now demoted below the four primary modules; still behind a
-            mobile disclosure so it doesn't add scroll weight when collapsed. */}
-        <div className="surface overflow-hidden">
-          {/* Mobile-only disclosure trigger — ≥44px tap target. */}
-          <button
-            type="button"
-            onClick={() => setDetailOpen(!detailOpenResolved)}
-            aria-expanded={detailOpenResolved}
-            className="lg:hidden w-full flex items-center justify-between gap-2 px-4 min-h-[48px] py-3 mt-1 text-left"
-          >
-            <SectionLabel>Today&apos;s detail</SectionLabel>
-            <span className="flex items-center gap-1.5 text-caption font-semibold text-secondary">
-              Brief · state · muscle
-              <ChevronDown
-                className={`w-4 h-4 text-secondary transition-transform duration-200 [transition-timing-function:var(--ease)] ${detailOpenResolved ? "rotate-180" : ""}`}
-              />
-            </span>
-          </button>
-          <div className={`${detailOpenResolved ? "block" : "hidden"} lg:block`}>
-            <div className="px-4 pt-3 lg:pt-4">
-              <SegmentedControl
-                options={detailTabs}
-                value={detailTab}
-                onChange={setDetailTab}
-                size="md"
-                className="inline-flex [&_button]:min-h-[44px] [&_button]:px-4"
-              />
-            </div>
-            <div key={detailTab} className="rise-in pt-3 lg:pt-4 pb-4">
+        <Section title="State and muscle" meta="TSB · ACWR · load" defaultOpen={false}>
+          <div className="px-0">
+            <SegmentedControl
+              options={detailTabs}
+              value={detailTab}
+              onChange={setDetailTab}
+              size="md"
+              className="inline-flex [&_button]:min-h-[44px] [&_button]:px-4"
+            />
+          </div>
+          <div key={detailTab} className="rise-in pt-3">
               {detailTab === "state" && (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 px-4">
                   <MetricTile
@@ -1069,11 +1082,6 @@ export default function Today() {
                   />
                 </div>
               )}
-              {detailTab === "brief" && (
-                <div className="px-4">
-                  <DailyBriefCard today={today} />
-                </div>
-              )}
               {detailTab === "muscle" && (
                 heatmapError ? (
                   <p className="px-4 text-caption text-muted-2 font-semibold">Could not load muscle data.</p>
@@ -1085,11 +1093,10 @@ export default function Today() {
                   <p className="px-4 text-caption text-muted-2 font-semibold">No recent training load to map.</p>
                 )
               )}
-            </div>
           </div>
-        </div>
+        </Section>
 
       </div>
-    </div>
+    </PageContainer>
   );
 }
