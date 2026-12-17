@@ -5,7 +5,7 @@ import { useProfile } from "@/hooks/useUserQueries";
 import { getTodayString } from "@/utils/dateUtils";
 import WeeklySchedule from "./WeeklySchedule";
 import Workouts from "./Workouts";
-import { SubTabs } from "@/components/ui";
+import { SubTabs, PageContainer } from "@/components/ui";
 import { useEnrollments } from "@/hooks/useProgramQueries";
 import { useActiveWorkoutSession, activeSessionPath } from "@/hooks/useActiveWorkoutSession";
 import { CalendarDays, Dumbbell, BookOpen, Activity, PenLine, Play, ChevronRight } from "lucide-react";
@@ -59,7 +59,7 @@ export default function Train() {
   return (
     <div className="bg-charcoal min-h-full text-ink">
       {/* Layout owns the page title. */}
-      <div className="max-w-5xl mx-auto px-gutter lg:px-0 pt-3">
+      <PageContainer wide={activeTab !== "schedule"} className="pt-3">
         <Link
           to={resumePath || "/today"}
           className="flex items-center gap-3 min-h-[56px] px-4 rounded-control border border-charcoal-border bg-charcoal-surface2 text-ink transition-transform duration-fast ease-out active:scale-[0.98]"
@@ -73,9 +73,9 @@ export default function Train() {
           </span>
           <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
         </Link>
-      </div>
+      </PageContainer>
       {activeEnrollment?.program && (
-        <div className="max-w-5xl mx-auto px-gutter lg:px-0 pt-2">
+        <PageContainer wide={activeTab !== "schedule"} className="pt-2">
           <div className="flex items-center justify-between gap-3 py-row border-b border-charcoal-borderSoft">
             <div className="min-w-0">
               <span className="text-micro text-ink-muted block">Active program</span>
@@ -89,15 +89,15 @@ export default function Train() {
               Edit
             </Link>
           </div>
-        </div>
+        </PageContainer>
       )}
       <SubTabs tabs={TABS} active={activeTab} onChange={handleTabChange} />
-      <div className="max-w-5xl mx-auto py-2 px-gutter lg:px-0">
+      <PageContainer wide={activeTab !== "schedule"} className="py-2">
         {activeTab === "schedule" && <WeeklySchedule />}
         {activeTab === "library" && <Workouts defaultTab="library" hideHeader={true} />}
         {activeTab === "programs" && <Workouts defaultTab="programs" hideHeader={true} />}
         {activeTab === "activity" && <Workouts defaultTab="activity-log" hideHeader={true} />}
-      </div>
+      </PageContainer>
     </div>
   );
 }
