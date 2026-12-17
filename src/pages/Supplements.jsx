@@ -80,7 +80,7 @@ function WaterCard({ today }) {
 
   return (
     <Card className="glass glass-interactive">
-      <CardContent className="p-card">
+      <CardContent className="p-card pt-4">
         <div className="flex items-center gap-s-2 mb-s-2 t-meta text-ink-muted">
           <Droplets className="w-4 h-4 text-carb" aria-hidden="true" />
           <h3 className="t-meta font-semibold text-ink">Water</h3>
