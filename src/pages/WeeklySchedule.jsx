@@ -15,7 +15,7 @@ import { getWorkoutMuscleGroups } from "@/utils/fatigueManagement";
 import { workSets } from "@/utils/setTypes";
 import {
   Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, IconButton,
-  ListRow, LoadingState, PageHeader, SectionLabel, Stat, cn,
+  ListRow, LoadingState, PageHeader, Section, SectionLabel, StickyActionBar, Stat, cn,
 } from "@/components/ui";
 
 const RUN_NAMES = ["zone 2 run", "zone2 run", "400m sprint", "sprint", "run", "cardio"];
@@ -316,7 +316,7 @@ export default function WeeklySchedule() {
   const weekRange = `${format(weekStart, "MMM d")} to ${format(addDays(weekStart, 6), "MMM d")}`;
 
   return (
-    <div className="max-w-2xl mx-auto pb-[var(--dock-clearance)]">
+    <div className="pb-[var(--dock-clearance)]">
       <PageHeader
         eyebrow={activeEnrollment?.program?.title}
         title="Schedule"
@@ -470,29 +470,38 @@ export default function WeeklySchedule() {
 
             {!selectedLog && selectedEntries.map((entry, idx) => {
               const lifts = (entry.exercises || []).filter(ex => !isRun(ex));
+              const startBtn = (
+                <Button variant="primary" size="lg" className="w-full" onClick={() => openEntry(entry)}>
+                  Start Session
+                </Button>
+              );
               return (
                 <Card key={idx}>
                   {lifts.length > 0 && (
-                    <>
-                      <CardHeader className="pb-1">
-                        <SectionLabel>{isTwoADay ? "AM, Lifting" : "Lifting"}</SectionLabel>
-                      </CardHeader>
-                      {lifts.map((ex, j) => (
-                        <ListRow key={j} title={ex.name} value={formatPrescribed(ex)} />
-                      ))}
-                    </>
+                    <div className="px-gutter">
+                      <Section
+                        title={isTwoADay ? "AM, Lifting" : "Lifting"}
+                        meta={`${lifts.length} ${lifts.length === 1 ? "exercise" : "exercises"}`}
+                        className="border-b-0"
+                        bodyClassName="-mx-gutter"
+                      >
+                        {lifts.map((ex, j) => (
+                          <ListRow key={j} title={ex.name} value={formatPrescribed(ex)} />
+                        ))}
+                      </Section>
+                    </div>
                   )}
-                  <div className="px-gutter py-4">
-                    {isToday ? (
-                      <Button variant="primary" size="lg" className="w-full" onClick={() => openEntry(entry)}>
-                        Start Session
-                      </Button>
-                    ) : (
-                      <Button variant="secondary" size="lg" className="w-full" onClick={() => openEntry(entry)}>
-                        View Workout
-                      </Button>
-                    )}
-                  </div>
+                  {isToday && idx === 0 ? (
+                    <StickyActionBar primary={startBtn} />
+                  ) : (
+                    <div className="px-gutter py-4">
+                      {isToday ? startBtn : (
+                        <Button variant="secondary" size="lg" className="w-full" onClick={() => openEntry(entry)}>
+                          View Workout
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </Card>
               );
             })}
@@ -555,21 +564,15 @@ export default function WeeklySchedule() {
           <section aria-label="This program" className="flex flex-col gap-stack">
             {muscleVolume.length > 0 && (
               <Card>
-                <button
-                  onClick={() => setShowVolume(v => !v)}
-                  aria-expanded={showVolume}
-                  className="w-full min-h-tap px-gutter py-3 flex items-center justify-between transition-colors duration-base active:bg-charcoal-surface2"
-                >
-                  <span className="text-micro font-semibold tracking-[0.08em] text-ink-muted">Weekly volume</span>
-                  <span className="flex items-center gap-2">
-                    <span className="text-caption text-ink-muted tabular-nums">
-                      {totalWeeklySets} sets · {muscleVolume.length} muscles
-                    </span>
-                    <ChevronDown className={cn("w-4 h-4 text-ink-muted transition-transform duration-base", showVolume && "rotate-180")} />
-                  </span>
-                </button>
-                {showVolume && (
-                  <div>
+                <div className="px-gutter">
+                  <Section
+                    title="Weekly volume"
+                    meta={`${totalWeeklySets} sets · ${muscleVolume.length} muscles`}
+                    open={showVolume}
+                    onOpenChange={setShowVolume}
+                    className="border-b-0"
+                    bodyClassName="-mx-gutter"
+                  >
                     {visibleMuscleVolume.map(([muscle, sets]) => (
                       <div key={muscle} className="px-gutter py-2 border-t border-charcoal-borderSoft">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -595,24 +598,32 @@ export default function WeeklySchedule() {
                         {showAllMuscles ? "Show less" : `Show all ${muscleVolume.length}`}
                       </button>
                     )}
-                  </div>
-                )}
+                  </Section>
+                </div>
               </Card>
             )}
 
             {activeEnrollment?.program && (
               <Card>
-                <CardContent className="pt-4 flex flex-col gap-2">
-                  <Stat
-                    size="sm"
-                    label={activeEnrollment.program.title}
-                    value={`${progressPct}%`}
-                    reason={`Week ${activeEnrollment.current_week || 1} of ${activeEnrollment.program.num_cycles || activeEnrollment.program.duration_weeks || "?"} · ${completedCount} sessions logged`}
-                  />
-                  <div className="h-1 bg-track rounded-pill overflow-hidden">
-                    <div className="h-full bg-brand rounded-pill transition-[width] duration-slow ease-out" style={{ width: `${progressPct}%` }} />
-                  </div>
-                </CardContent>
+                <div className="px-gutter">
+                  <Section
+                    title="Program progress"
+                    meta={`${progressPct}% · week ${activeEnrollment.current_week || 1}`}
+                    className="border-b-0"
+                  >
+                    <div className="flex flex-col gap-2">
+                      <Stat
+                        size="sm"
+                        label={activeEnrollment.program.title}
+                        value={`${progressPct}%`}
+                        reason={`Week ${activeEnrollment.current_week || 1} of ${activeEnrollment.program.num_cycles || activeEnrollment.program.duration_weeks || "?"} · ${completedCount} sessions logged`}
+                      />
+                      <div className="h-1 bg-track rounded-pill overflow-hidden">
+                        <div className="h-full bg-brand rounded-pill transition-[width] duration-slow ease-out" style={{ width: `${progressPct}%` }} />
+                      </div>
+                    </div>
+                  </Section>
+                </div>
               </Card>
             )}
           </section>
