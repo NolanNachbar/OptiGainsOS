@@ -312,6 +312,15 @@
   --space-stack:  12px;
   --space-row:    12px;
   --space-tap:    44px;
+  /* Density scale (4/8/12/16/24/32/48) + card padding + page widths. */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --space-card: 16px;
+  --page-max: 760px;
+  --page-max-wide: 1180px;
+  /* Height of bottom chrome below in-flow content on mobile. Layout overrides
+     it to 0px where the dock is hidden; 0 on lg (no dock). */
+  --dock-offset: var(--dock-total-height);
 
   /* Elevation: four steps. Modules are flat (0). Only floating chrome lifts,
      and the lift is a neutral black shadow, never a coloured glow. */
@@ -1003,3 +1012,22 @@ html[data-logging-bar] .content-bottom-clearance { padding-bottom: 0; }
 /* The mark is off-white on transparent (dark field). On the light theme it
    inverts to ink so it never disappears into a light surface. */
 html.light .brand-mark { filter: invert(1); }
+
+/* ── Density system (goal optigains-ui-density) ─────────────────────────
+   Type scale: exactly five steps. Card padding 16. */
+.t-page    { font-size: 28px; line-height: 34px; letter-spacing: -0.022em; font-weight: 700; }
+.t-section { font-size: 18px; line-height: 24px; letter-spacing: -0.015em; font-weight: 600; }
+.t-body    { font-size: 15px; line-height: 20px; letter-spacing: -0.005em; }
+.t-meta    { font-size: 13px; line-height: 18px; }
+.t-metric  { font-size: 40px; line-height: 44px; letter-spacing: -0.03em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.card-pad  { padding: var(--space-card); }
+
+/* StickyActionBar: mobile bar floats above the dock; spacer reserves its height. */
+.sticky-action-bar {
+  bottom: calc(var(--dock-offset) + env(safe-area-inset-bottom) + var(--space-2) + var(--keyboard-inset, 0px));
+}
+.sticky-action-spacer { height: calc(64px + var(--space-4)); }
+@media (min-width: 1024px) {
+  :root, [data-layout-root] { --dock-offset: 0px !important; }
+  .sticky-action-bar { bottom: var(--space-4); }
+}

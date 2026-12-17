@@ -447,7 +447,11 @@ export default function Layout({ children, currentPageName }) {
 
   return (
     <>
-      <div className="min-h-screen flex w-full">
+      <div
+        data-layout-root
+        className="min-h-screen flex w-full"
+        style={{ "--dock-offset": showDock ? "var(--dock-total-height)" : "0px" }}
+      >
         {/* Desktop — floating glass sidebar (the dk-side) */}
         <aside
           className="hidden lg:flex flex-col w-[216px] shrink-0 sticky top-4 ml-4 my-4 rounded-module bg-charcoal-surface border border-charcoal-border px-3 pt-6 pb-4"
@@ -691,7 +695,11 @@ export default function Layout({ children, currentPageName }) {
               className="flex-1 min-h-0 content-bottom-clearance"
               style={{ "--content-pb": "calc(var(--dock-clearance) + 16px)" }}
             >
-              {children}
+              {/* Content column: centered and capped at the wide page width
+                  (1180px). Pages narrow further with <PageContainer>. */}
+              <div className="mx-auto w-full max-w-page-wide">
+                {children}
+              </div>
             </div>
           </main>
         </div>
