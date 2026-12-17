@@ -1,13 +1,11 @@
-import { useState, useEffect } from "react";
-import { ListRow } from "@/components/ui";
+import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import FoodTracker from "./FoodTracker";
 import Supplements from "./Supplements";
 import Progress from "./Progress";
 import WeeklyPlanCard from "@/components/nutrition/WeeklyPlanCard";
 import { TodaySlotTimeline } from "@/components/nutrition/SlotTimeline";
-import { Droplets, Utensils, CalendarRange, LineChart } from "lucide-react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Droplets, Utensils, LineChart } from "lucide-react";
 import { SubTabs } from "@/components/ui/system";
 
 export default function Fuel() {
@@ -25,7 +23,13 @@ export default function Fuel() {
     ? "hydration"
     : "nutrition";
   const switchTab = (t) => setSearchParams(t === "nutrition" ? {} : { tab: t });
-  const [showWeekPlan, setShowWeekPlan] = useState(false);
+  const viewParam = searchParams.get("view");
+  const view = viewParam === "timing" || viewParam === "week" ? viewParam : "log";
+  const setView = (v) => {
+    const next = new URLSearchParams(searchParams);
+    if (v === "log") next.delete("view"); else next.set("view", v);
+    setSearchParams(next);
+  };
   return (
     <div className="bg-charcoal text-ink">
       <SubTabs
@@ -38,34 +42,17 @@ export default function Fuel() {
         onChange={switchTab}
       />
 
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-page-wide mx-auto">
         {activeTab === "nutrition" ? (
           <>
-            {/* Today leads: the calorie ring + macro bars land first. The week
-                plan (carb cycle, shopping list, approve) is a navigate-elsewhere
-                row, so it sits BELOW the daily log where it never crowds it. */}
-            {/* Week plan first (Nolan 2026-12-14: it was buried under the whole log). */}
-            <div className="max-w-3xl mx-auto border-b border-charcoal-border bg-charcoal-surface">
-              <ListRow
-                onClick={() => setShowWeekPlan(true)}
-                aria-haspopup="dialog"
-                aria-expanded={showWeekPlan}
-                leading={<CalendarRange className="w-4 h-4" />}
-                title="Week plan"
-                detail="Meal plan, grocery list, load the week"
-              />
-            </div>
-            <FoodTracker />
-            {/* Read-only fuel timing for the rest of today: slot, why, tier. */}
-            <div className="max-w-3xl mx-auto bg-charcoal-surface pb-[var(--dock-clearance)]">
-              <TodaySlotTimeline />
-            </div>
-
-            <Dialog open={showWeekPlan} onOpenChange={setShowWeekPlan}>
-              <DialogContent className="max-w-lg p-0 max-h-[85vh] overflow-y-auto">
-                <WeeklyPlanCard bare />
-              </DialogContent>
-            </Dialog>
+            {/* Log / Timing / Week live in one segmented control (URL `view`);
+                the week plan and fuel timing render inline in their tabs. */}
+            <FoodTracker
+              view={view}
+              onViewChange={setView}
+              timing={<TodaySlotTimeline />}
+              week={<WeeklyPlanCard bare />}
+            />
           </>
         ) : activeTab === "body" ? (
           // Body & Progress — weight (logger + trend), measurements, photos.
