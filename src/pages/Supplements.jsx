@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MetricBlock, EmptyState } from "@/components/ui";
 import {
   Plus, Pill, Droplets, Trash2, CheckCircle2, Clock, X, Pencil,
 } from "lucide-react";
@@ -79,24 +80,21 @@ function WaterCard({ today }) {
 
   return (
     <Card className="glass glass-interactive">
-      <CardHeader className="pb-2 pt-4 px-5">
-        <CardTitle className="text-body font-semibold text-ink flex items-center gap-2">
-          <Droplets className="w-4 h-4 text-carb" />
-          Water
-          {waterLoading
-            ? <Skeleton className="h-3.5 w-20 rounded ml-auto" />
-            : <span className="font-technical text-muted-2 font-normal text-caption ml-auto tabular-nums">{totalMl} / {WATER_GOAL_ML} ml</span>
-          }
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="px-5 pb-4">
-        <div className="h-2 glass-inset rounded-full mb-4 overflow-hidden">
+      <CardContent className="p-card">
+        <div className="flex items-center gap-s-2 mb-s-2 t-meta text-ink-muted">
+          <Droplets className="w-4 h-4 text-carb" aria-hidden="true" />
+          <h3 className="t-meta font-semibold text-ink">Water</h3>
+        </div>
+        {waterLoading
+          ? <Skeleton className="h-14 w-40 rounded mb-s-3" />
+          : <MetricBlock label="Today" value={totalMl.toLocaleString()} unit="ml" hint={`of ${WATER_GOAL_ML.toLocaleString()} ml goal`} className="mb-s-3" />}
+        <div className="h-2 glass-inset rounded-full mb-s-3 overflow-hidden">
           <div
             className="h-full bg-carb rounded-full transition-all duration-500"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="flex gap-2 mb-4">
+        <div className="flex gap-2">
           {WATER_INCREMENTS.map(ml => (
             <Button
               key={ml}
@@ -115,7 +113,7 @@ function WaterCard({ today }) {
           ))}
         </div>
         {waterLoading && (
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 mt-s-3">
             <Skeleton className="h-4 w-full rounded" />
             <Skeleton className="h-4 w-3/4 rounded" />
           </div>
@@ -124,7 +122,7 @@ function WaterCard({ today }) {
           <p className="text-caption text-warn text-center py-2">Could not load water data</p>
         )}
         {!waterLoading && !waterError && todayWater.length > 0 && (
-          <div className="space-y-1 max-h-32 overflow-y-auto pr-1">
+          <div className="space-y-1 max-h-32 overflow-y-auto pr-1 mt-s-3">
             {[...todayWater].reverse().map(entry => (
               <div key={entry.id} className="flex items-center justify-between group text-caption text-muted-2">
                 <span>{format(parseISO(entry.logged_at), "h:mm a")} · {entry.amount_ml}ml</span>
@@ -305,31 +303,24 @@ export default function Supplements({ embedded = false }) {
   return (
     <div className={embedded ? "" : "px-4 py-6 md:px-8 min-h-screen"}>
       <div className={embedded ? "" : "max-w-2xl mx-auto"}>
-        <header className={embedded ? "mb-4" : "mb-8"}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div>
-                {embedded ? (
-                  <h2 className="section-label">Supplements & Water</h2>
-                ) : (
-                  <>
-                    <h1 className="text-title font-semibold text-ink">Supplements & Water</h1>
-                    <p className="text-caption text-ink-muted mt-0.5">{format(new Date(), "EEEE, MMMM d")}</p>
-                  </>
-                )}
-              </div>
+        <header className={embedded ? "mb-s-3 flex items-center justify-between" : "mb-8"}>
+          {embedded ? (
+            <h2 className="t-section text-ink">Hydration</h2>
+          ) : (
+            <div>
+              <h1 className="text-title font-semibold text-ink">Supplements & Water</h1>
+              <p className="text-caption text-ink-muted mt-0.5">{format(new Date(), "EEEE, MMMM d")}</p>
             </div>
-            {/* Empty stack shows the empty-state CTA below; avoid two coral primaries for one action. */}
-            {suppTypes.length > 0 && (
-              <Button variant="secondary" size="sm" onClick={() => setShowAddType(true)} className="gap-1.5 min-h-[44px]">
-                <Plus className="w-3.5 h-3.5" /> Add supplement
-              </Button>
-            )}
-          </div>
+          )}
+          {suppTypes.length > 0 && (
+            <Button variant="secondary" size="sm" onClick={() => setShowAddType(true)} className="gap-1.5 min-h-[44px]">
+              <Plus className="w-3.5 h-3.5" /> Add supplement
+            </Button>
+          )}
         </header>
 
         {/* Water */}
-        <div className="mb-6">
+        <div className="mb-s-4">
           <WaterCard today={today} />
         </div>
 
@@ -435,8 +426,7 @@ export default function Supplements({ embedded = false }) {
 
         {typesLoading && (
           <div className="space-y-3">
-            <Skeleton className="h-24 rounded-xl" />
-            <Skeleton className="h-24 rounded-xl" />
+            <Skeleton className="h-16 rounded-xl" />
           </div>
         )}
 
@@ -450,14 +440,17 @@ export default function Supplements({ embedded = false }) {
         )}
 
         {!typesLoading && !typesError && suppTypes.length === 0 && (
-          <div className="py-16 text-center rounded-2xl border-2 border-dashed border-white/10 glass-inset">
-            <Pill className="w-8 h-8 text-faint mx-auto mb-3" />
-            <p className="text-body text-secondary">No supplements configured.</p>
-            <p className="text-caption text-muted-2 mt-1">Add your stack to enable one-tap daily logging.</p>
-            <Button variant="volt" size="lg" className="mt-4" onClick={() => setShowAddType(true)}>
-              <Plus className="w-3.5 h-3.5 mr-1.5" /> Add First Supplement
-            </Button>
-          </div>
+          <EmptyState
+            icon={Pill}
+            title="No supplements configured"
+            body="Add your stack to enable one-tap daily logging."
+            className="!py-s-4"
+            action={(
+              <Button variant="volt" size="lg" onClick={() => setShowAddType(true)}>
+                <Plus className="w-3.5 h-3.5 mr-1.5" /> Add First Supplement
+              </Button>
+            )}
+          />
         )}
       </div>
 
