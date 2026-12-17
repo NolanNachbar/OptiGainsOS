@@ -156,7 +156,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 data WeeklyPlanCard surfaces, mirrored here since this is the
                 page people actually check while eating. Empty on a rest day. */}
             {(targets.carbWindows || []).length > 0 && (
-              <div className="glass px-4 sm:px-5 py-3.5">
+              <div className="glass px-4 sm:px-4 py-3">
                 <div className="flex items-center gap-2 mb-1.5">
                   <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
                   <span className="section-label">Carb Timing</span>
@@ -292,7 +292,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 ink hierarchy with kcal in its own GOLD hue (SYS-09a/d). The leaf/
                 warn spectrum is reserved for biometric readouts. */}
             {plannedCount > 0 && (
-              <div className="flex items-center gap-2.5 glass px-4 py-2.5 text-caption">
+              <div className="flex items-center gap-2 glass px-4 py-2.5 text-caption">
                 <span className="w-5 h-5 rounded-full border-[1.5px] border-track shrink-0" />
                 <span className="text-ink-secondary flex-1 min-w-0">
                   <span className="font-semibold text-ink">
@@ -318,7 +318,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 delete-with-undo, swap, mark-eaten, save-meal-as-template) —
                 only the visual grid changed, not the handlers/aria-labels. */}
             {entriesError ? (
-              <div className="glass px-4 py-6 flex flex-col items-center gap-2.5 text-center">
+              <div className="glass px-4 py-6 flex flex-col items-center gap-2 text-center">
                 {/* A failed fetch is chrome, not a biometric — the icon stays neutral
                     ink (food-tracker-4); warn-yellow is reserved for the spectrum. */}
                 <AlertTriangle className="w-4 h-4 text-ink-muted" />
@@ -332,10 +332,10 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
               /* min-h matches the loaded empty-day log (~415px) so the swap to
                  real rows doesn't shove everything below (incl. the Templates
                  button) down ~95px mid-tap, which made a tap land on empty space. */
-              <div className="surface px-4 sm:px-5 py-2 space-y-4 min-h-[415px]">
+              <div className="surface px-4 sm:px-4 py-2 space-y-4 min-h-[415px]">
                 {['Breakfast', 'Lunch', 'Dinner', 'Snack'].map((label) => (
                   <div key={label} className="pulse-loop space-y-2 py-1">
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2">
                       <div className="w-2 h-2 rounded-full shrink-0 bg-track" />
                       <h3 className="section-label tracking-[0.12em]">{label}</h3>
                     </div>
@@ -345,7 +345,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 ))}
               </div>
             ) : (
-            <div className="surface px-4 sm:px-5 rise-in-2">
+            <div className="surface px-4 sm:px-4 rise-in-2">
               {[
                 { mealType: 'breakfast', label: 'Breakfast' },
                 { mealType: 'lunch',     label: 'Lunch' },
@@ -566,7 +566,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
             })()}
 
             {showIntakeStats && (
-              <div className="glass px-4 sm:px-5 py-3.5">
+              <div className="glass px-4 sm:px-4 py-3">
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="section-label">Intake stats</span>
                   <div className="flex items-center gap-1">

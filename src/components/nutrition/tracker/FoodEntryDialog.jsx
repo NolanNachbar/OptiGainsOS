@@ -276,7 +276,7 @@ export default function FoodEntryDialog({ activeFoodId, activePortionLabels, act
                   <button
                     type="button"
                     onClick={() => { resetMealEstimator(); setShowMealEstimator(true); }}
-                    className="w-full flex items-center gap-2.5 rounded-lg border border-charcoal-border bg-charcoal-elevated px-4 py-3 text-left hover:bg-[var(--glass-bg)] transition-colors min-h-[44px]"
+                    className="w-full flex items-center gap-2 rounded-lg border border-charcoal-border bg-charcoal-elevated px-4 py-3 text-left hover:bg-[var(--glass-bg)] transition-colors min-h-[44px]"
                   >
                     <Sparkles className="w-4 h-4 text-brand shrink-0" />
                     <span className="flex-1 min-w-0">
