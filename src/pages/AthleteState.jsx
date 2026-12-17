@@ -129,7 +129,7 @@ export default function AthleteState({ hideHeader = false }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {[0, 1, 2, 3].map((i) => (
                 <Card key={i} className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base">
-                  <CardContent className="px-5 py-5 space-y-2">
+                  <CardContent className="p-4 space-y-2">
                     <div className="pulse-loop rounded-lg bg-track h-3.5 w-2/5" />
                     <div className="pulse-loop rounded-lg bg-track h-4 w-3/4" />
                     <div className="pulse-loop rounded-lg bg-track h-4 w-1/2" />
@@ -167,7 +167,7 @@ export default function AthleteState({ hideHeader = false }) {
                 </p>
                 {/* Single coral primary action (log a workout = the main loop),
                     with secondary ghost paths so the empty state never dead-ends. */}
-                <div className="mt-5 flex flex-col items-center gap-2 max-w-[260px] mx-auto">
+                <div className="mt-4 flex flex-col items-center gap-2 max-w-[260px] mx-auto">
                   <Button asChild className="w-full h-11">
                     <Link to="/train">Log a workout</Link>
                   </Button>
@@ -186,7 +186,7 @@ export default function AthleteState({ hideHeader = false }) {
         )}
 
         {!isLoading && !isError && state && isOld && (
-          <div role="status" className="mb-4 bg-charcoal-surface border border-charcoal-border rounded-control px-4 py-3.5 flex items-start gap-3">
+          <div role="status" className="mb-4 bg-charcoal-surface border border-charcoal-border rounded-control px-4 py-3 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ink">State is {daysOld} days old</p>
@@ -243,8 +243,8 @@ export default function AthleteState({ hideHeader = false }) {
             in-flow content this carries the dock clearance so it (and the engine
             accordion above it) always clear the floating mobile dock; the wrapper
             no longer pads so clearance lives on the true last child. */}
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rise-in-3 pb-[var(--dock-clearance)] lg:pb-2">
-          <Link to="/physique" className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3.5 flex items-center gap-3">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rise-in-3 pb-[var(--dock-clearance)] lg:pb-0">
+          <Link to="/physique" className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3 flex items-center gap-3">
             <span className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-charcoal-surface2 text-muted-2">
               <Camera className="w-4 h-4" />
             </span>
@@ -254,7 +254,7 @@ export default function AthleteState({ hideHeader = false }) {
             </span>
             <ChevronRight className="w-4 h-4 text-faint shrink-0" />
           </Link>
-          <Link to="/recovery" className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3.5 flex items-center gap-3">
+          <Link to="/recovery" className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3 flex items-center gap-3">
             <span className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-teal/[0.13] text-teal">
               <Heart className="w-4 h-4" />
             </span>

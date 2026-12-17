@@ -16,7 +16,7 @@ export default function GoalsDialog({ activePhase, fiberGoal, goalForm, latestWe
               Set your daily calorie and macro targets, or sync them to your active phase.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-6 py-5" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-6 py-4" style={{ WebkitOverflowScrolling: 'touch' }}>
             <GoalsFormContent
               activePhase={activePhase}
               tdee={tdee}

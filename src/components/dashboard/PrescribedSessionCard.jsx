@@ -517,7 +517,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
   return (
     // Plain bg-charcoal-surface border border-charcoal-border div (not Card/CardContent) — CardContent's default pt-0
     // fights custom py-* classes and lets the title touch the card edge.
-    <div className="bg-charcoal-surface border border-charcoal-border px-4 pt-4 pb-4 sm:px-5">
+    <div className="bg-charcoal-surface border border-charcoal-border px-4 pt-4 pb-4 sm:px-4">
         {/* Title row — session name left, intensity multiplier right (teal) */}
         <div className="flex items-start justify-between gap-3">
           <h3 className="type-display text-lg line-clamp-2">{titleText}</h3>

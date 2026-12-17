@@ -491,7 +491,7 @@ export default function WeeklyPlanCard({ bare = false }) {
       {/* ── Header: what plan, what target ── */}
       {/* pr-14 clears the DialogContent close X (absolute right-2 top-2, 44px)
           so the calorie figure never sits under it when rendered as a sheet. */}
-      <div className="px-5 pt-5 pb-4 pr-14">
+      <div className="px-4 pt-5 pb-4 pr-14">
         <div className="flex items-center gap-2">
           <span className="text-caption text-ink-muted font-medium">This week</span>
           {isSunday && (
@@ -580,7 +580,7 @@ export default function WeeklyPlanCard({ bare = false }) {
       )}
 
       {/* ── Week strip: tap a day to see exactly what's planned for it ── */}
-      <div className="px-5">
+      <div className="px-4">
         <div className="grid grid-cols-7 gap-1.5">
           {week.map((d) => {
             const isToday = d.date === today;
@@ -745,7 +745,7 @@ export default function WeeklyPlanCard({ bare = false }) {
       {/* ── Grocery list: checkable while shopping, persists for the week ── */}
       <button
         onClick={() => setShowShopping((s) => !s)}
-        className="glass-interactive w-full min-h-[44px] px-5 py-3 mt-3 flex items-center gap-2 text-caption text-ink-secondary hover:text-ink active:scale-[0.99] border-t hairline"
+        className="glass-interactive w-full min-h-[44px] px-4 py-3 mt-3 flex items-center gap-2 text-caption text-ink-secondary hover:text-ink active:scale-[0.99] border-t hairline"
       >
         <ShoppingCart className="w-3.5 h-3.5 text-ink-muted" />
         <span className="font-semibold">Grocery list</span>
@@ -755,7 +755,7 @@ export default function WeeklyPlanCard({ bare = false }) {
         {showShopping ? <ChevronUp className="w-3.5 h-3.5 ml-auto" /> : <ChevronDown className="w-3.5 h-3.5 ml-auto" />}
       </button>
       {showShopping && (
-        <div className="px-5 pb-4 rise-in space-y-4">
+        <div className="px-4 pb-4 rise-in space-y-4">
           {groceryByStore(shopping.items).map(([store, items]) => (
             <div key={store}>
               <div className="text-caption font-semibold text-ink-secondary mb-1.5">{store}</div>
@@ -792,7 +792,7 @@ export default function WeeklyPlanCard({ bare = false }) {
           near-opaque --sheet-bg + blur) so scrolled content can't bleed through
           behind the CTA, bg-[var(--color-bg)]/95 silently dropped its alpha
           (Tailwind can't inject /95 into a raw var()), leaving no real backing. */}
-      <div className="sticky bottom-0 px-5 pb-4 pt-3 glass-sheet border-t hairline">
+      <div className="sticky bottom-0 px-4 pb-4 pt-3 glass-sheet border-t hairline">
         <div className="flex gap-2">
           <button
             onClick={() => approve.mutate()}
@@ -827,7 +827,7 @@ export default function WeeklyPlanCard({ bare = false }) {
           <DialogHeader>
             <DialogTitle>Diet target</DialogTitle>
           </DialogHeader>
-          <div className="px-5 pb-5 space-y-5">
+          <div className="px-4 pb-5 space-y-5">
             {!maintenanceKnown && (
               <p className="text-caption text-ink-muted">
                 Maintenance estimate pending. Using today&apos;s target as the midpoint until the engine has one.

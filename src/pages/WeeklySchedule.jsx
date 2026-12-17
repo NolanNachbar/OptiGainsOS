@@ -448,7 +448,7 @@ export default function WeeklySchedule() {
                     aria-expanded={showCompleted}
                     className="w-full min-h-tap px-gutter py-3 flex items-center justify-between gap-3 text-left transition-colors duration-base active:bg-charcoal-surface2"
                   >
-                    <span className="text-micro font-semibold tracking-[0.08em] text-ink-muted">
+                    <span className="t-meta font-semibold text-ink">
                       {showCompleted ? "Hide exercises" : "View exercises"}
                     </span>
                     <ChevronDown className={cn("w-4 h-4 text-ink-muted shrink-0 transition-transform duration-base", showCompleted && "rotate-180")} />

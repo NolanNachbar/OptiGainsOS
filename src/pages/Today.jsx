@@ -850,7 +850,7 @@ export default function Today() {
               to={activeSessionPath}
               // Neutral, not brand-colored: the FAB is the single teal action on
               // this screen, so this reads as a quiet "tap to continue" row.
-              className="-mx-4 sm:-mx-5 px-4 sm:px-5 -mt-1 mb-3 pb-3 border-b border-[var(--color-border)] flex items-center justify-between gap-3 text-ink text-sm font-semibold"
+              className="-mx-4 sm:-mx-5 px-4 sm:px-4 -mt-1 mb-3 pb-3 border-b border-[var(--color-border)] flex items-center justify-between gap-3 text-ink text-sm font-semibold"
             >
               <span className="flex items-center gap-2">
                 <Activity className="w-4 h-4 shrink-0 text-muted-2" />
@@ -1024,7 +1024,7 @@ export default function Today() {
         {/* Below the fold: everything else — secondary or collapsed.
             Carb timing chip → Vitals + Brief/State/Muscle detail disclosure. */}
         {carbTimingToday && carbTimingToday.length > 0 && (
-          <div className="bg-charcoal-surface border border-charcoal-border px-4 sm:px-5 py-3.5">
+          <div className="bg-charcoal-surface border border-charcoal-border px-4 sm:px-4 py-3">
             <div className="flex items-center gap-2 mb-1.5">
               <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
               <span className="text-micro text-ink-muted">

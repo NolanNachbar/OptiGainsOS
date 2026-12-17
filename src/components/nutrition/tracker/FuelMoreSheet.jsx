@@ -21,7 +21,7 @@ export default function FuelMoreSheet({ activePortionLabels, activePortionMap, a
       <Dialog open={showMoreSheet} onOpenChange={setShowMoreSheet}>
         <DialogContent className="max-w-xl flex flex-col p-0 overflow-hidden lg:hidden"
           style={{ maxHeight: 'calc(100dvh - var(--layout-header-height, 0px) - var(--dock-clearance))' }}>
-          <DialogHeader className="px-5 pt-5 pb-4 border-b border-charcoal-border shrink-0">
+          <DialogHeader className="px-4 pt-5 pb-4 border-b border-charcoal-border shrink-0">
             <DialogTitle>Plan &amp; templates</DialogTitle>
           </DialogHeader>
           <div className="shrink-0 flex border-b border-charcoal-border">
@@ -41,7 +41,7 @@ export default function FuelMoreSheet({ activePortionLabels, activePortionMap, a
               </button>
             ))}
           </div>
-          <div className="flex-1 overflow-y-auto overscroll-contain p-5 space-y-5" style={{ WebkitOverflowScrolling: 'touch' }}>
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5" style={{ WebkitOverflowScrolling: 'touch' }}>
             {sidebarTab === 'templates' && (
               <>
                 <button
