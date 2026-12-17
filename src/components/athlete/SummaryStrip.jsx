@@ -1,82 +1,52 @@
-import { MetricTile } from "@/components/ui/system";
-import FatigueSection from "./FatigueSection";
+import { MetricBlock } from "@/components/ui/system";
 import { pstCountdown } from "./athleteUtils";
 
 // ── Summary strip ─────────────────────────────────────────────────────────────
-// The focal content: a compact, glanceable row of the screen's headline numbers
-// so the answer is grokkable in <2s before any drill-down.
-export function SummaryStrip({ state, vdot, today, stale = false }) {
-  const pst = pstCountdown(state?.endurance, state?.date, today);
+// Headline numbers first. Every value comes straight from athlete_state (or
+// engine_params for VDOT); nothing is derived beyond a sum / sort of real rows.
+function buildMetrics(state, vdot, today, stale = false) {
   const recovery = state?.recovery;
   const fatigue = state?.fatigue;
+  const muscles = Object.entries(state?.hypertrophy || {})
+    .filter(([, d]) => d && typeof d === "object" && d.weekly_sets != null);
+  const totalSets = muscles.reduce((a, [, d]) => a + (Number(d.weekly_sets) || 0), 0);
+  const topMuscles = muscles
+    .filter(([, d]) => d.fatigue_score != null)
+    .sort((a, b) => b[1].fatigue_score - a[1].fatigue_score)
+    .slice(0, 2);
+  const pst = pstCountdown(state?.endurance, state?.date, today);
 
   const tiles = [
     recovery?.data_available && {
-      label: "Recovery", value: recovery.score, unit: "/100",
-      accent: "var(--hue-teal)",
-      sub: recovery.hrv ? `HRV ${recovery.hrv}ms` : undefined,
+      label: "Recovery", value: recovery.score, unit: "/100", accent: "var(--hue-teal)",
+      hint: recovery.hrv ? `HRV ${recovery.hrv}ms` : undefined,
     },
     fatigue?.tsb != null && {
       label: "TSB",
       value: `${fatigue.tsb > 0 ? "+" : ""}${fatigue.tsb.toFixed(1)}`,
-      // TSB is a biometric, so key it on the physiological spectrum by threshold
-      // (mirroring FatigueSection's tsbColor) rather than a fixed hue. Violet is
-      // reserved for ATL elsewhere; using it here was a hue collision.
       accent: fatigue.tsb > 5 ? "var(--hue-teal)" : fatigue.tsb > -5 ? "var(--text-muted)" : "var(--bad)",
-      sub: (fatigue.interpretation || "").replace(/_/g, " ") || undefined,
+      hint: (fatigue.interpretation || "").replace(/_/g, " ") || undefined,
     },
-    vdot != null && {
-      label: "VDOT", value: Number(vdot).toFixed(1),
-      accent: "var(--hue-teal)",
-    },
-    pst && (pst.passed
-      ? { label: "PST deadline", value: "Passed", accent: "var(--text-muted)", sub: `${pst.label} deadline` }
-      : { label: "Days to PST", value: pst.days, accent: "var(--hue-gold)", sub: `${pst.label} deadline` }),
-  ].filter(Boolean).map((t) => (
-    // Stale rows keep their numbers but drop their datum hue so they read as
-    // last-known values, not live readings.
-    stale ? { ...t, accent: "var(--text-muted)" } : t
-  ));
-  const dim = stale ? " opacity-60" : "";
+    muscles.length > 0 && { label: "Weekly sets", value: Math.round(totalSets), hint: `${muscles.length} muscles` },
+    ...topMuscles.map(([m, d]) => ({
+      label: `${m.replace(/_/g, " ")} fatigue`,
+      value: Math.round(d.fatigue_score * 100), unit: "%",
+      accent: d.fatigue_score >= 0.75 ? "var(--bad)" : "var(--text-muted)",
+      hint: `${d.weekly_sets} sets`,
+    })),
+    vdot != null && { label: "VDOT", value: Number(vdot).toFixed(1), accent: "var(--hue-teal)" },
+    pst && !pst.passed && { label: "Days to PST", value: pst.days, accent: "var(--hue-gold)", hint: `${pst.label} deadline` },
+  ].filter(Boolean).slice(0, 6);
+  return tiles.map((t) => (stale ? { ...t, accent: "var(--text-muted)" } : t));
+}
 
+export function SummaryStrip({ state, vdot, today, stale = false }) {
+  const tiles = buildMetrics(state, vdot, today, stale);
   if (tiles.length === 0) return null;
-
-  // With only 1–2 metrics the 4-up grid reads as a sparse, half-empty row. Lead
-  // instead with a Recovery hero (the headline biometric) at hero-metric scale,
-  // falling back to the first available tile when recovery isn't present, and
-  // trail any remaining tile beside it. ≥3 tiles keep the dense glanceable grid.
-  if (tiles.length < 3) {
-    const heroIdx = Math.max(0, tiles.findIndex((t) => t.label === "Recovery"));
-    const hero = tiles[heroIdx];
-    const rest = tiles.filter((_, i) => i !== heroIdx);
-    return (
-      <div className={`mb-4 rise-in space-y-2${dim}`}>
-        <div className="bg-charcoal-surface2 rounded-control px-4 py-4">
-          <div className="text-micro text-ink-muted flex items-center gap-1.5">
-            <span className="w-[5px] h-[5px] rounded-full shrink-0" style={{ background: hero.accent }} />
-            {hero.label}
-          </div>
-          <div className="flex items-baseline gap-1 mt-1.5">
-            <span className="hero-metric text-ink text-hero">{hero.value ?? "--"}</span>
-            {hero.unit && <span className="text-sm font-semibold text-muted-2">{hero.unit}</span>}
-          </div>
-          {hero.sub && <div className="text-xs font-semibold text-muted-2 mt-1 capitalize">{hero.sub}</div>}
-        </div>
-        {rest.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">
-            {rest.map((t) => (
-              <MetricTile key={t.label} label={t.label} value={t.value} unit={t.unit} accent={t.accent} sub={t.sub} />
-            ))}
-          </div>
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div className={`grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 rise-in${dim}`}>
-      {tiles.map((t) => (
-        <MetricTile key={t.label} label={t.label} value={t.value} unit={t.unit} accent={t.accent} sub={t.sub} />
+    <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-s-2 mb-s-4 rise-in${stale ? " opacity-60" : ""}`}>
+      {tiles.map((t, i) => (
+        <MetricBlock key={t.label} className={i >= 4 ? "max-sm:hidden" : ""} size="sm" label={t.label} value={t.value} unit={t.unit} accent={t.accent} hint={t.hint} />
       ))}
     </div>
   );

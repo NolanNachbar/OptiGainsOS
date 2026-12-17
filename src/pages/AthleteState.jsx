@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { PageContainer, Section } from "@/components/ui";
 import { Button } from "@/components/ui/button";
 import { getTodayString } from "@/utils/dateUtils";
 import { useEngineParams } from "@/hooks/useEngineQueries";
@@ -10,25 +11,40 @@ import { useProfile } from "@/hooks/useUserQueries";
 import PSTTracker from "@/components/PSTTracker";
 import VdotZonesCard from "@/components/workouts/VdotZonesCard";
 import { Link } from "react-router-dom";
-import { useState } from "react";
 import { format, parseISO } from "date-fns";
-import { Dumbbell, Activity, BarChart3, Heart, Waves, AlertTriangle, Utensils, Cpu, Camera, ChevronRight, ChevronDown } from "lucide-react";
+import { BarChart3, Heart, AlertTriangle, Camera, ChevronRight } from "lucide-react";
 import AdaptiveEnginePanel from "@/components/athlete/AdaptiveEnginePanel";
 import WeeklyPlanPanel from "@/components/athlete/WeeklyPlanPanel";
-import { SectionHeader } from "@/components/athlete/athleteShared";
 import StrengthSection from "@/components/athlete/StrengthSection";
 import HypertrophySection from "@/components/athlete/HypertrophySection";
 import FatigueSection from "@/components/athlete/FatigueSection";
 import EnduranceSection from "@/components/athlete/EnduranceSection";
 import NutritionSection from "@/components/athlete/NutritionSection";
+import { pstCountdown } from "@/components/athlete/athleteUtils";
 import { SummaryStrip, SummaryStripSkeleton } from "@/components/athlete/SummaryStrip";
+
+function summarize(state, today) {
+  if (!state) return {};
+  const lifts = Object.values(state.strength || {}).filter((d) => d && typeof d === "object");
+  const muscles = Object.values(state.hypertrophy || {}).filter((d) => d && typeof d === "object" && d.weekly_sets != null);
+  const sets = muscles.reduce((a, d) => a + (Number(d.weekly_sets) || 0), 0);
+  const f = state.fatigue;
+  const pst = pstCountdown(state.endurance, state.date, today);
+  const n = state.nutrition;
+  const cal = n?.avg_calories_7d ?? n?.avg_daily_calories_7d;
+  return {
+    strength: lifts.length ? `${lifts.length} lift${lifts.length === 1 ? "" : "s"}` : "No data",
+    volume: muscles.length ? `${Math.round(sets)} sets · ${muscles.length} muscles` : "No data",
+    fatigue: f?.tsb != null ? `TSB ${f.tsb > 0 ? "+" : ""}${f.tsb.toFixed(1)}` : undefined,
+    endurance: pst ? (pst.passed ? "PST passed" : `${pst.days} days to PST`) : undefined,
+    nutrition: n ? [n.phase, cal ? `${Math.round(cal)} kcal avg` : null].filter(Boolean).join(" · ") : undefined,
+  };
+}
 
 export default function AthleteState({ hideHeader = false }) {
   const { user } = useAuth();
   const { profile } = useProfile();
   const today = getTodayString(profile?.timezone);
-  const [engineOpen, setEngineOpen] = useState(false);
-  const [detailOpen, setDetailOpen] = useState(false);
 
   // The engine's learned volume landmarks live in engine_params, not athlete_state,
   // so pull them here to overlay onto the (otherwise template) volume bars.
@@ -74,11 +90,13 @@ export default function AthleteState({ hideHeader = false }) {
     </span>
   );
 
+  const summaries = summarize(state, today);
+
   return (
-    <div className={`px-3 py-4 md:px-6 md:py-8 min-h-screen ${hideHeader ? 'pt-0 px-0 md:px-0 min-h-0' : ''}`}>
-      <div className="max-w-4xl mx-auto">
+    <div className={`py-s-4 lg:py-s-6 ${hideHeader ? "pt-0 min-h-0" : ""}`}>
+      <PageContainer className={hideHeader ? "!px-0" : ""}>
         {!hideHeader && (
-          <div className="mb-6 rise-in">
+          <div className="mb-s-4 rise-in">
             {/* Title reconciled to the dock label ("State"). On mobile the shared
                 Layout header already prints "State", so the in-page H1 is
                 desktop-only to keep the title appearing exactly once; the
@@ -184,156 +202,41 @@ export default function AthleteState({ hideHeader = false }) {
           <SummaryStrip state={state} vdot={engineParams?.vdot_state?.vdot} today={today} stale={isOld} />
         )}
 
-        {/* Engine internals — inline on desktop only. On mobile this disclosure
-            is moved BELOW the primary cards (it holds the most niche data and
-            shouldn't occupy the prime second-fold slot). */}
-        <div className="hidden lg:block">
-          <AdaptiveEnginePanel date={today} />
-          <WeeklyPlanPanel />
-          <VdotZonesCard className="mb-4" />
-        </div>
-
-        {/* Primary cards — the core answer. Always open on every viewport so it
-            lands within ~2 phone viewports. Recovery is intentionally NOT a card
-            here: its score + HRV already headline the SummaryStrip up top, and
-            full recovery detail lives on the dedicated RECOVERY tab (and the
-            "Recovery detail" drill-down link below), so a second "RECOVERY"
-            section on the STATE tab would duplicate the label and collide with
-            the RECOVERY tab. */}
         {!isLoading && !isError && state && (
-        <div className={`grid grid-cols-1 gap-4 rise-in-2${isOld ? " opacity-60" : ""}`}>
-          {/* Strength */}
-          <Card>
-            <CardHeader className="pb-2 pt-4 px-5">
-              <SectionHeader icon={Dumbbell} title="Strength goals" />
-            </CardHeader>
-            <CardContent className="px-5 pb-4">
+          <div className={isOld ? "opacity-60" : ""}>
+            <Section title="Strength goals" meta={summaries.strength}>
               <StrengthSection data={state?.strength} />
-            </CardContent>
-          </Card>
-        </div>
-        )}
-
-        {/* Lower analytical cards — collapsed behind a tap-to-expand accordion
-            on mobile (the page is otherwise ~6.8 viewports tall); kept open on
-            desktop via lg:block. Keeps the core answer within ~2 viewports. */}
-        {!isLoading && !isError && state && (
-        <>
-          {/* Thin text-micro text-ink-muted groups the two tap-to-expand accordions
-              (ChevronDown = disclose) so they read as one collapsible "Details"
-              zone, distinct from the ChevronRight nav links below (= navigate
-              away). Mobile-only, matching the lg:hidden accordions. */}
-          <div className="lg:hidden text-micro text-ink-muted mt-5 mb-1.5">Details</div>
-          <button
-            type="button"
-            onClick={() => setDetailOpen((v) => !v)}
-            aria-expanded={detailOpen}
-            className="lg:hidden w-full bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3 min-h-[44px] flex items-center gap-2.5 rise-in-2 active:scale-[0.99] transition-transform duration-200 ease-[var(--ease)]"
-          >
-            <span className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center bg-charcoal-surface2 text-muted-2">
-              <BarChart3 className="w-3.5 h-3.5" />
-            </span>
-            <span className="flex-1 min-w-0 text-left">
-              <span className="block text-micro text-ink">Body analytics</span>
-              <span className="block text-caption font-semibold text-muted-2 truncate">Fatigue · Volume · Endurance · Nutrition</span>
-            </span>
-            <ChevronDown className={`w-4 h-4 text-muted-2 transition-transform duration-200 ease-[var(--ease)] ${detailOpen ? "rotate-180" : ""}`} />
-          </button>
-          {/* Height + opacity reveal via grid-rows (the system has no disclosure
-              primitive); single easing, in-band duration, content rises 8px in.
-              Forced open on lg via lg:!grid-rows-[1fr] / lg:!opacity-100. */}
-          <div
-            className={`grid lg:!grid-rows-[1fr] lg:!opacity-100 overflow-hidden transition-[grid-template-rows,opacity] duration-[280ms] ease-[cubic-bezier(.2,.7,.3,1)] ${detailOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-          >
-           <div className="min-h-0">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 lg:mt-4">
-              {/* Fatigue */}
-              {state?.fatigue && (
-              <Card>
-                <CardHeader className="pb-2 pt-4 px-5">
-                  <SectionHeader icon={Activity} title="Fatigue / load" color="text-muted-2" />
-                </CardHeader>
-                <CardContent className="px-5 pb-4">
-                  <FatigueSection data={state?.fatigue} />
-                </CardContent>
-              </Card>
-              )}
-
-              {/* Muscle Volume */}
-              <Card>
-                <CardHeader className="pb-2 pt-4 px-5">
-                  <SectionHeader icon={BarChart3} title="Muscle volume" color="text-teal" />
-                </CardHeader>
-                <CardContent className="px-5 pb-4">
-                  <HypertrophySection
-                    data={state?.hypertrophy}
-                    landmarks={engineParams?.guardrail_state?.mrv_state?.landmarks}
-                  />
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Endurance / BUD/S + PST */}
-            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-              {state?.endurance && (
-              <Card>
-                <CardHeader className="pb-2 pt-4 px-5">
-                  <SectionHeader icon={Waves} title="Endurance / BUD/S readiness" color="text-teal" />
-                </CardHeader>
-                <CardContent className="px-5 pb-4">
-                  <EnduranceSection data={state?.endurance} asOfDate={state?.date} today={today} />
-                </CardContent>
-              </Card>
-              )}
-
-              <PSTTracker />
-            </div>
-
-            {/* Nutrition */}
-            {state?.nutrition && (
-            <div className="mt-4">
-              <Card>
-                <CardHeader className="pb-2 pt-4 px-5">
-                  <SectionHeader icon={Utensils} title="Nutrition" color="text-gold" />
-                </CardHeader>
-                <CardContent className="px-5 pb-4">
-                  <NutritionSection data={state?.nutrition} targets={dailyTargets} />
-                </CardContent>
-              </Card>
-            </div>
+            </Section>
+            <Section title="Muscle volume" meta={summaries.volume}>
+              <HypertrophySection
+                data={state?.hypertrophy}
+                landmarks={engineParams?.guardrail_state?.mrv_state?.landmarks}
+              />
+            </Section>
+            {state?.fatigue && (
+              <Section title="Fatigue / load" meta={summaries.fatigue}>
+                <FatigueSection data={state?.fatigue} />
+              </Section>
             )}
-           </div>
-          </div>
-
-          {/* Engine, Plan & Pace Zones — moved BELOW the primary + analytical
-              cards on mobile (it holds the most niche data). Inline above on
-              desktop via the hidden lg:block block earlier. */}
-          <div className="lg:hidden">
-            <button
-              type="button"
-              onClick={() => setEngineOpen((v) => !v)}
-              aria-expanded={engineOpen}
-              className="w-full bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3 min-h-[44px] mt-4 mb-4 flex items-center gap-2.5 rise-in-3 active:scale-[0.99] transition-transform duration-200 ease-[var(--ease)]"
-            >
-              <span className="w-7 h-7 rounded-lg shrink-0 flex items-center justify-center bg-charcoal-surface2 text-muted-2">
-                <Cpu className="w-3.5 h-3.5" />
-              </span>
-              <span className="flex-1 min-w-0 text-left">
-                <span className="block text-micro text-ink">Engine internals</span>
-                <span className="block text-caption font-semibold text-muted-2 truncate">Adaptive engine · Weekly plan · Pace zones</span>
-              </span>
-              <ChevronDown className={`w-4 h-4 text-muted-2 transition-transform duration-200 ease-[var(--ease)] ${engineOpen ? "rotate-180" : ""}`} />
-            </button>
-            {/* Same grid-rows height + opacity reveal as the analytics accordion. */}
-            <div className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-[280ms] ease-[cubic-bezier(.2,.7,.3,1)] ${engineOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-              <div className="min-h-0">
-                <AdaptiveEnginePanel date={today} />
-                <WeeklyPlanPanel />
-                <VdotZonesCard className="mb-4" />
-              </div>
+            {state?.endurance && (
+              <Section title="Endurance / BUD/S readiness" meta={summaries.endurance}>
+                <EnduranceSection data={state?.endurance} asOfDate={state?.date} today={today} />
+                <PSTTracker />
+              </Section>
+            )}
+            {state?.nutrition && (
+              <Section title="Nutrition" meta={summaries.nutrition}>
+                <NutritionSection data={state?.nutrition} targets={dailyTargets} />
+              </Section>
+            )}
+            <Section title="Full plan details" meta="Engine · weekly plan">
+              <AdaptiveEnginePanel date={today} />
+              <WeeklyPlanPanel />
+            </Section>
+            <div className="mt-s-4">
+              <VdotZonesCard className="mb-s-4" />
             </div>
           </div>
-        </>
         )}
 
         {/* Drill-downs — physique photos + recovery trends. As the page's last
@@ -362,7 +265,7 @@ export default function AthleteState({ hideHeader = false }) {
             <ChevronRight className="w-4 h-4 text-faint shrink-0" />
           </Link>
         </div>
-      </div>
+      </PageContainer>
     </div>
   );
 }
