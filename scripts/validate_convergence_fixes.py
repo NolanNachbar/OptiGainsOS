@@ -742,19 +742,20 @@ check("PRT the block expires after the window",
       _add_prt_block(PRT_WINDOW_END + _td(days=1), list(_lift), _fresh(), "upper_b") == _lift)
 check("PRT the block does not fire before the window opens",
       _add_prt_block(PRT_WINDOW_START - _td(days=1), list(_lift), _fresh(), "upper_b") == _lift)
-check("PRT upper_a (his Tuesday) gets a paced 2-min set, planks and the HIIT circuit",
-      any("paced 2-min" in n for n in _nm(_add_prt_block(_inw, [], _fresh(), "upper_a")))
-      and "Plank" in _nm(_add_prt_block(_inw, [], _fresh(), "upper_a"))
-      and any("HIIT" in n for n in _nm(_add_prt_block(_inw, [], _fresh(), "upper_a"))),
+check("PRT upper_a is Stew Smith super sets (10+ cycles, plank in the cycle)",
+      (lambda xs: any(e["name"] == "Push-up Super Sets" and e["sets"] >= 10 and "plank" in e["notes"] for e in xs))(
+          _add_prt_block(_inw, [], _fresh(), "upper_a")),
       str(_nm(_add_prt_block(_inw, [], _fresh(), "upper_a"))))
-check("PRT upper_b is the high push-up day (5+ sets)",
-      next(e for e in _add_prt_block(_inw, [], _fresh(), "upper_b") if e["name"] == "Push-ups")["sets"] >= 5)
+check("PRT upper_b is the Stew Smith PT pyramid (19 sets, 200 push-ups) then plank",
+      (lambda xs: any(e["name"] == "Push-up PT Pyramid" and e["sets"] == 19
+                      and sum(map(int, e["rep_target"].split("-"))) == 200 for e in xs)
+       and "Plank" in _nm(xs))(_add_prt_block(_inw, [], _fresh(), "upper_b")))
 check("PRT lower_squat_primary leads with extra plank (4+ holds)",
       next(e for e in _add_prt_block(_inw, [], _fresh(), "lower_squat_primary") if e["name"] == "Plank")["sets"] >= 4)
 check("PRT push-ups always come before the plank, on every split and on mock days",
       all(([n for n in _nm(_add_prt_block(d, [], _fresh(), sp)) if "ush" in n and "HIIT" not in n]
-           and [i for i, n in enumerate(_nm(_add_prt_block(d, [], _fresh(), sp))) if "lank" in n][0]
-           > [i for i, n in enumerate(_nm(_add_prt_block(d, [], _fresh(), sp))) if "ush" in n and "HIIT" not in n][-1])
+           and all(i > [j for j, m in enumerate(_nm(_add_prt_block(d, [], _fresh(), sp))) if "ush" in m and "HIIT" not in m][-1]
+                   for i, n in enumerate(_nm(_add_prt_block(d, [], _fresh(), sp))) if "lank" in n))
           for d in (_inw, MOCK_PRT_DATES[0], _date(2026, 12, 23))
           for sp in ("upper_a", "upper_b", "lower_squat_primary", "lower_hinge_primary", None)),
       str({sp: _nm(_add_prt_block(_inw, [], _fresh(), sp)) for sp in ("lower_squat_primary", "lower_hinge_primary")}))
