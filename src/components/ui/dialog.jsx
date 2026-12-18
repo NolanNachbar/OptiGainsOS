@@ -87,7 +87,7 @@ const DialogContent = React.forwardRef(({ className = "", hideClose = false, she
         md:mx-auto
         sheet-rise md:rise-in
         ${sheetMinHeight} ${occlusionFloor} md:min-h-0
-        ${hasCustomPadding ? "" : "p-6"} ${className}
+        ${hasCustomPadding ? "" : "p-card"} ${className}
         max-md:!w-full max-md:!max-w-none
         max-md:!rounded-t-2xl max-md:!rounded-b-none max-md:!border-b-0
         md:rounded-xl md:border-b`}
@@ -136,7 +136,7 @@ const DialogHeader = ({ className = "", ...props }) => (
 const DialogTitle = React.forwardRef(({ className = "", ...props }, ref) => (
   <h2
     ref={ref}
-    className={`text-title font-semibold tracking-tight text-ink ${className}`}
+    className={`t-section text-ink ${className}`}
     {...props}
   />
 ));
@@ -145,7 +145,7 @@ DialogTitle.displayName = "DialogTitle";
 const DialogDescription = React.forwardRef(({ className = "", ...props }, ref) => (
   <p
     ref={ref}
-    className={`text-body text-ink-secondary ${className}`}
+    className={`t-body text-ink-secondary ${className}`}
     {...props}
   />
 ));

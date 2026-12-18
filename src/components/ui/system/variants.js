@@ -5,9 +5,11 @@ import { cva } from "./cva";
 // surface. Press feedback is scale(0.97) at --dur-fast (emil: buttons must
 // feel responsive to press). Legacy variant names alias onto the four tiers.
 const ACTION =
-  "bg-brand text-[var(--color-action-dark)] shadow-elev-2 hover:bg-[var(--brand-bright)] " +
+  "bg-brand text-[var(--color-action-dark)] hover:bg-[var(--brand-bright)] " +
   "disabled:bg-charcoal-surface disabled:text-ink-muted disabled:shadow-none disabled:border disabled:border-charcoal-border disabled:opacity-100";
-const QUIET = "bg-charcoal-surface2 text-ink border border-charcoal-border hover:bg-charcoal-elevated";
+// Secondary is quiet: no fill, muted text, hairline only. Ghost has no border.
+const QUIET = "bg-transparent text-ink-secondary border border-charcoal-borderSoft hover:bg-charcoal-surface2 hover:text-ink";
+const GHOST = "bg-transparent border border-transparent text-ink-muted hover:bg-charcoal-surface2 hover:text-ink";
 const OUTLINE = "bg-transparent text-ink-secondary border border-charcoal-border hover:bg-charcoal-surface2 hover:text-ink";
 const SUBTLE = "bg-brand/10 text-brand border border-brand/20 hover:bg-brand/15 " +
   "disabled:bg-charcoal-surface disabled:text-ink-muted disabled:border-charcoal-border disabled:opacity-100";
@@ -32,7 +34,7 @@ export const buttonVariants = cva(
         link: "h-auto px-0 bg-transparent text-ink underline-offset-4 hover:underline active:scale-100",
         // legacy aliases (kept so call sites do not churn)
         volt: ACTION, energy: ACTION, coral: ACTION,
-        default: QUIET, dark: QUIET, ghost: QUIET, ai: QUIET,
+        default: QUIET, dark: QUIET, ghost: GHOST, ai: QUIET,
         coralGhost: SUBTLE,
         dim: OUTLINE,
       },
@@ -40,6 +42,8 @@ export const buttonVariants = cva(
         default: "h-11 md:h-9 px-4 text-body",
         sm: "h-8 px-3 t-meta",
         lg: "h-12 px-5 t-body",
+        // Primary action in a StickyActionBar: 48px, full width.
+        block: "h-12 w-full px-5 t-body",
         icon: "h-11 w-11 md:h-9 md:w-9",
       },
     },
