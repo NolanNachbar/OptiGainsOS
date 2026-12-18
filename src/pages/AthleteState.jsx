@@ -101,7 +101,7 @@ export default function AthleteState({ hideHeader = false }) {
                 Layout header already prints "State", so the in-page H1 is
                 desktop-only to keep the title appearing exactly once; the
                 computed/last-updated caption is surfaced on every viewport. */}
-            <h1 className="type-display text-display hidden lg:block">State</h1>
+            <h1 className="type-display t-page hidden lg:block">State</h1>
             {/* Desktop: full provenance caption (no shared header date to dup).
                 Mobile: Layout already prints today's date in the header, so the
                 page caption collapses to a single faint "Updated HH:MM" line to
@@ -116,7 +116,7 @@ export default function AthleteState({ hideHeader = false }) {
               )}
             </p>
             {(isStale || state?.computed_at) && (
-              <p className="lg:hidden font-technical text-caption font-semibold text-faint">
+              <p className="lg:hidden font-technical t-meta font-semibold text-faint">
                 {isStale ? <>{asOf}{staleNote}</> : `Updated ${new Date(state.computed_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
               </p>
             )}
@@ -145,8 +145,8 @@ export default function AthleteState({ hideHeader = false }) {
             <CardContent className="pb-8 text-center">
               <div className="pt-8">
                 <AlertTriangle className="w-8 h-8 text-warn mx-auto mb-3" />
-                <p className="text-sm text-ink font-bold">Couldn&apos;t load athlete state</p>
-                <p className="text-xs font-semibold text-muted-2 mt-1 max-w-xs mx-auto">
+                <p className="t-body text-ink font-bold">Couldn&apos;t load athlete state</p>
+                <p className="t-meta font-semibold text-muted-2 mt-1 max-w-xs mx-auto">
                   Something went wrong fetching today&apos;s analysis.
                 </p>
                 <Button variant="outline" className="mt-4 h-11" onClick={() => refetch()}>Retry</Button>
@@ -160,8 +160,8 @@ export default function AthleteState({ hideHeader = false }) {
             <CardContent className="pb-8 text-center">
               <div className="pt-8">
                 <BarChart3 className="w-8 h-8 text-faint mx-auto mb-3" />
-                <p className="text-sm text-ink font-bold">No analysis yet</p>
-                <p className="text-xs font-semibold text-muted-2 mt-1 max-w-xs mx-auto">
+                <p className="t-body text-ink font-bold">No analysis yet</p>
+                <p className="t-meta font-semibold text-muted-2 mt-1 max-w-xs mx-auto">
                   Your athlete state refreshes automatically each morning. Give the engine
                   something to work with and it builds your strength, recovery, and fatigue picture.
                 </p>
@@ -189,8 +189,8 @@ export default function AthleteState({ hideHeader = false }) {
           <div role="status" className="mb-4 bg-charcoal-surface border border-charcoal-border rounded-control px-4 py-3 flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-warn shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold text-ink">State is {daysOld} days old</p>
-              <p className="text-caption font-semibold text-muted-2 mt-0.5 leading-snug">
+              <p className="t-body font-bold text-ink">State is {daysOld} days old</p>
+              <p className="t-meta font-semibold text-muted-2 mt-0.5 leading-snug">
                 Last computed {format(parseISO(state.date), "MMM d")}. Numbers below are last-known values, not today&apos;s.
               </p>
             </div>
@@ -249,8 +249,8 @@ export default function AthleteState({ hideHeader = false }) {
               <Camera className="w-4 h-4" />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-sm font-extrabold text-ink">Physique photos</span>
-              <span className="block text-caption font-semibold text-muted-2 truncate">Upload · AI body-comp estimate · trend</span>
+              <span className="block t-body font-extrabold text-ink">Physique photos</span>
+              <span className="block t-meta font-semibold text-muted-2 truncate">Upload · AI body-comp estimate · trend</span>
             </span>
             <ChevronRight className="w-4 h-4 text-faint shrink-0" />
           </Link>
@@ -259,8 +259,8 @@ export default function AthleteState({ hideHeader = false }) {
               <Heart className="w-4 h-4" />
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-sm font-extrabold text-ink">Recovery detail</span>
-              <span className="block text-caption font-semibold text-muted-2 truncate">HRV · RHR · sleep · ACWR trends</span>
+              <span className="block t-body font-extrabold text-ink">Recovery detail</span>
+              <span className="block t-meta font-semibold text-muted-2 truncate">HRV · RHR · sleep · ACWR trends</span>
             </span>
             <ChevronRight className="w-4 h-4 text-faint shrink-0" />
           </Link>

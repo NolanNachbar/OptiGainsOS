@@ -10,7 +10,7 @@ export default function StrengthSection({ data }) {
   // as empty "Bench_1rm — lb" rows, so treat anything non-object as "no data".
   const liftKeys = data ? Object.keys(data).filter((k) => data[k] && typeof data[k] === "object") : [];
   if (liftKeys.length === 0) {
-    return <p className="text-xs font-semibold text-muted-2">No strength data yet. Log workouts with key lifts to see estimates.</p>;
+    return <p className="t-meta font-semibold text-muted-2">No strength data yet. Log workouts with key lifts to see estimates.</p>;
   }
 
   const LIFT_ORDER = ["Bench (paused comp)", "Squat (comp)", "Deadlift (conventional comp)"];
@@ -30,10 +30,10 @@ export default function StrengthSection({ data }) {
           <div key={lift} className="py-2 border-t hairline first:border-t-0 first:pt-0.5">
             <div className="flex items-baseline justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-xs font-extrabold text-ink capitalize whitespace-nowrap">{LIFT_LABEL[lift] ?? lift}</span>
+                <span className="t-meta font-extrabold text-ink capitalize whitespace-nowrap">{LIFT_LABEL[lift] ?? lift}</span>
                 <StallBadge risk={d.stall_risk} rate={d.progression_rate_lbs_per_week} />
               </div>
-              <span className="font-technical text-xs font-bold text-muted-2 whitespace-nowrap">
+              <span className="font-technical t-meta font-bold text-muted-2 whitespace-nowrap">
                 {d.current_e1rm}{d.target ? ` / ${d.target}` : ""} lb
                 {d.eta_days != null && d.eta_days > 0 && ` · ETA ${d.eta_days}d`}
                 {d.eta_days === 0 && " · target reached"}
@@ -54,7 +54,7 @@ export default function StrengthSection({ data }) {
                 />
               </div>
             )}
-            <div className="flex items-center gap-3 font-technical text-caption font-semibold text-muted-2 mt-1">
+            <div className="flex items-center gap-3 font-technical t-meta font-semibold text-muted-2 mt-1">
               {d.progression_rate_lbs_per_week !== 0 && (
                 <span className={d.progression_rate_lbs_per_week > 0 ? "text-teal" : "text-muted-2"}>
                   {d.progression_rate_lbs_per_week > 0 ? "+" : ""}{d.progression_rate_lbs_per_week} lbs/wk
@@ -77,14 +77,14 @@ export default function StrengthSection({ data }) {
                     }[cmd] ?? cmd);
                 return (
                   // Non-imperative status chip so the verdict reads as state, not a CTA.
-                  <span className="bg-charcoal-surface2 rounded-control px-2 py-0.5 text-caption font-semibold text-muted-2">
+                  <span className="bg-charcoal-surface2 rounded-control px-2 py-0.5 t-meta font-semibold text-muted-2">
                     {text}
                   </span>
                 );
               })()}
             </div>
             {d.progression_command && d.progression_command !== "HOLD" && (
-              <p className="text-caption font-semibold text-faint mt-1 leading-snug">
+              <p className="t-meta font-semibold text-faint mt-1 leading-snug">
                 Basis: e1RM trend {d.progression_rate_lbs_per_week > 0 ? "+" : ""}{d.progression_rate_lbs_per_week ?? 0} lbs/wk over {d.sessions} sessions
                 {d.stall_risk != null && `, stall risk ${Math.round(d.stall_risk * 100)}%`}.
               </p>
@@ -92,7 +92,7 @@ export default function StrengthSection({ data }) {
             {d.swap_suggestion && (
               <div className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-warn/10 border border-warn/20 px-2.5 py-2">
                 <AlertTriangle className="w-3 h-3 text-warn shrink-0 mt-0.5" />
-                <span className="text-caption font-semibold text-warn/90 leading-snug">
+                <span className="t-meta font-semibold text-warn/90 leading-snug">
                   {d.swap_suggestion}
                 </span>
               </div>

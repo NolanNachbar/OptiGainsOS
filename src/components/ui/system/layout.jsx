@@ -89,7 +89,7 @@ export function MetricBlock({ label, value, unit, trend, trendColor, hint, accen
   const Comp = onClick ? "button" : "div";
   return (
     <Comp onClick={onClick} className={cn("flex flex-col gap-s-1 text-left", className)}>
-      <span className="section-label !text-micro">{label}</span>
+      <span className="section-label">{label}</span>
       <div className="flex items-baseline gap-s-2">
         <span className="t-metric hero-metric text-ink">{value ?? "—"}</span>
         {unit && <span className="t-meta font-semibold text-ink-muted">{unit}</span>}

@@ -82,21 +82,21 @@ export default function SorenessCheckin({ today }) {
       <div className="bg-charcoal-surface border border-charcoal-border px-4 pt-3.5 pb-3.5">
         <div className="flex items-center gap-2 mb-2">
           <CheckCircle2 className="w-4 h-4 text-leaf" />
-          <span className="text-micro text-ink">Soreness Logged</span>
+          <span className="t-meta text-ink">Soreness Logged</span>
         </div>
         {sore.length > 0 ? (
           <div className="flex flex-wrap gap-1.5">
             {sore.map(r => (
               <span
                 key={r.muscle_group}
-                className={`text-caption font-bold px-2 py-0.5 rounded-full border-[0.5px] ${LEVEL_COLORS[r.level]}`}
+                className={`t-meta font-bold px-2 py-0.5 rounded-full border-[0.5px] ${LEVEL_COLORS[r.level]}`}
               >
                 {r.muscle_group.toUpperCase()} · {LEVEL_LABELS[r.level].toUpperCase()}
               </span>
             ))}
           </div>
         ) : (
-          <p className="text-xs font-semibold text-muted-2">No soreness reported today.</p>
+          <p className="t-meta font-semibold text-muted-2">No soreness reported today.</p>
         )}
       </div>
     );
@@ -104,16 +104,16 @@ export default function SorenessCheckin({ today }) {
 
   return (
     <div className="bg-charcoal-surface border border-charcoal-border p-4">
-      <p className="text-sm font-extrabold text-ink mb-3">Soreness Check-in, tap to cycle</p>
+      <p className="t-body font-extrabold text-ink mb-3">Soreness Check-in, tap to cycle</p>
       <div className="grid grid-cols-5 gap-1.5 mb-4">
         {MUSCLE_GROUPS.map(muscle => (
           <button
             key={muscle}
             onClick={() => cycleMuscle(muscle)}
-            className={`text-xs font-bold py-1.5 px-1 rounded-lg border-[0.5px] transition-all ${LEVEL_COLORS[levels[muscle]]}`}
+            className={`t-meta font-bold py-1.5 px-1 rounded-lg border-[0.5px] transition-all ${LEVEL_COLORS[levels[muscle]]}`}
           >
             <span className="block truncate capitalize">{muscle}</span>
-            <span className="block text-caption opacity-70 mt-0.5">{LEVEL_LABELS[levels[muscle]]}</span>
+            <span className="block t-meta opacity-70 mt-0.5">{LEVEL_LABELS[levels[muscle]]}</span>
           </button>
         ))}
       </div>

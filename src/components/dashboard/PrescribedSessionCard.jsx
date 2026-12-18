@@ -79,13 +79,13 @@ function ExerciseRow({ ex }) {
     <div className="data-row">
       <div className="flex-1 min-w-0">
         <div className="text-body font-bold text-ink truncate">{ex.name}</div>
-        <div className="font-technical text-caption font-semibold text-muted-2 mt-px whitespace-nowrap">
+        <div className="font-technical t-meta font-semibold text-muted-2 mt-px whitespace-nowrap">
           {ex.sets}×{reps}{rir != null && ` · RIR ${rir}`}
         </div>
       </div>
       {load > 0 && (
         <span className="pill-value text-ink">
-          {load}<small className="text-caption font-semibold text-muted-2"> lb</small>
+          {load}<small className="t-meta font-semibold text-muted-2"> lb</small>
         </span>
       )}
     </div>
@@ -187,7 +187,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
             <button
               type="button"
               onClick={continueToSession}
-              className="min-h-[44px] w-full text-caption font-semibold text-ink-muted hover:text-ink transition-colors duration-200 [transition-timing-function:var(--ease)]"
+              className="min-h-[44px] w-full t-meta font-semibold text-ink-muted hover:text-ink transition-colors duration-200 [transition-timing-function:var(--ease)]"
             >
               Skip, straight to the session
             </button>
@@ -224,7 +224,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
       // engine-prescribed completion swap to fall back on).
       if (loggedToday) {
         return (
-          <div className="flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[44px] text-sm font-semibold text-leaf">
+          <div className="flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[44px] t-body font-semibold text-leaf">
             <Check className="w-4 h-4 shrink-0" /> Logged today.
           </div>
         );
@@ -235,9 +235,9 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         return (
           <div className="sess flex items-center justify-between gap-3 min-h-[56px]">
             <div className="min-w-0">
-              <div className="text-emph font-bold text-ink truncate">{programWorkout?.name || "Workout"}</div>
+              <div className="t-body font-bold text-ink truncate">{programWorkout?.name || "Workout"}</div>
               {pwEx.length > 0 && (
-                <div className="font-technical text-caption font-semibold text-muted-2 mt-0.5 truncate">
+                <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5 truncate">
                   {pwEx.length} ex · {pwSets} sets
                 </div>
               )}
@@ -369,7 +369,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
     const manualDone = isDone(name);
     const done = !!g || manualDone;
     return (
-      <div key={kind} className="flex items-center gap-2 text-sm">
+      <div key={kind} className="flex items-center gap-2 t-body">
         {g ? (
           <span className="shrink-0 w-11 h-11 -my-1.5 rounded-full bg-leaf text-ink flex items-center justify-center" title="Auto-detected from Garmin">
             <Check className="w-4 h-4" />
@@ -380,7 +380,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         {icon}
         <span className={done ? "text-ink-faint line-through" : "text-ink"}>{label}</span>
         {g && (
-          <span className="ml-auto text-caption font-technical text-leaf whitespace-nowrap">
+          <span className="ml-auto t-meta font-technical text-leaf whitespace-nowrap">
             {mi(g.distance_meters) ? `${mi(g.distance_meters)} mi` : "done"}
             {mmss(g.duration_seconds) ? ` · ${mmss(g.duration_seconds)}` : ""}
             <span className="text-ink-faint"> · Garmin</span>
@@ -417,8 +417,8 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
       return (
         <div className="sess flex items-center justify-between gap-3 min-h-[56px]">
           <div className="min-w-0">
-            <div className="text-emph font-bold text-ink truncate">Rest Day</div>
-            <div className="font-technical text-caption font-semibold text-muted-2 mt-0.5">Recovery</div>
+            <div className="t-body font-bold text-ink truncate">Rest Day</div>
+            <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5">Recovery</div>
           </div>
           <button type="button" onClick={() => beginSession("/quick-workout")} className="cta-ghost shrink-0 whitespace-nowrap">
             Log a workout
@@ -429,7 +429,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
     }
     if (loggedToday) {
       return (
-        <div className="sess flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[56px] text-sm font-semibold text-leaf">
+        <div className="sess flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[56px] t-body font-semibold text-leaf">
           <Check className="w-4 h-4 shrink-0" />
           <span className="truncate">Logged today.</span>
           <Link
@@ -446,9 +446,9 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
       <div className="sess min-h-[56px]">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-emph font-bold text-ink truncate">{titleText}</div>
+            <div className="t-body font-bold text-ink truncate">{titleText}</div>
             {metaLine && (
-              <div className="font-technical text-caption font-semibold text-muted-2 mt-0.5 truncate">{metaLine}</div>
+              <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5 truncate">{metaLine}</div>
             )}
           </div>
           <button
@@ -522,7 +522,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         <div className="flex items-start justify-between gap-3">
           <h3 className="type-display text-lg line-clamp-2">{titleText}</h3>
           {iBadge && (
-            <span className="font-technical text-caption font-bold whitespace-nowrap shrink-0 mt-0.5" style={{ color: iBadge.color }}>
+            <span className="font-technical t-meta font-bold whitespace-nowrap shrink-0 mt-0.5" style={{ color: iBadge.color }}>
               {iBadge.label}
             </span>
           )}
@@ -532,7 +532,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         )}
 
         {/* Deadline weighting + anabolic window — the "why today looks like this" line */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-caption">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 t-meta">
           {wPst != null && wStr != null && (
             <span className="text-ink-faint">
               Focus split <span className="font-technical text-ink-secondary">{wPst}% conditioning · {wStr}% strength</span>
@@ -555,7 +555,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
             <button
               type="button"
               onClick={() => setLiftsOpen((o) => !o)}
-              className="w-full flex items-center gap-1.5 text-micro text-ink-muted mb-1 min-h-[44px] py-2 lg:min-h-0 lg:py-0 lg:pointer-events-none"
+              className="w-full flex items-center gap-1.5 t-meta text-ink-muted mb-1 min-h-[44px] py-2 lg:min-h-0 lg:py-0 lg:pointer-events-none"
               aria-expanded={liftsOpen}
             >
               <Dumbbell className="w-3 h-3" /> Lifts
@@ -573,13 +573,13 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         {/* Calisthenics */}
         {calItems.length > 0 && (
           <div className="mt-3">
-            <div className="flex items-center gap-1.5 text-micro text-ink-muted mb-1">
+            <div className="flex items-center gap-1.5 t-meta text-ink-muted mb-1">
               <Activity className="w-3 h-3" /> Calisthenics
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {calItems.map(([name, v]) => (
                 <span key={name} className="text-body font-bold text-ink">
-                  {titleCase(name)} <span className="font-technical text-caption font-semibold text-muted-2">{v.sets}×{v.reps_each}</span>
+                  {titleCase(name)} <span className="font-technical t-meta font-semibold text-muted-2">{v.sets}×{v.reps_each}</span>
                 </span>
               ))}
             </div>
@@ -589,7 +589,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         {/* Run + Swim — completion driven by actual Garmin activity */}
         {(run || swim) && (
           <div className="mt-3">
-            <div className="flex items-center gap-1.5 text-micro text-ink-muted mb-1">
+            <div className="flex items-center gap-1.5 t-meta text-ink-muted mb-1">
               <Waves className="w-3 h-3" /> Conditioning
             </div>
             <div className="flex flex-col gap-2">
@@ -612,9 +612,9 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
                         : (run.session_miles ? <span className="font-technical text-ink-secondary">{` · ${run.session_miles} mi`}</span> : null)}
                       {run.pace && <span className="text-ink-faint">{` · ${run.pace}${paceUnit}`}</span>}
                     </span>
-                    {structure && <span className="text-caption text-ink-faint leading-snug">{structure}</span>}
+                    {structure && <span className="t-meta text-ink-faint leading-snug">{structure}</span>}
                     {programHref && (
-                      <Link to={programHref} className="text-caption text-info hover:underline w-fit">
+                      <Link to={programHref} className="t-meta text-info hover:underline w-fit">
                         View run details →
                       </Link>
                     )}
@@ -641,7 +641,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         {(overreach.overreaching || prescription.interference_warning) && (
           <div className="mt-3 flex items-start gap-2 rounded-lg bg-warn/[8%] px-3 py-2">
             <AlertTriangle className="w-3.5 h-3.5 text-warn shrink-0 mt-0.5" />
-            <p className="text-caption text-warn opacity-90 leading-relaxed">
+            <p className="t-meta text-warn opacity-90 leading-relaxed">
               {overreach.overreaching
                 ? "Overreaching flagged (HRV down / RHR up). The engine forced recovery, honor it."
                 : prescription.interference_warning}
@@ -653,7 +653,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
             "log another" in one line) instead of a stacked banner + full-width
             ghost, so the done state stays glanceable and doesn't nag. */}
         {!isRest && loggedToday && (
-          <div className="mt-3.5 flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[44px] text-sm font-semibold text-leaf">
+          <div className="mt-3.5 flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[44px] t-body font-semibold text-leaf">
             <Check className="w-4 h-4 shrink-0" />
             <span>Logged today.</span>
             <Link
@@ -698,7 +698,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
                 <button
                   type="button"
                   onClick={() => setNoteOpen((o) => !o)}
-                  className="w-full flex items-center gap-1.5 text-micro text-ink-muted min-h-[44px] py-2 text-muted-2 hover:text-ink-secondary transition-colors duration-200 [transition-timing-function:var(--ease)]"
+                  className="w-full flex items-center gap-1.5 t-meta text-ink-muted min-h-[44px] py-2 text-muted-2 hover:text-ink-secondary transition-colors duration-200 [transition-timing-function:var(--ease)]"
                   aria-expanded={noteOpen}
                   aria-controls="pre-train-note"
                 >

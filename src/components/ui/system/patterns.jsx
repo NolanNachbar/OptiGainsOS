@@ -34,11 +34,11 @@ export function PageHeader({ eyebrow, title, meta, action, back, mobileTitle = f
     <header className={cn("flex items-end justify-between gap-3 px-gutter pt-4 pb-3", mobileEmpty && "hidden lg:flex", className)}>
       <div className="min-w-0 flex-1">
         {back}
-        {eyebrow && <p className="text-micro font-semibold tracking-[0.08em] text-ink-muted">{eyebrow}</p>}
+        {eyebrow && <p className="t-meta font-semibold tracking-[0.08em] text-ink-muted">{eyebrow}</p>}
         {title && (
-          <Tag className={cn("text-display font-semibold tracking-[-0.02em] text-ink truncate", !mobileTitle && "hidden lg:block")}>{title}</Tag>
+          <Tag className={cn("t-page font-semibold tracking-[-0.02em] text-ink truncate", !mobileTitle && "hidden lg:block")}>{title}</Tag>
         )}
-        {meta && <p className="mt-0.5 text-caption text-ink-muted tabular-nums truncate">{meta}</p>}
+        {meta && <p className="mt-0.5 t-meta text-ink-muted tabular-nums truncate">{meta}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
     </header>
@@ -72,14 +72,14 @@ export const ListRow = React.forwardRef(function ListRow(
     <Tag ref={ref} href={href} onClick={onClick} className={cn(listRowVariants({ interactive, selected }), className)} {...extra} {...props}>
       {leading && <span className="shrink-0 flex items-center text-ink-secondary">{leading}</span>}
       <span className="min-w-0 flex-1">
-        {title && <span className="block text-emph font-semibold truncate">{title}</span>}
-        {detail && <span className={cn("block text-caption text-ink-muted", truncate ? "truncate" : "line-clamp-2")}>{detail}</span>}
+        {title && <span className="block t-body font-semibold truncate">{title}</span>}
+        {detail && <span className={cn("block t-meta text-ink-muted", truncate ? "truncate" : "line-clamp-2")}>{detail}</span>}
         {children}
       </span>
       {value != null && (
-        <span className="shrink-0 text-emph font-semibold tabular-nums text-ink">
+        <span className="shrink-0 t-body font-semibold tabular-nums text-ink">
           {value}
-          {unit && <span className="ml-0.5 text-caption font-normal text-ink-muted">{unit}</span>}
+          {unit && <span className="ml-0.5 t-meta font-normal text-ink-muted">{unit}</span>}
         </span>
       )}
       {trailing}
@@ -95,7 +95,7 @@ export function ReasonLine({ children, detail, className = "", defaultOpen = fal
   const [open, setOpen] = React.useState(defaultOpen);
   const id = React.useId();
   if (!detail) {
-    return <p className={cn("text-caption text-ink-muted tabular-nums", clamp, className)}>{children}</p>;
+    return <p className={cn("t-meta text-ink-muted tabular-nums", clamp, className)}>{children}</p>;
   }
   return (
     <div className={className}>
@@ -104,13 +104,13 @@ export function ReasonLine({ children, detail, className = "", defaultOpen = fal
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full min-h-[24px] items-center gap-1 text-left text-caption text-ink-muted tabular-nums hover:text-ink-secondary transition-colors duration-fast"
+        className="flex w-full min-h-[24px] items-center gap-1 text-left t-meta text-ink-muted tabular-nums hover:text-ink-secondary transition-colors duration-fast"
       >
         <span className={clamp}>{children}</span>
         <ChevronRight aria-hidden="true" className={cn("h-3 w-3 shrink-0 transition-transform duration-base ease-out", open && "rotate-90")} />
       </button>
       {open && (
-        <div id={id} className="mt-1.5 border-l border-charcoal-border pl-3 text-caption text-ink-secondary tabular-nums">
+        <div id={id} className="mt-1.5 border-l border-charcoal-border pl-3 t-meta text-ink-secondary tabular-nums">
           {detail}
         </div>
       )}
@@ -122,7 +122,7 @@ export function ReasonLine({ children, detail, className = "", defaultOpen = fal
    delta and reason. `hue` colours the value only when the value IS that datum. */
 const statValue = cva("font-numeral tabular-nums tracking-[-0.02em] leading-none", {
   variants: {
-    size: { sm: "text-title", md: "text-display", lg: "text-hero" },
+    size: { sm: "t-section", md: "t-page", lg: "t-metric" },
     hue: { none: "text-ink", teal: "text-teal", coral: "text-coral", violet: "text-violet", leaf: "text-leaf", carb: "text-carb", fat: "text-fat" },
   },
   defaultVariants: { size: "md", hue: "none" },
@@ -131,11 +131,11 @@ const statValue = cva("font-numeral tabular-nums tracking-[-0.02em] leading-none
 export function Stat({ label, value, unit, delta, reason, size = "md", hue = "none", align = "left", truncate = false, className = "" }) {
   return (
     <div className={cn("min-w-0", align === "center" && "text-center", className)}>
-      {label && <p className="mb-1 text-micro font-semibold tracking-[0.08em] text-ink-muted">{label}</p>}
+      {label && <p className="mb-1 t-meta font-semibold tracking-[0.08em] text-ink-muted">{label}</p>}
       <p className="flex items-baseline gap-1 whitespace-nowrap" style={align === "center" ? { justifyContent: "center" } : undefined}>
         <span className={statValue({ size, hue })}>{value ?? "--"}</span>
-        {unit && <span className={cn("font-normal text-ink-muted", size === "lg" ? "text-title" : "text-caption")}>{unit}</span>}
-        {delta && <span className="ml-1 text-caption font-semibold tabular-nums text-ink-secondary">{delta}</span>}
+        {unit && <span className={cn("font-normal text-ink-muted", size === "lg" ? "t-section" : "t-meta")}>{unit}</span>}
+        {delta && <span className="ml-1 t-meta font-semibold tabular-nums text-ink-secondary">{delta}</span>}
       </p>
       {reason && <ReasonLine className="mt-1" truncate={truncate}>{reason}</ReasonLine>}
     </div>
@@ -151,7 +151,7 @@ export function EmptyState({ icon: Icon, title, body, children = body, progress,
   return (
     <div className={cn("flex flex-col items-start gap-2 px-gutter py-8", className)}>
       {Icon && <Icon aria-hidden="true" className="h-5 w-5 text-ink-faint" strokeWidth={1.75} />}
-      {title && <p className="text-emph font-semibold text-ink">{title}</p>}
+      {title && <p className="t-body font-semibold text-ink">{title}</p>}
       {children && <p className="text-body text-ink-muted max-w-[34ch]">{children}</p>}
       {progress && (
         <div className="mt-1 h-1 w-full max-w-[240px] bg-track" role="progressbar" aria-valuenow={progress.value} aria-valuemin={0} aria-valuemax={progress.max}>
@@ -181,7 +181,7 @@ export function LoadingState({ rows = 3, label = "Loading", className = "" }) {
 export function ErrorState({ title = "Could not load", children, onRetry, className = "" }) {
   return (
     <div role="alert" className={cn("flex flex-col items-start gap-2 px-gutter py-8", className)}>
-      <p className="text-emph font-semibold text-ink">{title}</p>
+      <p className="t-body font-semibold text-ink">{title}</p>
       {children && <p className="text-body text-ink-muted max-w-[34ch]">{children}</p>}
       {onRetry && (
         <button type="button" onClick={onRetry} className="mt-2 h-11 px-4 rounded-control border border-charcoal-border bg-charcoal-surface2 text-body font-semibold text-ink active:scale-[0.97] transition-transform duration-fast ease-out">
@@ -206,8 +206,8 @@ export function Stepper({ value, onChange, step = 1, min = 0, max = Infinity, un
         <Minus className="h-5 w-5" aria-hidden="true" />
       </button>
       <output className="min-w-[88px] text-center" aria-live="polite">
-        <span className="text-display font-numeral tabular-nums text-ink">{format ? format(v) : v}</span>
-        {unit && <span className="ml-1 text-caption text-ink-muted">{unit}</span>}
+        <span className="t-page font-numeral tabular-nums text-ink">{format ? format(v) : v}</span>
+        {unit && <span className="ml-1 t-meta text-ink-muted">{unit}</span>}
       </output>
       <button type="button" className={btn} aria-label={`Increase ${label || ""}`.trim()} disabled={v >= max} onClick={() => onChange(clamp(v + step))}>
         <Plus className="h-5 w-5" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
         {(title || description) && (
           <div className="flex items-start gap-3 px-gutter pt-3 pb-2">
             <div className="min-w-0 flex-1">
-              {title && <h2 className="text-title font-semibold text-ink">{title}</h2>}
+              {title && <h2 className="t-section font-semibold text-ink">{title}</h2>}
               {description && <p className="mt-0.5 text-body text-ink-muted">{description}</p>}
             </div>
             <button type="button" aria-label="Close" onClick={() => onOpenChange?.(false)} className="-mr-2 flex h-11 w-11 items-center justify-center rounded-pill text-ink-secondary hover:text-ink">

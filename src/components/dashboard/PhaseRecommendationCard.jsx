@@ -58,47 +58,47 @@ export default function PhaseRecommendationCard() {
     <div className="bg-charcoal-surface border border-charcoal-border p-4">
       <div className="flex items-center gap-2 mb-1">
         <Brain className="w-3.5 h-3.5 text-gold" />
-        <span className="text-micro text-ink-muted">Coach: diet phase</span>
-        <span className={`font-technical text-caption font-bold ml-auto ${confColor}`}>{rec.confidence} confidence</span>
+        <span className="t-meta text-ink-muted">Coach: diet phase</span>
+        <span className={`font-technical t-meta font-bold ml-auto ${confColor}`}>{rec.confidence} confidence</span>
       </div>
 
       <div className="type-display text-lg">
         {applied || samePhase ? "Phase: " : "Recommended: "}
         <span className="text-gold">{rec.phase}</span>
         {currentPhase && currentPhase !== rec.phase && !applied && (
-          <span className="text-xs font-semibold text-muted-2"> (now: {currentPhase})</span>
+          <span className="t-meta font-semibold text-muted-2"> (now: {currentPhase})</span>
         )}
       </div>
       {rec.reverse_diet && (
-        <div className="mt-1 inline-block px-2 py-0.5 rounded-full bg-warn/10 text-warn text-micro font-bold">
+        <div className="mt-1 inline-block px-2 py-0.5 rounded-full bg-warn/10 text-warn t-meta font-bold">
           End the cut · reverse diet
         </div>
       )}
-      <p className="mt-1 text-sm font-semibold text-secondary">{rec.rationale}</p>
+      <p className="mt-1 t-body font-semibold text-secondary">{rec.rationale}</p>
 
       {rec.needs_photo && (
-        <Link to="/physique" className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-brand">
+        <Link to="/physique" className="mt-2 inline-flex items-center gap-1.5 t-meta font-bold text-brand">
           <Camera className="w-3.5 h-3.5" /> Upload a physique photo to refine this
         </Link>
       )}
 
       {!applied && !samePhase && (
         <div className="mt-3 flex gap-2">
-          <Button variant="volt" size="sm" className="min-h-[44px] px-3 text-xs" onClick={accept} disabled={busy}>
+          <Button variant="volt" size="sm" className="min-h-[44px] px-3 t-meta" onClick={accept} disabled={busy}>
             <Check className="w-3.5 h-3.5 mr-1" /> Accept ({rec.phase})
           </Button>
-          <Button variant="dim" size="sm" className="min-h-[44px] px-3 text-xs" onClick={() => setDismissed(true)}>
+          <Button variant="dim" size="sm" className="min-h-[44px] px-3 t-meta" onClick={() => setDismissed(true)}>
             <X className="w-3.5 h-3.5 mr-1" /> Keep {currentPhase || "current"}
           </Button>
         </div>
       )}
       {applied && (
-        <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-leaf">
+        <div className="mt-2 flex items-center gap-1.5 t-meta font-semibold text-leaf">
           <Check className="w-3.5 h-3.5" /> Applied, diet now targets a {rec.phase}
         </div>
       )}
       {samePhase && !applied && (
-        <div className="mt-2 text-xs font-semibold text-muted-2">Already on this phase.</div>
+        <div className="mt-2 t-meta font-semibold text-muted-2">Already on this phase.</div>
       )}
     </div>
   );

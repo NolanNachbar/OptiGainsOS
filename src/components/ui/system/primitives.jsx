@@ -100,11 +100,11 @@ export function VerdictBanner({ score, headline, detail, className = "" }) {
     >
       <div className="flex items-baseline gap-2.5 shrink-0">
         {score != null && <span className="hero-metric text-ink text-3xl sm:text-4xl">{Math.round(score)}</span>}
-        <span className="text-base sm:text-lg font-extrabold" style={{ color: v.color }}>
+        <span className="t-body sm:text-lg font-extrabold" style={{ color: v.color }}>
           {headline || v.word}
         </span>
       </div>
-      {detail && <p className="text-body sm:text-sm text-secondary leading-snug">{detail}</p>}
+      {detail && <p className="text-body sm:t-body text-secondary leading-snug">{detail}</p>}
     </div>
   );
 }
@@ -126,7 +126,7 @@ export function SegmentedControl({ options, value, onChange, size = "sm", classN
   const pad = size === "md" ? "px-4" : "px-3";
   return (
     <div
-      className={`inline-flex rounded-full overflow-hidden bg-charcoal-surface border border-charcoal-border text-xs font-semibold ${className}`}
+      className={`inline-flex rounded-full overflow-hidden bg-charcoal-surface border border-charcoal-border t-meta font-semibold ${className}`}
     >
       {options.map(({ value: v, label }) => {
         const isActive = value === v;
@@ -170,7 +170,7 @@ export function PosePillRow({ options, value, onChange, variant = "solid", disab
       {options.map(({ value: v, label }) => {
         const isActive = value === v;
         const base =
-          "shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[44px] rounded-full text-micro font-bold border-[0.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+          "shrink-0 whitespace-nowrap px-3 py-1.5 min-h-[44px] rounded-full t-meta font-bold border-[0.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
         // Active pill is a neutral elevated chip (raised surface fill + hairline +
         // shadow) so the selected pose reads as "lifted" without spending the
         // single coral/brand action hue on a selector. Same active treatment
@@ -238,7 +238,7 @@ export function ProfileStatsCard({
           <span className="text-ink text-2xl font-bold">{initials}</span>
         </div>
       )}
-      <p className={`text-ink font-semibold ${showAvatar ? "mt-3 text-sm" : "text-base"} leading-tight`}>{name}</p>
+      <p className={`text-ink font-semibold ${showAvatar ? "mt-3 t-body" : "t-body"} leading-tight`}>{name}</p>
       {subtitle && <p className="text-ink-secondary text-body mt-0.5">{subtitle}</p>}
       {stats?.length > 0 && (
         <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-charcoal-border">
@@ -247,7 +247,7 @@ export function ProfileStatsCard({
               {/* Stats are DATA, not the single action color: they read in
                   NEUTRAL ink. At most ONE stat (heroIndex) leads in brand teal. */}
               <p className={`font-bold leading-tight font-technical ${showAvatar ? "text-lg" : "text-2xl leading-none"} ${i === heroIndex ? "text-brand" : "text-ink"}`}>{value}</p>
-              <p className="text-ink-secondary text-micro mt-1">{label}</p>
+              <p className="text-ink-secondary t-meta mt-1">{label}</p>
             </div>
           ))}
         </div>
@@ -264,7 +264,7 @@ export function ProfileStatsCard({
 export function TabCount({ children, className = "" }) {
   return (
     <span
-      className={`ml-1.5 bg-track text-ink-muted text-xs font-bold px-1.5 py-0.5 rounded-full tabular-nums ${className}`}
+      className={`ml-1.5 bg-track text-ink-muted t-meta font-bold px-1.5 py-0.5 rounded-full tabular-nums ${className}`}
     >
       {children}
     </span>
@@ -287,7 +287,7 @@ export function MiniRing({ label, value, frac = 1, hue = "var(--hue-teal)", size
           {value}
         </text>
       </svg>
-      <span className="text-micro font-bold text-ink-secondary">{label}</span>
+      <span className="t-meta font-bold text-ink-secondary">{label}</span>
     </div>
   );
 }

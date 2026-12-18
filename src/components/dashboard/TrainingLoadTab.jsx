@@ -131,10 +131,10 @@ function CTLLineChart({ data }) {
 }
 
 function TSBStatusBadge({ tsb }) {
-  if (tsb > 10) return <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-ok/10 text-ok border-[0.5px] border-ok/20">Fresh, ready to peak</span>;
-  if (tsb >= 0) return <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-info/10 text-info border-[0.5px] border-info/20">Balanced, good training state</span>;
-  if (tsb >= -15) return <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-warn/10 text-warn border-[0.5px] border-warn/20">Fatigued, normal heavy block</span>;
-  return <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-bad/10 text-bad border-[0.5px] border-bad/20">Deep fatigue, consider a deload</span>;
+  if (tsb > 10) return <span className="t-meta font-bold px-2.5 py-0.5 rounded-full bg-ok/10 text-ok border-[0.5px] border-ok/20">Fresh, ready to peak</span>;
+  if (tsb >= 0) return <span className="t-meta font-bold px-2.5 py-0.5 rounded-full bg-info/10 text-info border-[0.5px] border-info/20">Balanced, good training state</span>;
+  if (tsb >= -15) return <span className="t-meta font-bold px-2.5 py-0.5 rounded-full bg-warn/10 text-warn border-[0.5px] border-warn/20">Fatigued, normal heavy block</span>;
+  return <span className="t-meta font-bold px-2.5 py-0.5 rounded-full bg-bad/10 text-bad border-[0.5px] border-bad/20">Deep fatigue, consider a deload</span>;
 }
 
 export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, banister }) {
@@ -163,11 +163,11 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
       {/* Weekly TSS */}
       <div className="bg-charcoal-surface2 rounded-control p-4">
         <div className="mb-2">
-          <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
+          <h3 className="t-body font-extrabold text-ink flex items-center gap-2">
             <BarChart3 className="w-4 h-4 text-teal" />
             Weekly Training Load (TSS)
           </h3>
-          <p className="text-xs font-semibold text-muted-2 mt-1 leading-relaxed">
+          <p className="t-meta font-semibold text-muted-2 mt-1 leading-relaxed">
             TSS (Training Stress Score) measures how hard you worked each week, combining workout duration and intensity.
             Higher bars = more total training stress that week.
           </p>
@@ -176,7 +176,7 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
           {hasAnyLoad ? (
             <WeeklyTSSBars data={weeklyData} />
           ) : (
-            <div className="text-center py-8 text-sm text-ink-faint font-medium">
+            <div className="text-center py-8 t-body text-ink-faint font-medium">
               Log workouts with RIR or sync a Garmin run to see training load
             </div>
           )}
@@ -187,12 +187,12 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
       <div className="bg-charcoal-surface2 rounded-control p-4">
         <div className="mb-2">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h3 className="text-sm font-extrabold text-ink flex items-center gap-2">
+            <h3 className="t-body font-extrabold text-ink flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-teal" />
               Fitness · Fatigue · Form
             </h3>
             {sufficient && current && (
-              <div className="flex items-center gap-3 font-technical text-xs font-bold">
+              <div className="flex items-center gap-3 font-technical t-meta font-bold">
                 <span className="flex items-center gap-1.5 text-teal">
                   <span className="w-2 h-2 rounded-full bg-teal inline-block" />
                   CTL {current.ctl}
@@ -213,7 +213,7 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
               <TSBStatusBadge tsb={current.tsb} />
             </div>
           ) : (
-            <p className="text-xs font-semibold text-muted-2 mt-1 leading-relaxed">
+            <p className="t-meta font-semibold text-muted-2 mt-1 leading-relaxed">
               Tracks your long-term fitness buildup, short-term fatigue, and whether you're ready to train hard or need recovery.
             </p>
           )}
@@ -227,21 +227,21 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
               <div className="text-center py-6">
                 <div className="flex items-center justify-center gap-6">
                   <div>
-                    <div className="text-micro tracking-[0.08em] text-muted-2 font-bold">Fitness</div>
+                    <div className="t-meta tracking-[0.08em] text-muted-2 font-bold">Fitness</div>
                     <div className="text-xl font-technical font-extrabold text-teal">{Math.round(banister.fitness)}</div>
                   </div>
                   <div>
-                    <div className="text-micro tracking-[0.08em] text-muted-2 font-bold">Fatigue</div>
+                    <div className="t-meta tracking-[0.08em] text-muted-2 font-bold">Fatigue</div>
                     <div className="text-xl font-technical font-extrabold text-violet">{Math.round(banister.fatigue)}</div>
                   </div>
                   <div>
-                    <div className="text-micro tracking-[0.08em] text-muted-2 font-bold">Form</div>
+                    <div className="t-meta tracking-[0.08em] text-muted-2 font-bold">Form</div>
                     <div className={`text-xl font-technical font-extrabold ${banister.tsb_banister >= 0 ? "text-ok" : "text-bad"}`}>
                       {banister.tsb_banister >= 0 ? "+" : ""}{Number(banister.tsb_banister).toFixed(1)}
                     </div>
                   </div>
                 </div>
-                <p className="text-caption font-semibold text-muted-2 mt-3 leading-relaxed max-w-xs mx-auto">
+                <p className="t-meta font-semibold text-muted-2 mt-3 leading-relaxed max-w-xs mx-auto">
                   Engine estimate{banister.confidence != null ? ` · ${Math.round(banister.confidence * 100)}% confidence` : ""}. The
                   full 28-day fitness/fatigue trend chart unlocks as you log more training.
                 </p>
@@ -249,10 +249,10 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
             ) : (
               <div className="text-center py-8">
                 <Lock className="w-8 h-8 text-ink-faint mx-auto mb-2" />
-                <p className="text-sm font-bold text-ink-muted mb-0.5">
+                <p className="t-body font-bold text-ink-muted mb-0.5">
                   Unlocks after 28 days of data
                 </p>
-                <p className="text-xs text-ink-faint">
+                <p className="t-meta text-ink-faint">
                   Log workouts regularly to build your training history
                 </p>
               </div>
@@ -260,7 +260,7 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
           ) : (
             <>
               <CTLLineChart data={ctlData} />
-              <div className="flex items-center justify-center gap-6 mt-3 text-caption text-muted-2 font-bold">
+              <div className="flex items-center justify-center gap-6 mt-3 t-meta text-muted-2 font-bold">
                 <span className="flex items-center gap-1.5">
                   <svg width="14" height="3" viewBox="0 0 14 3"><line x1="0" y1="1.5" x2="14" y2="1.5" stroke="var(--hue-teal)" strokeWidth="2.5" strokeLinecap="round" /></svg>
                   Fitness (CTL)
@@ -274,7 +274,7 @@ export default function TrainingLoadTab({ cardioSessions, workoutLogs, profile, 
                   Form (TSB)
                 </span>
               </div>
-              <div className="mt-4 grid grid-cols-3 gap-3 text-caption border-t hairline pt-4 text-center">
+              <div className="mt-4 grid grid-cols-3 gap-3 t-meta border-t hairline pt-4 text-center">
                 <div>
                   <div className="w-1.5 h-1.5 rounded-full bg-teal mx-auto mb-1" />
                   <div className="font-bold text-muted-2">Fitness (CTL)</div>

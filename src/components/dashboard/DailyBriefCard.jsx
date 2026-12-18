@@ -30,7 +30,7 @@ const COACHES = [
 function CoachTag({ children, active = false }) {
   return (
     <span
-      className={`text-micro font-extrabold rounded-sm px-2 py-1 whitespace-nowrap shrink-0 transition-colors duration-200 [transition-timing-function:var(--ease)] ${
+      className={`t-meta font-extrabold rounded-sm px-2 py-1 whitespace-nowrap shrink-0 transition-colors duration-200 [transition-timing-function:var(--ease)] ${
         active ? "text-teal bg-teal/10" : "text-secondary"
       }`}
     >
@@ -65,7 +65,7 @@ function CoachSection({ coach, content, defaultOpen = false }) {
             // text-secondary (0.72) not text-muted-2 (0.50): this preview line
             // carries numbers (kcal, lb/wk) at 12px, which sat under AA 4.5:1 on
             // the #181C22 card. Only this row changes, not the shared token.
-            <p className="text-caption font-semibold text-secondary truncate mt-1">{content}</p>
+            <p className="t-meta font-semibold text-secondary truncate mt-1">{content}</p>
           )}
         </div>
         <ChevronDown
@@ -83,7 +83,7 @@ function CoachSection({ coach, content, defaultOpen = false }) {
           }}
         >
           <div className="min-h-0">
-            <p className="px-4 pb-3 pt-0 text-sm text-ink leading-[1.55] whitespace-pre-wrap">{content}</p>
+            <p className="px-4 pb-3 pt-0 t-body text-ink leading-[1.55] whitespace-pre-wrap">{content}</p>
           </div>
         </div>
       )}
@@ -142,12 +142,12 @@ export default function DailyBriefCard({ today, hideWhenEmpty = false, defaultCo
             <Bot className="w-5 h-5 text-teal" />
           </div>
           <div>
-            <p className="text-sm font-bold text-ink">No brief for today yet</p>
-            <p className="text-xs font-semibold text-muted-2 mt-1 max-w-xs">
+            <p className="t-body font-bold text-ink">No brief for today yet</p>
+            <p className="t-meta font-semibold text-muted-2 mt-1 max-w-xs">
               Your coaching brief lands here once today's data is in. Check back, or review your recent briefs.
             </p>
           </div>
-          <Button asChild variant="dim" className="min-h-[44px] text-muted-2 text-xs gap-1.5">
+          <Button asChild variant="dim" className="min-h-[44px] text-muted-2 t-meta gap-1.5">
             <Link to="/brief-history">
               <History className="w-3.5 h-3.5" /> View past briefs
             </Link>
@@ -165,17 +165,17 @@ export default function DailyBriefCard({ today, hideWhenEmpty = false, defaultCo
       <CardHeader className={`pt-4 px-4 ${isCollapsed ? 'pb-4' : 'pb-0'}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col min-w-0">
-            <CardTitle className="text-micro text-ink flex items-center gap-2 min-w-0">
+            <CardTitle className="t-meta text-ink flex items-center gap-2 min-w-0">
               <Bot className="w-4 h-4 text-teal shrink-0" />
               <span className="truncate">AI Daily Brief</span>
             </CardTitle>
             {generatedAt && (
-              <span className="sm:hidden font-technical tabular-nums text-caption font-medium text-ink whitespace-nowrap mt-0.5 pl-6">Generated {generatedAt}</span>
+              <span className="sm:hidden font-technical tabular-nums t-meta font-medium text-ink whitespace-nowrap mt-0.5 pl-6">Generated {generatedAt}</span>
             )}
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {generatedAt && (
-              <span className="hidden sm:inline font-technical tabular-nums text-caption font-medium text-ink whitespace-nowrap">Generated {generatedAt}</span>
+              <span className="hidden sm:inline font-technical tabular-nums t-meta font-medium text-ink whitespace-nowrap">Generated {generatedAt}</span>
             )}
             {/* In-card 'History' pill removed: the BRIEF HISTORY sub-tab in the
                 Layout header is the single canonical path to past briefs, so this
@@ -226,7 +226,7 @@ export default function DailyBriefCard({ today, hideWhenEmpty = false, defaultCo
 
           <ul className="mx-4 mb-4 mt-2 space-y-1" aria-label="Daily habits">
             {reminders.map((r) => (
-              <li key={r.id} className="text-caption text-ink-secondary">{r.text}</li>
+              <li key={r.id} className="t-meta text-ink-secondary">{r.text}</li>
             ))}
           </ul>
         </>

@@ -44,10 +44,10 @@ export default function StatRing({
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <div className="hero-metric text-ink" style={{ fontSize: size * 0.27 }}>
           {value == null ? "—" : Math.round(value)}
-          {unit && <span className="text-base text-muted-2 ml-0.5 font-semibold">{unit}</span>}
+          {unit && <span className="t-body text-muted-2 ml-0.5 font-semibold">{unit}</span>}
         </div>
         {sublabel && (
-          <div className="text-micro font-bold mt-0.5" style={{ color: band.color }}>
+          <div className="t-meta font-bold mt-0.5" style={{ color: band.color }}>
             {sublabel}
           </div>
         )}

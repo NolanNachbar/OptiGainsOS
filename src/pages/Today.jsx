@@ -154,7 +154,7 @@ function WeighInRow({ today, weightUnit }) {
               onFocus={(e) => e.target.select()}
               aria-label={`Bodyweight in ${weightUnit}`}
               aria-invalid={!!error}
-              className={`min-w-0 flex-1 min-h-[44px] bg-transparent border-b text-emph font-semibold tabular-nums text-ink outline-none px-1 ${error ? "border-warn" : "border-charcoal-border"}`}
+              className={`min-w-0 flex-1 min-h-[44px] bg-transparent border-b t-body font-semibold tabular-nums text-ink outline-none px-1 ${error ? "border-warn" : "border-charcoal-border"}`}
             />
             <Button
               type="submit"
@@ -165,7 +165,7 @@ function WeighInRow({ today, weightUnit }) {
               {logWeight.isPending ? "…" : "Log"}
             </Button>
           </div>
-          {error && <p className="text-caption font-semibold text-warn mt-1">{error}</p>}
+          {error && <p className="t-meta font-semibold text-warn mt-1">{error}</p>}
         </form>
       )}
     </div>
@@ -738,7 +738,7 @@ export default function Today() {
           neutral bg-charcoal-surface border border-charcoal-border (muted icon + brand-colored retry), not warn-amber,
           so the physiological spectrum stays reserved for body data. */}
       {(prescriptionError || stateError) && (
-        <div className="bg-charcoal-surface2 rounded-control flex items-center gap-2 px-4 py-3 mb-3 rounded-lg text-sm">
+        <div className="bg-charcoal-surface2 rounded-control flex items-center gap-2 px-4 py-3 mb-3 rounded-lg t-body">
           <AlertTriangle className="w-4 h-4 shrink-0 text-muted-2" />
           <span className="font-semibold text-muted-2">Could not load today&apos;s data. Retry.</span>
           <button
@@ -819,7 +819,7 @@ export default function Today() {
                     : `${withThousands(remainingRaw)}${c.unit} left`;
               return (
                 <div key={c.label} className="min-w-0">
-                  <div className="text-caption font-semibold mb-1.5 truncate" style={{ color: c.hue }}>{c.label}</div>
+                  <div className="t-meta font-semibold mb-1.5 truncate" style={{ color: c.hue }}>{c.label}</div>
                   <div className="h-2 rounded-full bg-track overflow-hidden">
                     <div className="h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: c.hue }} />
                   </div>
@@ -827,7 +827,7 @@ export default function Today() {
                       columns the "N left" line and the caption underneath it
                       overlapped. The averages themselves aren't stranded —
                       AthleteState and Progress both still surface them. */}
-                  <div className="font-technical text-caption text-secondary tabular-nums mt-1.5 truncate">
+                  <div className="font-technical t-meta text-secondary tabular-nums mt-1.5 truncate">
                     {caption}
                   </div>
                 </div>
@@ -835,7 +835,7 @@ export default function Today() {
             })}
           </div>
           {kcalBasis && nutritionView === "consumed" && (
-            <p className="mt-2 text-caption text-ink-muted tabular-nums">{kcalBasis.line}</p>
+            <p className="mt-2 t-meta text-ink-muted tabular-nums">{kcalBasis.line}</p>
           )}
         </Module>
 
@@ -850,7 +850,7 @@ export default function Today() {
               to={activeSessionPath}
               // Neutral, not brand-colored: the FAB is the single teal action on
               // this screen, so this reads as a quiet "tap to continue" row.
-              className="-mx-4 sm:-mx-5 px-4 sm:px-4 -mt-1 mb-3 pb-3 border-b border-[var(--color-border)] flex items-center justify-between gap-3 text-ink text-sm font-semibold"
+              className="-mx-4 sm:-mx-5 px-4 sm:px-4 -mt-1 mb-3 pb-3 border-b border-[var(--color-border)] flex items-center justify-between gap-3 text-ink t-body font-semibold"
             >
               <span className="flex items-center gap-2">
                 <Activity className="w-4 h-4 shrink-0 text-muted-2" />
@@ -894,7 +894,7 @@ export default function Today() {
                 >
                   <div className="min-w-0">
                     <div className="text-body font-semibold text-ink truncate">{session.name}</div>
-                    <div className="text-caption font-semibold text-muted-2 tabular-nums">
+                    <div className="t-meta font-semibold text-muted-2 tabular-nums">
                       Started {format(new Date(session.start_time || session.created_at), "MMM d")}
                     </div>
                   </div>
@@ -961,7 +961,7 @@ export default function Today() {
             </span>
             <span className="text-body font-semibold text-muted">{weightUnit}</span>
             {isWeightStale && (
-              <span className="ml-auto text-caption font-semibold text-muted-2">
+              <span className="ml-auto t-meta font-semibold text-muted-2">
                 as of {format(parseISO(latestWeight.recorded_date), "MMM d")}
               </span>
             )}
@@ -986,7 +986,7 @@ export default function Today() {
               <WeightSpark {...weightSpark} />
             </div>
           ) : (
-            <p className="text-caption text-muted-2 font-semibold mt-2">No trend yet. It needs 2 weigh-ins in 30 days.</p>
+            <p className="t-meta text-muted-2 font-semibold mt-2">No trend yet. It needs 2 weigh-ins in 30 days.</p>
           )}
           <WeighInRow today={today} weightUnit={weightUnit} />
         </Module>
@@ -1027,13 +1027,13 @@ export default function Today() {
           <div className="bg-charcoal-surface border border-charcoal-border px-4 sm:px-4 py-3">
             <div className="flex items-center gap-2 mb-1.5">
               <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-              <span className="text-micro text-ink-muted">
+              <span className="t-meta text-ink-muted">
                 Carbs around today's session{carbTimingToday.length > 1 ? "s" : ""}
               </span>
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-1.5">
               {carbTimingToday.map((s) => (
-                <div key={s.label} className="text-xs text-ink-secondary">
+                <div key={s.label} className="t-meta text-ink-secondary">
                   <span className="font-semibold text-ink">{s.label}:</span>{" "}
                   <span className="font-technical text-ink">{s.pre}g</span> pre ·{" "}
                   <span className="font-technical text-ink">{s.post}g</span> post
@@ -1084,13 +1084,13 @@ export default function Today() {
               )}
               {detailTab === "muscle" && (
                 heatmapError ? (
-                  <p className="px-4 text-caption text-muted-2 font-semibold">Could not load muscle data.</p>
+                  <p className="px-4 t-meta text-muted-2 font-semibold">Could not load muscle data.</p>
                 ) : fatigueData.length > 0 ? (
                   <div className="flex justify-center px-4">
                     <MuscleHeatMap data={fatigueData} view="anterior" className="h-[190px]" />
                   </div>
                 ) : (
-                  <p className="px-4 text-caption text-muted-2 font-semibold">No recent training load to map.</p>
+                  <p className="px-4 t-meta text-muted-2 font-semibold">No recent training load to map.</p>
                 )
               )}
           </div>

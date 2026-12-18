@@ -493,14 +493,14 @@ export default function WeeklyPlanCard({ bare = false }) {
           so the calorie figure never sits under it when rendered as a sheet. */}
       <div className="px-4 pt-5 pb-4 pr-14">
         <div className="flex items-center gap-2">
-          <span className="text-caption text-ink-muted font-medium">This week</span>
+          <span className="t-meta text-ink-muted font-medium">This week</span>
           {isSunday && (
-            <span className="text-micro text-ink-secondary bg-charcoal-surface2 px-2 py-0.5 rounded-pill font-medium">Plan ready</span>
+            <span className="t-meta text-ink-secondary bg-charcoal-surface2 px-2 py-0.5 rounded-pill font-medium">Plan ready</span>
           )}
         </div>
-        <h3 className="text-title text-ink mt-0.5">{planLabel}, lowest-cost foods</h3>
+        <h3 className="t-section text-ink mt-0.5">{planLabel}, lowest-cost foods</h3>
         <div className="mt-3 flex items-baseline gap-1.5">
-          <span className="text-hero font-technical tabular-nums text-ink">
+          <span className="t-metric font-technical tabular-nums text-ink">
             {calTarget ? Math.round(calTarget).toLocaleString() : "--"}
           </span>
           <span className="text-body text-ink-muted">kcal a day</span>
@@ -525,7 +525,7 @@ export default function WeeklyPlanCard({ bare = false }) {
       </div>
 
       {phasePending && !manualOverride && (
-        <p className="mx-5 mb-3 text-caption text-ink-muted">
+        <p className="mx-5 mb-3 t-meta text-ink-muted">
           The engine computes your {choiceLabel.toLowerCase()} numbers tonight. Until then this shows last night&apos;s target.
         </p>
       )}
@@ -537,9 +537,9 @@ export default function WeeklyPlanCard({ bare = false }) {
         <div className="mx-5 mb-3 surface-2 px-3.5 py-2.5">
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-            <span className="text-micro text-ink-muted font-semibold">Manual target</span>
+            <span className="t-meta text-ink-muted font-semibold">Manual target</span>
           </div>
-          <p className="text-caption text-ink-secondary leading-relaxed mt-1">
+          <p className="t-meta text-ink-secondary leading-relaxed mt-1">
             You set this week's target by hand. The engine's recovery-gated number is
             overridden until you clear it.
           </p>
@@ -558,11 +558,11 @@ export default function WeeklyPlanCard({ bare = false }) {
                 which are the actual recovery alarms. */}
             <span className="ml-auto font-technical text-body text-ink-secondary">{currentChoice === "cut" ? `${Math.round((rec.deficit_ratio || 0) * 100)}%` : `${Math.round(rec.maintenance_kcal || 0).toLocaleString()} TDEE`}</span>
           </div>
-          <p className={`text-caption text-ink-secondary leading-relaxed ${showRationale ? "" : "line-clamp-2"}`}>{String(rec.rationale || "").replace(/\s*—\s*/g, ", ")}</p>
+          <p className={`t-meta text-ink-secondary leading-relaxed ${showRationale ? "" : "line-clamp-2"}`}>{String(rec.rationale || "").replace(/\s*—\s*/g, ", ")}</p>
           {rec.rationale && rec.rationale.length > 90 && (
             <button
               onClick={() => setShowRationale((s) => !s)}
-              className="glass-interactive mt-1 min-h-[44px] inline-flex items-center px-2 -mx-2 text-micro text-ink-muted font-semibold active:scale-[0.98]"
+              className="glass-interactive mt-1 min-h-[44px] inline-flex items-center px-2 -mx-2 t-meta text-ink-muted font-semibold active:scale-[0.98]"
             >
               {showRationale ? "Less" : "Why?"}
             </button>
@@ -570,7 +570,7 @@ export default function WeeklyPlanCard({ bare = false }) {
           {(rec.gates || []).length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-2">
               {rec.gates.map((g) => (
-                <span key={g} className="text-micro text-warn bg-warn/10 border border-warn/20 px-1.5 py-0.5 rounded-full font-semibold">
+                <span key={g} className="t-meta text-warn bg-warn/10 border border-warn/20 px-1.5 py-0.5 rounded-full font-semibold">
                   {GATE_LABEL[g] || g}
                 </span>
               ))}
@@ -595,21 +595,21 @@ export default function WeeklyPlanCard({ bare = false }) {
                   : "bg-charcoal-surface2/60"
                 }`}
               >
-                <div className={`text-caption font-medium leading-none ${isOpen ? "text-charcoal" : "text-ink-muted"}`}>{format(parseISO(d.date), "EEEEE")}</div>
+                <div className={`t-meta font-medium leading-none ${isOpen ? "text-charcoal" : "text-ink-muted"}`}>{format(parseISO(d.date), "EEEEE")}</div>
                 <div className={`mx-auto mt-1.5 mb-1.5 h-1 w-1 rounded-pill ${d.trainingDay ? (isOpen ? "bg-charcoal" : "bg-ink") : "bg-transparent"}`} aria-label={d.trainingDay ? "Training day" : "Rest day"} />
                 {/* One datum per cell: the gold kcal figure (carb grams live in the
                     day-detail panel). Eaten-out days keep the gold figure and swap
                     only the sub-line to a muted tag, so the gold/viz-3 hue mapping
                     stays uniform across all 7 cells. */}
-                <div className={`font-technical tabular-nums text-caption font-semibold leading-none ${isOpen ? "text-charcoal" : "text-ink"}`}>{d.totals.calories ? (d.totals.calories >= 1000 ? `${(d.totals.calories/1000).toFixed(1)}k` : d.totals.calories) : "--"}</div>
+                <div className={`font-technical tabular-nums t-meta font-semibold leading-none ${isOpen ? "text-charcoal" : "text-ink"}`}>{d.totals.calories ? (d.totals.calories >= 1000 ? `${(d.totals.calories/1000).toFixed(1)}k` : d.totals.calories) : "--"}</div>
                 {!d.rows.length && (
-                  <div className="text-micro font-semibold text-ink-faint leading-none mt-1">logged</div>
+                  <div className="t-meta font-semibold text-ink-faint leading-none mt-1">logged</div>
                 )}
               </button>
             );
           })}
         </div>
-        <div className="flex items-center justify-between mt-2 text-caption">
+        <div className="flex items-center justify-between mt-2 t-meta">
           <span className="text-ink-muted">{trainCount} training {trainCount === 1 ? "day" : "days"}, {7 - trainCount} rest</span>
           {/* Carb-cycle range is the headline datum of the strip — promote it to
               font-technical + secondary ink; the lift/rest tally stays muted. */}
@@ -623,11 +623,11 @@ export default function WeeklyPlanCard({ bare = false }) {
       {openDayData && (
         <div className="mx-5 mt-3 glass-inset rise-in">
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b hairline">
-            <span className="text-caption font-semibold text-ink">
+            <span className="t-meta font-semibold text-ink">
               {format(parseISO(openDayData.date), "EEEE, MMM d")}
-              <span className="ml-1.5 text-caption font-semibold text-ink-muted">{openDayData.trainingDay ? "lift day" : "rest day"}</span>
+              <span className="ml-1.5 t-meta font-semibold text-ink-muted">{openDayData.trainingDay ? "lift day" : "rest day"}</span>
             </span>
-            <span className="font-technical text-caption text-ink-muted">
+            <span className="font-technical t-meta text-ink-muted">
               target {Math.round(openDayData.target).toLocaleString()}
               {openDayData.eatenCal > 0 && ` · eaten ${Math.round(openDayData.eatenCal).toLocaleString()}`}
               {` · plan fills ${openDayData.totals.calories.toLocaleString()}`}
@@ -639,12 +639,12 @@ export default function WeeklyPlanCard({ bare = false }) {
           {!showForce ? (
             <button
               onClick={() => setShowForce(true)}
-              className="w-full text-left px-3.5 py-2 border-b hairline text-micro font-semibold text-ink-muted"
+              className="w-full text-left px-3.5 py-2 border-b hairline t-meta font-semibold text-ink-muted"
             >
               + Force a food into this day
             </button>
           ) : (
-          <div className="flex items-center gap-1.5 px-3.5 py-2 border-b hairline text-caption">
+          <div className="flex items-center gap-1.5 px-3.5 py-2 border-b hairline t-meta">
             <Snowflake className="w-3 h-3 text-carb shrink-0" />
             <select
               value={forceFood}
@@ -664,7 +664,7 @@ export default function WeeklyPlanCard({ bare = false }) {
             <button
               onClick={() => forceFood && setFoodMin.mutate({ date: openDayData.date, food: forceFood, grams: parseInt(forceGrams, 10) || 250 })}
               disabled={!forceFood || setFoodMin.isPending}
-              className="glass-interactive min-h-[28px] px-2 rounded text-micro font-semibold text-brand active:scale-[0.97] disabled:opacity-40"
+              className="glass-interactive min-h-[28px] px-2 rounded t-meta font-semibold text-brand active:scale-[0.97] disabled:opacity-40"
             >
               Set
             </button>
@@ -672,7 +672,7 @@ export default function WeeklyPlanCard({ bare = false }) {
               <button
                 onClick={() => setFoodMin.mutate({ date: openDayData.date, food: null, grams: null })}
                 disabled={setFoodMin.isPending}
-                className="glass-interactive min-h-[28px] px-2 rounded text-micro font-semibold text-ink-muted active:scale-[0.97]"
+                className="glass-interactive min-h-[28px] px-2 rounded t-meta font-semibold text-ink-muted active:scale-[0.97]"
               >
                 Clear
               </button>
@@ -680,19 +680,19 @@ export default function WeeklyPlanCard({ bare = false }) {
           </div>
           )}
           {openDayData.rows.length === 0 ? (
-            <p className="px-3.5 py-3 text-caption text-ink-muted">
+            <p className="px-3.5 py-3 t-meta text-ink-muted">
               This day's budget is already used up by logged food, nothing left to plan.
             </p>
           ) : (
             <>
               {MEAL_ORDER.filter((m) => openDayData.rows.some((r) => r.meal_type === m)).map((m) => (
                 <div key={m} className="px-3.5 py-2 border-b hairline last:border-b-0">
-                  <div className="text-micro text-ink-faint font-semibold mb-1">{MEAL_LABEL[m]}</div>
+                  <div className="t-meta text-ink-faint font-semibold mb-1">{MEAL_LABEL[m]}</div>
                   {openDayData.rows.filter((r) => r.meal_type === m).map((r) => (
-                    <div key={r.food_name} className="flex items-center gap-2 py-0.5 text-caption">
+                    <div key={r.food_name} className="flex items-center gap-2 py-0.5 t-meta">
                       <span className="text-ink font-semibold flex-1 truncate">{r.food_name}</span>
                       {tagForSlot(r.slot) && (
-                        <span className="shrink-0 text-micro font-semibold px-1.5 py-0.5 rounded-full text-ink-muted bg-charcoal-surface">
+                        <span className="shrink-0 t-meta font-semibold px-1.5 py-0.5 rounded-full text-ink-muted bg-charcoal-surface">
                           {TAG_LABEL[tagForSlot(r.slot)]}
                         </span>
                       )}
@@ -703,7 +703,7 @@ export default function WeeklyPlanCard({ bare = false }) {
                 </div>
               ))}
               <div className="px-3.5 py-2.5">
-                <div className="flex items-center justify-between text-caption mb-1">
+                <div className="flex items-center justify-between t-meta mb-1">
                   <span className="text-ink-muted font-semibold">Day macros</span>
                   <span className="font-technical text-ink-muted">
                     <span className="text-coral">{Math.round(openDayData.totals.protein)}p</span> · <span className="text-carb">{Math.round(openDayData.totals.carbs)}c</span> · <span className="text-fat">{Math.round(openDayData.totals.fats)}f</span>
@@ -711,25 +711,25 @@ export default function WeeklyPlanCard({ bare = false }) {
                 </div>
                 <MacroBar p={openDayData.totals.protein} c={openDayData.totals.carbs} f={openDayData.totals.fats} />
                 {openDayData.rows.proteinShortfall > 0 && (
-                  <p className="mt-2 text-caption text-ink-secondary">
+                  <p className="mt-2 t-meta text-ink-secondary">
                     Protein lands {openDayData.rows.proteinShortfall} g under target, the food list's lean
                     sources are maxed out. Add a lean protein to the catalog or cover it manually.
                   </p>
                 )}
                 {openDayData.rows.proteinEased > 0 && (
-                  <p className="mt-2 text-caption text-ink-muted">
+                  <p className="mt-2 t-meta text-ink-muted">
                     Protein eased {openDayData.rows.proteinEased} g below the 1.3 g/lb anchor (still ≥ the
                     1.2 g/lb floor) to hold this day's calorie wall, protein drops last, calories don't bend.
                   </p>
                 )}
                 {openDayData.rows.calorieOverage > 0 && (
-                  <p className="mt-2 text-caption text-ink-secondary">
+                  <p className="mt-2 t-meta text-ink-secondary">
                     Even at the 1.2 g/lb protein floor this day runs {openDayData.rows.calorieOverage} kcal
                     over target, the calorie wall bends before the hard protein floor does.
                   </p>
                 )}
                 {creamiFoods.length > 0 && (
-                  <p className="flex items-center gap-1.5 mt-2 text-caption text-ink-muted">
+                  <p className="flex items-center gap-1.5 mt-2 t-meta text-ink-muted">
                     <Snowflake className="w-3 h-3 text-carb shrink-0" />
                     Creami option: {creamiFoods.length > 1
                       ? `blend the ${creamiFoods.slice(0, 3).join(" + ")} into protein ice cream`
@@ -745,7 +745,7 @@ export default function WeeklyPlanCard({ bare = false }) {
       {/* ── Grocery list: checkable while shopping, persists for the week ── */}
       <button
         onClick={() => setShowShopping((s) => !s)}
-        className="glass-interactive w-full min-h-[44px] px-4 py-3 mt-3 flex items-center gap-2 text-caption text-ink-secondary hover:text-ink active:scale-[0.99] border-t hairline"
+        className="glass-interactive w-full min-h-[44px] px-4 py-3 mt-3 flex items-center gap-2 t-meta text-ink-secondary hover:text-ink active:scale-[0.99] border-t hairline"
       >
         <ShoppingCart className="w-3.5 h-3.5 text-ink-muted" />
         <span className="font-semibold">Grocery list</span>
@@ -758,7 +758,7 @@ export default function WeeklyPlanCard({ bare = false }) {
         <div className="px-4 pb-4 rise-in space-y-4">
           {groceryByStore(shopping.items).map(([store, items]) => (
             <div key={store}>
-              <div className="text-caption font-semibold text-ink-secondary mb-1.5">{store}</div>
+              <div className="t-meta font-semibold text-ink-secondary mb-1.5">{store}</div>
               <div className="glass-inset divide-y divide-charcoal-borderSoft">
                 {items.map((it) => {
                   const done = !!checked[it.food];
@@ -773,7 +773,7 @@ export default function WeeklyPlanCard({ bare = false }) {
                       </span>
                       <span className="flex-1 min-w-0">
                         <span className={`block text-body font-semibold ${done ? "text-ink-faint line-through" : "text-ink"}`}>{it.food}</span>
-                        <span className={`block text-caption ${done ? "text-ink-faint" : "text-ink-muted"}`}>
+                        <span className={`block t-meta ${done ? "text-ink-faint" : "text-ink-muted"}`}>
                           {it.units != null ? `Buy ${it.units} × ${cleanUnit(it.unitLabel)}` : `${it.grams} g`}
                         </span>
                       </span>
@@ -803,14 +803,14 @@ export default function WeeklyPlanCard({ bare = false }) {
           </button>
           <button
             onClick={openOverride}
-            className="glass-interactive shrink-0 min-h-[44px] px-4 rounded-xl border border-charcoal-border flex items-center gap-1.5 text-caption font-semibold text-ink-secondary active:scale-[0.98]"
+            className="glass-interactive shrink-0 min-h-[44px] px-4 rounded-xl border border-charcoal-border flex items-center gap-1.5 t-meta font-semibold text-ink-secondary active:scale-[0.98]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             {choiceLabel}
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
         </div>
-        <p className="text-caption text-ink-muted text-center mt-2 flex items-center justify-center gap-1">
+        <p className="t-meta text-ink-muted text-center mt-2 flex items-center justify-center gap-1">
           Adds each day's foods to your log as check-off items, scaled to that day's target.
         </p>
       </div>
@@ -829,20 +829,20 @@ export default function WeeklyPlanCard({ bare = false }) {
           </DialogHeader>
           <div className="px-4 pb-5 space-y-5">
             {!maintenanceKnown && (
-              <p className="text-caption text-ink-muted">
+              <p className="t-meta text-ink-muted">
                 Maintenance estimate pending. Using today&apos;s target as the midpoint until the engine has one.
               </p>
             )}
 
             <div className="text-center">
-              <div className="text-display font-technical text-ink leading-none [font-variant-numeric:tabular-nums]">
-                {sliderValue.toLocaleString()} <span className="text-emph text-ink-muted">kcal</span>
+              <div className="t-page font-technical text-ink leading-none [font-variant-numeric:tabular-nums]">
+                {sliderValue.toLocaleString()} <span className="t-body text-ink-muted">kcal</span>
               </div>
-              <div className="text-caption text-ink-secondary mt-1.5">
+              <div className="t-meta text-ink-secondary mt-1.5">
                 {landmarkText(sliderValue, landmarks)}
               </div>
               {maintenanceKnown && (
-                <div className="text-caption text-ink-muted mt-0.5 font-technical">
+                <div className="t-meta text-ink-muted mt-0.5 font-technical">
                   {deltaText(sliderValue, maintenance)}
                 </div>
               )}
@@ -901,7 +901,7 @@ export default function WeeklyPlanCard({ bare = false }) {
                       <div className={edge === "left" ? "w-px h-1.5 bg-charcoal-border" : edge === "right" ? "w-px h-1.5 bg-charcoal-border ml-auto" : "w-px h-1.5 bg-charcoal-border mx-auto"} />
                       {showLabel && (
                         <div
-                          className={`text-micro text-ink-faint font-semibold mt-0.5 leading-tight ${edge === "left" ? "text-left" : edge === "right" ? "text-right" : "text-center"}`}
+                          className={`t-meta text-ink-faint font-semibold mt-0.5 leading-tight ${edge === "left" ? "text-left" : edge === "right" ? "text-right" : "text-center"}`}
                         >
                           {l.label}
                         </div>
@@ -913,12 +913,12 @@ export default function WeeklyPlanCard({ bare = false }) {
             </div>
 
             <label className="block">
-              <span className="text-micro text-ink-muted font-semibold">Protein g / day</span>
+              <span className="t-meta text-ink-muted font-semibold">Protein g / day</span>
               <input
                 type="number" inputMode="numeric" value={overrideProtein}
                 placeholder={proteinTarget ? String(Math.round(proteinTarget)) : ""}
                 onChange={(e) => setOverrideProtein(e.target.value)}
-                className="mt-1 w-full rounded-lg bg-charcoal-surface border border-charcoal-border px-3 py-2.5 text-title font-technical text-coral"
+                className="mt-1 w-full rounded-lg bg-charcoal-surface border border-charcoal-border px-3 py-2.5 t-section font-technical text-coral"
               />
             </label>
 
@@ -934,7 +934,7 @@ export default function WeeklyPlanCard({ bare = false }) {
                 type="button"
                 onClick={() => setOverride.mutate({ clear: true })}
                 disabled={setOverride.isPending}
-                className="glass-interactive w-full min-h-[44px] rounded-xl border border-charcoal-border text-caption font-semibold text-ink-secondary active:scale-[0.98] disabled:opacity-60"
+                className="glass-interactive w-full min-h-[44px] rounded-xl border border-charcoal-border t-meta font-semibold text-ink-secondary active:scale-[0.98] disabled:opacity-60"
               >
                 Back to the engine&apos;s target
               </button>

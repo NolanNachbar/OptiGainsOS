@@ -32,7 +32,7 @@ export default function HypertrophySection({ data, landmarks }) {
     ? Object.entries(data).filter(([, d]) => d && typeof d === "object" && d.weekly_sets != null)
     : [];
   if (entries.length === 0) {
-    return <p className="text-xs font-semibold text-muted-2">No volume data this week.</p>;
+    return <p className="t-meta font-semibold text-muted-2">No volume data this week.</p>;
   }
 
   // Prefer the engine's *learned* MEV/MAV/MRV for a muscle over the static
@@ -77,17 +77,17 @@ export default function HypertrophySection({ data, landmarks }) {
           const overMrv = mrv > 0 && d.weekly_sets >= mrv;
           return (
             <div key={muscle}>
-              <div className="flex items-center justify-between text-xs mb-1">
+              <div className="flex items-center justify-between t-meta mb-1">
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-secondary capitalize">{muscle.replace(/_/g, " ")}</span>
                   {learned && (
-                    <span className="text-micro tracking-[0.08em] text-muted-2 font-extrabold" title="Volume landmark learned by the engine from your response (MRV adapts when a muscle stalls while sore)">
+                    <span className="t-meta tracking-[0.08em] text-muted-2 font-extrabold" title="Volume landmark learned by the engine from your response (MRV adapts when a muscle stalls while sore)">
                       learned
                     </span>
                   )}
                   {overMrv && <AlertTriangle className="w-3 h-3 text-bad" />}
                 </div>
-                <div className="flex items-center gap-2 font-technical text-caption">
+                <div className="flex items-center gap-2 font-technical t-meta">
                   <span className="font-semibold text-muted-2">{d.weekly_sets} / {mav} sets</span>
                   <FatigueColor score={d.fatigue_score} />
                 </div>
@@ -108,7 +108,7 @@ export default function HypertrophySection({ data, landmarks }) {
             type="button"
             onClick={() => setShowAll((v) => !v)}
             aria-expanded={showAll}
-            className="cta-ghost !h-11 !text-micro !font-bold tracking-[0.08em] !text-muted-2 hover:!text-ink active:scale-[0.98] transition-transform duration-200 ease-[var(--ease)] w-full"
+            className="cta-ghost !h-11 t-meta !font-bold tracking-[0.08em] !text-muted-2 hover:!text-ink active:scale-[0.98] transition-transform duration-200 ease-[var(--ease)] w-full"
           >
             {showAll ? "Show less" : `Show all ${sorted.length} muscles`}
             <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ease-[var(--ease)] ${showAll ? "rotate-180" : ""}`} />

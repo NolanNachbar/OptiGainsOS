@@ -38,8 +38,8 @@ export const buttonVariants = cva(
       },
       size: {
         default: "h-11 md:h-9 px-4 text-body",
-        sm: "h-8 px-3 text-caption",
-        lg: "h-12 px-5 text-emph",
+        sm: "h-8 px-3 t-meta",
+        lg: "h-12 px-5 t-body",
         icon: "h-11 w-11 md:h-9 md:w-9",
       },
     },
@@ -49,7 +49,7 @@ export const buttonVariants = cva(
 
 // Badge = a small status/datum chip. Hue only when the badge IS a datum.
 export const badgeVariants = cva(
-  "inline-flex items-center gap-1 rounded-pill px-2 h-5 text-micro font-semibold tabular-nums whitespace-nowrap transition-colors duration-base",
+  "inline-flex items-center gap-1 rounded-pill px-2 h-5 t-meta font-semibold tabular-nums whitespace-nowrap transition-colors duration-base",
   {
     variants: {
       variant: {

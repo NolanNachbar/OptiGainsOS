@@ -106,7 +106,7 @@ function WaterCard({ today }) {
               // wider per button than Manrope did; flex-1 alone won't shrink
               // below content's intrinsic width, so 3 across overflowed the
               // row (and bled into document scrollWidth) without it.
-              className="flex-1 min-w-0 min-h-[44px] glass-inset hover:bg-carb/10 hover:text-carb text-secondary text-caption font-semibold"
+              className="flex-1 min-w-0 min-h-[44px] glass-inset hover:bg-carb/10 hover:text-carb text-secondary t-meta font-semibold"
             >
               +{ml >= 1000 ? `${ml / 1000}L` : `${ml}ml`}
             </Button>
@@ -119,12 +119,12 @@ function WaterCard({ today }) {
           </div>
         )}
         {!waterLoading && waterError && (
-          <p className="text-caption text-warn text-center py-2">Could not load water data</p>
+          <p className="t-meta text-warn text-center py-2">Could not load water data</p>
         )}
         {!waterLoading && !waterError && todayWater.length > 0 && (
           <div className="space-y-1 max-h-32 overflow-y-auto pr-1 mt-s-3">
             {[...todayWater].reverse().map(entry => (
-              <div key={entry.id} className="flex items-center justify-between group text-caption text-muted-2">
+              <div key={entry.id} className="flex items-center justify-between group t-meta text-muted-2">
                 <span>{format(parseISO(entry.logged_at), "h:mm a")} · {entry.amount_ml}ml</span>
                 <button
                   aria-label="Delete water entry"
@@ -152,21 +152,21 @@ function SupplementForm({ initial, onSave, onClose }) {
   return (
     <div className="space-y-4">
       <div>
-        <Label className="text-caption text-ink-muted mb-1.5 block">Name</Label>
+        <Label className="t-meta text-ink-muted mb-1.5 block">Name</Label>
         <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Creatine" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <Label className="text-caption text-ink-muted mb-1.5 block">Default Dose</Label>
+          <Label className="t-meta text-ink-muted mb-1.5 block">Default Dose</Label>
           <Input type="number" inputMode="decimal" value={dose} onChange={e => setDose(e.target.value)} placeholder="5" />
         </div>
         <div>
-          <Label className="text-caption text-ink-muted mb-1.5 block">Unit</Label>
+          <Label className="t-meta text-ink-muted mb-1.5 block">Unit</Label>
           <Input value={unit} onChange={e => setUnit(e.target.value)} placeholder="mg, g, IU, cap" />
         </div>
       </div>
       <div>
-        <Label className="text-caption text-ink-muted mb-1.5 block">Timing note (optional)</Label>
+        <Label className="t-meta text-ink-muted mb-1.5 block">Timing note (optional)</Label>
         <Input value={timing} onChange={e => setTiming(e.target.value)} placeholder="e.g. With breakfast" />
       </div>
       <div className="flex gap-2 pt-2">
@@ -305,11 +305,14 @@ export default function Supplements({ embedded = false }) {
       <div className={embedded ? "" : "max-w-2xl mx-auto"}>
         <header className={embedded ? "mb-s-3 flex items-center justify-between" : "mb-8"}>
           {embedded ? (
-            <h2 className="t-section text-ink">Hydration</h2>
+            <>
+              <h2 className="t-section text-ink lg:hidden">Hydration</h2>
+              <h2 className="t-page text-ink hidden lg:block">Hydration</h2>
+            </>
           ) : (
             <div>
-              <h1 className="text-title font-semibold text-ink">Supplements & Water</h1>
-              <p className="text-caption text-ink-muted mt-0.5">{format(new Date(), "EEEE, MMMM d")}</p>
+              <h1 className="t-section font-semibold text-ink">Supplements & Water</h1>
+              <p className="t-meta text-ink-muted mt-0.5">{format(new Date(), "EEEE, MMMM d")}</p>
             </div>
           )}
           {suppTypes.length > 0 && (
@@ -346,7 +349,7 @@ export default function Supplements({ embedded = false }) {
                         {type.timing_note && (
                           <div className="flex items-center gap-1 mt-0.5">
                             <Clock className="w-3 h-3 text-muted-2" />
-                            <span className="text-caption text-muted-2">{type.timing_note}</span>
+                            <span className="t-meta text-muted-2">{type.timing_note}</span>
                           </div>
                         )}
                       </div>
@@ -373,12 +376,12 @@ export default function Supplements({ embedded = false }) {
                         value={dose}
                         onChange={e => setLogDoses(prev => ({ ...prev, [type.id]: e.target.value }))}
                         placeholder={type.default_dose ? `${type.default_dose} ${formatUnit(type.unit)}` : "dose"}
-                        className="min-h-[44px] text-caption normal-case flex-1 glass-inset"
+                        className="min-h-[44px] t-meta normal-case flex-1 glass-inset"
                       />
                       <Button
                         size="sm"
                         variant={taken ? "ghost" : "volt"}
-                        className="min-h-[44px] px-3 text-caption shrink-0"
+                        className="min-h-[44px] px-3 t-meta shrink-0"
                         onClick={() => logSupp.mutate({ type, dose: dose || type.default_dose })}
                         disabled={logSupp.isPending}
                       >
@@ -403,13 +406,13 @@ export default function Supplements({ embedded = false }) {
                     <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0" />
                     <span className="text-body text-ink font-medium">{log.supplement_name}</span>
                     {log.dose && (
-                      <Badge variant="outline" className="text-caption normal-case text-muted-2 hairline bg-transparent">
+                      <Badge variant="outline" className="t-meta normal-case text-muted-2 hairline bg-transparent">
                         {log.dose} {formatUnit(log.unit)}
                       </Badge>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-technical text-caption text-muted-2 tabular-nums">{format(parseISO(log.taken_at), "h:mm a")}</span>
+                    <span className="font-technical t-meta text-muted-2 tabular-nums">{format(parseISO(log.taken_at), "h:mm a")}</span>
                     <button
                       aria-label="Delete supplement log"
                       onClick={() => deleteLog.mutate(log.id)}

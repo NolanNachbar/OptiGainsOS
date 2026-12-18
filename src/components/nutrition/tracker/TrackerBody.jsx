@@ -21,7 +21,7 @@ function BasisLine({ children, detail }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   if (!detail) {
-    return <p className="mt-1 text-caption text-ink-muted tabular-nums text-pretty break-words">{children}</p>;
+    return <p className="mt-1 t-meta text-ink-muted tabular-nums text-pretty break-words">{children}</p>;
   }
   return (
     <div className="mt-1">
@@ -30,13 +30,13 @@ function BasisLine({ children, detail }) {
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full min-h-[24px] items-start gap-1 text-left text-caption text-ink-muted tabular-nums text-pretty break-words hover:text-ink-secondary transition-colors duration-150"
+        className="flex w-full min-h-[24px] items-start gap-1 text-left t-meta text-ink-muted tabular-nums text-pretty break-words hover:text-ink-secondary transition-colors duration-150"
       >
         <span className="min-w-0 flex-1">{children}</span>
         <ChevronRight aria-hidden="true" className={`mt-0.5 h-3 w-3 shrink-0 transition-transform duration-200 ease-out ${open ? "rotate-90" : ""}`} />
       </button>
       {open && (
-        <div id={id} className="mt-1.5 border-l border-charcoal-border pl-3 text-caption text-ink-secondary tabular-nums">
+        <div id={id} className="mt-1.5 border-l border-charcoal-border pl-3 t-meta text-ink-secondary tabular-nums">
           {detail}
         </div>
       )}
@@ -51,7 +51,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
   // Next upcoming meal opens; so does any meal holding an entry logged in the
   // last few minutes (you just added it, you want to see it). Others collapse.
   const defaultOpenFor = (mealType, entries) =>
-    mealType === upcoming || entries.some(isFreshEntry) ||
+    mealType === upcoming || eatenOnly(entries).some(isFreshEntry) ||
     (!upcoming && mealType === ['breakfast', 'lunch', 'dinner', 'snack'].find((m) => mealGroups[m]?.length));
   return (
     <>
@@ -74,7 +74,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                   day against a dashed goal tick, today highlighted, tap to select —
                   reuses the same selectedDate state the date-nav pill above drives. */}
               {calorieTrend.every((d) => !(d.calories > 0)) ? (
-                <p className="text-caption text-ink-muted px-1">Nothing logged this week yet. Your week fills in as you log.</p>
+                <p className="t-meta text-ink-muted px-1">Nothing logged this week yet. Your week fills in as you log.</p>
               ) : (
               <div className="grid grid-cols-7 gap-1.5">
                 {calorieTrend.map((day) => {
@@ -102,7 +102,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                         isSelected ? 'glass-inset' : 'hover:bg-charcoal-surface2/60'
                       }`}
                     >
-                      <span className={`text-micro font-semibold ${isSelected || isTodayCol ? 'text-ink' : 'text-ink-muted'}`}>
+                      <span className={`t-meta font-semibold ${isSelected || isTodayCol ? 'text-ink' : 'text-ink-muted'}`}>
                         {day.label[0]}
                       </span>
                       {/* Track uses the shared `track` material (same token as the
@@ -138,7 +138,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                           />
                         )}
                       </div>
-                      <span className="font-technical text-caption font-semibold tabular-nums text-ink-secondary">
+                      <span className="font-technical t-meta font-semibold tabular-nums text-ink-secondary">
                         {Math.round(day.calories) || 0}
                       </span>
                     </button>
@@ -163,7 +163,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1">
                   {targets.carbWindows.map((w) => (
-                    <div key={w.label} className="text-caption text-ink-secondary">
+                    <div key={w.label} className="t-meta text-ink-secondary">
                       <span className="font-technical text-ink">{w.grams}g</span> {w.label}
                     </div>
                   ))}
@@ -220,13 +220,13 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                       <div className="section-label mb-1.5">Kcal</div>
                       {/* Consumed view reads "eaten/goal" (goal quieter), the
                           same N/goal shape as the macro captions and Today. */}
-                      <div className="font-technical text-display leading-none font-bold tabular-nums text-ink">
+                      <div className="font-technical t-page leading-none font-bold tabular-nums text-ink">
                         {headNum.toLocaleString()}
                         {!showRemaining && calsGoal > 0 && (
                           <span className="text-body font-semibold text-ink-muted">/{Math.round(calsGoal).toLocaleString()}</span>
                         )}
                       </div>
-                      <div className="text-caption text-ink-muted mt-1.5 truncate">{headCaption}</div>
+                      <div className="t-meta text-ink-muted mt-1.5 truncate">{headCaption}</div>
                       {basis && <BasisLine detail={basis.detail}>{basis.line}</BasisLine>}
                     </div>
                     {isToday && (
@@ -256,19 +256,19 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                       return (
                         <div key={c.label} className="min-w-0">
                           <div className="flex items-baseline justify-between gap-1 mb-1.5">
-                            <span className="text-caption font-semibold" style={{ color: c.hue }}>{c.label}</span>
+                            <span className="t-meta font-semibold" style={{ color: c.hue }}>{c.label}</span>
                           </div>
                           <div className="h-1.5 rounded-full bg-track overflow-hidden">
                             <div className="h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: c.hue }} />
                           </div>
-                          <div className="font-technical text-caption text-secondary tabular-nums mt-1.5 whitespace-nowrap">
+                          <div className="font-technical t-meta text-secondary tabular-nums mt-1.5 whitespace-nowrap">
                             {caption}
                           </div>
                         </div>
                       );
                     })}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 pt-2.5 border-t hairline font-technical text-caption text-ink-muted tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 pt-2.5 border-t hairline font-technical t-meta text-ink-muted tabular-nums">
                     <span>
                       Fiber {Math.round(totals.fiber || 0)}/{targets.fiber}g{!totals.fiberKnown && ' + unknown'}
                     </span>
@@ -292,7 +292,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 ink hierarchy with kcal in its own GOLD hue (SYS-09a/d). The leaf/
                 warn spectrum is reserved for biometric readouts. */}
             {plannedCount > 0 && (
-              <div className="flex items-center gap-2 glass px-4 py-2.5 text-caption">
+              <div className="flex items-center gap-2 glass px-4 py-2.5 t-meta">
                 <span className="w-5 h-5 rounded-full border-[1.5px] border-track shrink-0" />
                 <span className="text-ink-secondary flex-1 min-w-0">
                   <span className="font-semibold text-ink">
@@ -322,7 +322,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 {/* A failed fetch is chrome, not a biometric — the icon stays neutral
                     ink (food-tracker-4); warn-yellow is reserved for the spectrum. */}
                 <AlertTriangle className="w-4 h-4 text-ink-muted" />
-                <p className="text-caption text-ink-muted">Couldn't load this day's food log.</p>
+                <p className="t-meta text-ink-muted">Couldn't load this day's food log.</p>
                 <Button variant="dim" size="sm" onClick={() => refetchEntries()}>Retry</Button>
               </div>
             ) : entriesLoading ? (
@@ -429,9 +429,9 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                             {/* The name gets the whole line, wrapping to two lines
                                 on phones. The Pre/Post-WO tag moved down beside the
                                 quantity so it can't crowd the name out. */}
-                            <span className={`block text-emph font-semibold tracking-tight leading-snug line-clamp-2 sm:line-clamp-1 ${entry.planned ? 'text-ink-muted' : 'text-ink'}`}>{entry.food_name}</span>
+                            <span className={`block t-body font-semibold tracking-tight leading-snug line-clamp-2 sm:line-clamp-1 ${entry.planned ? 'text-ink-muted' : 'text-ink'}`}>{entry.food_name}</span>
                             {/* Quantity + macros under the name; wraps instead of clipping. */}
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-caption font-technical mt-1 font-semibold text-ink-muted min-w-0">
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 t-meta font-technical mt-1 font-semibold text-ink-muted min-w-0">
                               {entry.tag && (
                                 <span className="section-label shrink-0 glass-inset px-1.5 py-0.5">
                                   {entry.tag === 'pre' ? 'Pre-WO' : entry.tag === 'intra' ? 'Intra-WO' : 'Post-WO'}
@@ -466,7 +466,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                             </button>
                           </div>
                         </div>
-                        <span data-field="kcal" className={`font-technical text-emph font-bold text-ink text-right tabular-nums pt-0.5 ${entry.planned ? 'opacity-45' : ''}`}>{entry.calories ?? 0}</span>
+                        <span data-field="kcal" className={`font-technical t-body font-bold text-ink text-right tabular-nums pt-0.5 ${entry.planned ? 'opacity-45' : ''}`}>{entry.calories ?? 0}</span>
                         {/* Phone action strip: same handlers as the desktop hover
                             buttons, full-width 44px targets, one row under the food. */}
                         {openActionsId === entry.id && (
@@ -575,7 +575,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                         key={w}
                         type="button"
                         onClick={() => setStatsWindow(w)}
-                        className={`font-technical text-caption font-bold px-2 py-1 ${
+                        className={`font-technical t-meta font-bold px-2 py-1 ${
                           statsWindow === w ? "text-ink glass-inset" : "text-ink-faint hover:text-ink-secondary"
                         }`}
                       >
@@ -585,13 +585,13 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                   </div>
                 </div>
                 {!intakeStats ? (
-                  <p className="text-caption text-ink-muted">Nothing logged in the last {statsWindow} days.</p>
+                  <p className="t-meta text-ink-muted">Nothing logged in the last {statsWindow} days.</p>
                 ) : (
                   <>
                     {/* Averaged over days actually logged, not over the calendar
                         window — dividing by 28 when 9 days were logged reports a
                         deficit that never happened. */}
-                    <p className="text-caption text-ink-muted mb-2">
+                    <p className="t-meta text-ink-muted mb-2">
                       Average of {intakeStats.daysLogged} logged {intakeStats.daysLogged === 1 ? "day" : "days"} out of the last {intakeStats.windowDays}
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -602,12 +602,12 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                         { label: 'Fats', value: intakeStats.avgFats, unit: 'g', hue: 'text-fat' },
                       ].map(({ label, value, unit, hue }) => (
                         <div key={label} className="glass-inset px-2 py-2 text-center">
-                          <div className="text-caption text-ink-muted font-medium">{label}</div>
+                          <div className="t-meta text-ink-muted font-medium">{label}</div>
                           <div className={`font-technical font-semibold text-body ${hue}`}>{value}{unit}</div>
                         </div>
                       ))}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-secondary">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 t-meta text-ink-secondary">
                       {intakeStats.split && (
                         <span>
                           Split{' '}
@@ -649,7 +649,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                       className="shrink-0 w-[136px] text-left bg-charcoal-surface2 rounded-control px-3 py-1.5 min-h-[44px] active:scale-[0.98] transition-transform duration-fast disabled:opacity-50"
                     >
                       <div className="text-body font-semibold text-ink truncate">{entry.food_name}</div>
-                      <div className="mt-0.5 flex items-center justify-between text-caption text-ink-muted">
+                      <div className="mt-0.5 flex items-center justify-between t-meta text-ink-muted">
                         <span className="tabular-nums">{Math.round(entry.calories || 0)} kcal</span>
                         <Plus className="w-4 h-4 text-ink-secondary" aria-hidden="true" />
                       </div>
@@ -684,7 +684,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                           if (!active || !payload?.length) return null;
                           const d = payload[0].payload;
                           return (
-                            <div className="glass-elevated rounded-lg px-2.5 py-1.5 text-caption text-ink-muted space-y-0.5">
+                            <div className="glass-elevated rounded-lg px-2.5 py-1.5 t-meta text-ink-muted space-y-0.5">
                               <p className="font-semibold">{d.label}</p>
                               <p className="text-ink font-technical">{d.calories} kcal eaten</p>
                               {d.goal > 0 && <p className="text-ink-muted">Goal: {d.goal} kcal</p>}
@@ -699,7 +699,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                   </ResponsiveContainer>
                 </div>
               ) : (
-                <div className="h-16 flex items-center justify-center text-caption text-ink-muted">
+                <div className="h-16 flex items-center justify-center t-meta text-ink-muted">
                   Log food for a few days to see your trend
                 </div>
               )}
@@ -733,8 +733,8 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                   { label: 'Fats',     value: targets.fats,     unit: 'g' },
                 ].map(({ label, value, unit }) => (
                   <div key={label} className="flex justify-between items-center">
-                    <span className="text-caption text-ink-secondary font-semibold">{label}</span>
-                    <span className="font-technical text-caption font-bold text-ink">{value}<span className="opacity-40 font-normal ml-0.5 text-caption">{unit}</span></span>
+                    <span className="t-meta text-ink-secondary font-semibold">{label}</span>
+                    <span className="font-technical t-meta font-bold text-ink">{value}<span className="opacity-40 font-normal ml-0.5 t-meta">{unit}</span></span>
                   </div>
                 ))}
               </div>
@@ -758,7 +758,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
               <button
                 key={tab.id}
                 onClick={() => setSidebarTab(tab.id)}
-                className={`flex-1 py-2.5 text-caption font-semibold border-b-2 transition-colors duration-200 [transition-timing-function:var(--ease)] ${
+                className={`flex-1 py-2.5 t-meta font-semibold border-b-2 transition-colors duration-200 [transition-timing-function:var(--ease)] ${
                   sidebarTab === tab.id
                     ? 'border-brand/30 text-brand'
                     : 'border-transparent text-ink-muted hover:text-ink'
@@ -778,7 +778,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 <div className="flex justify-end">
                   <button
                     onClick={() => setShowNewRecipe(true)}
-                    className="flex items-center gap-1 text-caption font-semibold text-brand hover:text-[var(--brand-bright)] transition-colors duration-200 [transition-timing-function:var(--ease)]"
+                    className="flex items-center gap-1 t-meta font-semibold text-brand hover:text-[var(--brand-bright)] transition-colors duration-200 [transition-timing-function:var(--ease)]"
                   >
                     <Plus className="w-3 h-3" />New Recipe
                   </button>
