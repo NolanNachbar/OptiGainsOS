@@ -327,6 +327,31 @@ export default function Supplements({ embedded = false }) {
           <WaterCard today={today} />
         </div>
 
+        {/* Quick add: one tap logs the default dose of a supplement not yet taken today. */}
+        {suppTypes.length > 0 && (
+          <div className="mb-s-3">
+            <h2 className="section-label mb-2">Quick add</h2>
+            <div className="flex flex-wrap gap-2">
+              {suppTypes.map(type => {
+                const taken = takenNames.has(type.name);
+                return (
+                  <button
+                    key={type.id}
+                    type="button"
+                    aria-label={`Quick log ${type.name}`}
+                    disabled={logSupp.isPending}
+                    onClick={() => logSupp.mutate({ type, dose: type.default_dose })}
+                    className={`min-h-[44px] px-3 rounded-full inline-flex items-center gap-1.5 t-meta font-semibold active:scale-95 transition-transform duration-200 [transition-timing-function:var(--ease)] ${taken ? "glass-brand text-ink" : "glass-inset text-ink-secondary hover:text-ink"}`}
+                  >
+                    {taken ? <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0" /> : <Plus className="w-3.5 h-3.5 shrink-0" />}
+                    {type.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Today's supplement status */}
         {suppTypes.length > 0 && (
           <div className="mb-6">

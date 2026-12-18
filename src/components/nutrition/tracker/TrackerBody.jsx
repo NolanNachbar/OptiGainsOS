@@ -2,7 +2,7 @@ import { getTodayString } from "@/utils/dateUtils";
 import { format, parseISO, isValid, subDays } from "date-fns";
 import { Module, SegmentedControl, Section } from "@/components/ui/system";
 import { nextMealType, isFreshEntry } from "@/components/nutrition/tracker/mealOpen";
-import { Flame, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus, BookOpen, UtensilsCrossed, Calculator, ChevronUp, ChevronDown, Save } from "lucide-react";
+import { Check, Flame, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus, BookOpen, UtensilsCrossed, Calculator, ChevronUp, ChevronDown, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { eatenOnly, formatEntryServing } from "@/utils/nutritionUtils";
 import { MacroInline, MacroResultLine, GHOST_DASHED } from "@/components/nutrition/tracker/shared";
@@ -273,7 +273,18 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                       Fiber {Math.round(totals.fiber || 0)}/{targets.fiber}g{!totals.fiberKnown && ' + unknown'}
                     </span>
                     {totals.cost > 0 && <span>${totals.cost.toFixed(2)}</span>}
-                    {isToday && calsConsumed === 0 && plannedCount > 0 && <span>{Math.round(planFit.plannedCal)} kcal planned</span>}
+                    {plannedCount > 0 && (
+                      <span className="basis-full text-ink-secondary">
+                        <span className="font-semibold text-ink">{plannedCount} planned · {planFit.plannedCal.toLocaleString()} kcal</span>{' '}
+                        {planFit.rebalancing
+                          ? 'adjusting portions to today’s target…'
+                          : planFit.proteinHeld
+                            ? `runs ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal over, portions held at the cut protein floor instead of shrinking.`
+                            : planFit.fits
+                              ? 'fits remaining budget'
+                              : `exceeds what’s left by ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal, edit or remove items.`}
+                      </span>
+                    )}
                   </div>
                 </Module>
               );
@@ -291,23 +302,6 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
             {/* Planned-budget readout is data + chrome, NOT a biometric — neutral
                 ink hierarchy with kcal in its own GOLD hue (SYS-09a/d). The leaf/
                 warn spectrum is reserved for biometric readouts. */}
-            {plannedCount > 0 && (
-              <div className="flex items-center gap-2 glass px-4 py-2.5 t-meta">
-                <span className="w-5 h-5 rounded-full border-[1.5px] border-track shrink-0" />
-                <span className="text-ink-secondary flex-1 min-w-0">
-                  <span className="font-semibold text-ink">
-                    {plannedCount} planned · <span className="text-ink font-technical tabular-nums">{planFit.plannedCal.toLocaleString()} kcal</span>
-                  </span>{' '}
-                  {planFit.rebalancing
-                    ? 'adjusting portions to today’s target…'
-                    : planFit.proteinHeld
-                      ? `runs ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal over, portions held at the cut protein floor instead of shrinking.`
-                      : planFit.fits
-                        ? 'fits remaining budget'
-                        : `exceeds what’s left by ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal, edit or remove items.`}
-                </span>
-              </div>
-            )}
 
 
             {/* Meal log (DESIGN.md/directions "B · Fuel" .mrow): one flat module
@@ -402,22 +396,22 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                            glass-inset fill is RESERVED for planned (not-yet-
                            eaten) rows so it reads as a distinct state, not a
                            decorative zebra. */
-                        className={`grid grid-cols-[1fr_auto] gap-x-3 items-start py-3 px-3 border-b hairline tile-interactive group ${entry.planned ? 'row-stripe' : ''}`}
+                        className={`grid grid-cols-[1fr_auto] gap-x-3 items-start py-3 px-3 border-b tile-interactive group ${entry.planned ? 'row-stripe border-dashed border-ink-faint/50 min-h-[44px]' : 'hairline border-l-2 border-l-ink/70 min-h-[44px]'}`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
-                          {entry.planned && (
+                          {entry.planned ? (
                             <button
                               onClick={() => togglePlannedMutation.mutate(entry.id)}
                               title="Mark as eaten"
                               aria-label="Mark as eaten"
-                              className="shrink-0 p-3 -m-2 flex items-center justify-center min-w-[44px] min-h-[44px] active:scale-95 transition-transform duration-200 [transition-timing-function:var(--ease)]"
+                              className="shrink-0 flex items-center justify-center gap-1 min-w-[56px] min-h-[44px] px-2 rounded-lg border border-dashed border-ink-faint text-ink-secondary t-meta font-semibold hover:bg-brand/[0.12] hover:border-brand/60 hover:text-ink active:scale-95 transition-[transform,background-color,border-color] duration-200 [transition-timing-function:var(--ease)]"
                             >
-                              {/* Checking off is an ACTION, so the affordance wears
-                                  the teal action color on interaction — not leaf
-                                  green (a done-state data hue). The resting ring is
-                                  neutral track; teal arrives only on hover/active. */}
-                              <span className="w-5 h-5 rounded-full border-[1.5px] border-track flex items-center justify-center hover:bg-brand/[0.18] hover:border-brand/60 transition-colors duration-200 [transition-timing-function:var(--ease)]" />
+                              Log
                             </button>
+                          ) : (
+                            <span aria-hidden="true" className="shrink-0 w-5 h-5 rounded-full bg-ink text-charcoal flex items-center justify-center">
+                              <Check className="w-3 h-3" strokeWidth={3} />
+                            </span>
                           )}
                           {/* Tapping the name block opens the action strip on phones
                               (the strip is sm:hidden, so this is a no-op on desktop,
@@ -770,7 +764,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
           </div>
 
           {/* ── Scrollable tab content ── */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="min-h-0 overflow-y-auto p-4">
             {sidebarTab === 'templates' && <MealTemplates compact />}
 
             {sidebarTab === 'recipes' && (
