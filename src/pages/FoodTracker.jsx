@@ -4,17 +4,18 @@ import { db, supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProfile, useAllFoodEntries, useBodyWeightEntries } from "@/hooks/useUserQueries";
 import { searchGenericFoods, searchBrandedFoods } from "@/api/usda";
-import { getDailyCalorieTrend, getRecentFoods, gramsForAmount, scaleFromBase } from "@/utils/nutritionUtils";
+import { getDailyCalorieTrend, getRecentFoods, gramsForAmount, scaleFromBase, eatenOnly } from "@/utils/nutritionUtils";
 import { getBestTDEE, calculatePhaseCalories } from "@/utils/coachingUtils";
 import { useDietPhase } from "@/hooks/useDietPhase";
 import { useDailyTargets } from "@/hooks/useDailyTargets";
 import { DEFAULT_GOALS } from "@/lib/constants";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys, invalidateFood, invalidateProfile } from "@/lib/queryKeys";
-import { format, subDays } from "date-fns";
+import { format, subDays, parseISO } from "date-fns";
 import { getTodayString, nowInTz } from "@/utils/dateUtils";
 import { createTapGuard } from "@/utils/foodLog";
 import { toast } from "sonner";
+import FuelTrendsSheet from "@/components/nutrition/tracker/FuelTrendsSheet";
 import TrackerDateBar from "@/components/nutrition/tracker/TrackerDateBar";
 import TrackerBody from "@/components/nutrition/tracker/TrackerBody";
 import FoodEntryDialog from "@/components/nutrition/tracker/FoodEntryDialog";
@@ -878,12 +879,30 @@ const handleSaveMealTemplate = () => {
   // items are shown in the list but don't inflate today's intake until checked.
   const { changeDate, copyDayMutation, copySourceEntries, dayContext, foodSwap, intakeStats, isViewingToday, mealGroups, openActionsId, planFit, plannedCount, revertSwap, runSwap, setOpenActionsId, setSwapEntry, swapEntry, totals } = useDaySummary({ allFoodEntries, copyFromDate, customFoods, foodEntries, profile, queryClient, selectedDate, setCopySelection, setSelectedDate, setShowCopyDayDialog, statsWindow, targets, user });
 
+  // Secondary actions: one overflow menu in the sticky header.
+  const openCopyDay = () => {
+    // Default to the most recent logged day before this one.
+    const prior = eatenOnly(allFoodEntries).map((e) => e.date).filter((d) => d < selectedDate).sort().pop();
+    setCopyFromDate(prior || format(subDays(parseISO(selectedDate), 1), "yyyy-MM-dd"));
+    setCopySelection({});
+    setShowCopyDayDialog(true);
+  };
+  const menuItems = [
+    { key: 'meal', label: 'New meal', onClick: () => { resetForm(); setMealItems([]); setMealTemplateType("lunch"); setShowNewMealDialog(true); } },
+    { key: 'copy', label: 'Copy a day', onClick: openCopyDay },
+    { key: 'stats', label: showIntakeStats ? 'Hide intake stats' : 'Intake stats', onClick: () => { onViewChange("log"); setShowIntakeStats((v) => !v); } },
+    ...(foodEntries.length > 0 ? [{ key: 'save', label: 'Save day as template', onClick: () => { setTemplateEntries(foodEntries); setTemplateMealType(null); setShowSaveTemplateDialog(true); } }] : []),
+    { key: 'goals', label: 'Edit goals', onClick: () => setShowGoalsModal(true) },
+  ];
+
   return (
     <div className="text-ink" style={{ scrollPaddingBottom: 'calc(var(--dock-clearance) + 88px)' }}>
 
-      <TrackerDateBar {...{ totals, targets,  changeDate, isViewingToday, resetForm, selectedDate, setMealItems, setMealTemplateType, setSelectedDate, setShowAddDialog, setShowBarcodeScanner, setShowNewMealDialog, showAddDialog }} />
+      <TrackerDateBar {...{ totals, targets, changeDate, isViewingToday, resetForm, selectedDate, setSelectedDate, setShowAddDialog, setShowBarcodeScanner, showAddDialog, fuelNutritionView, setFuelNutritionViewPersist, menuItems }} onOpenSheet={() => { setSidebarTab('recipes'); setShowMoreSheet(true); }} />
 
-      <TrackerBody {...{ view, onViewChange, timing, week,  activePhase, addFoodMutation, allFoodEntries, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, foodEntries, fuelNutritionView, intakeStats, mealGroups, openActionsId, planFit, plannedCount, profile, quickRelogFood, recentFoods, refetchEntries, selectedDate, setCopyFromDate, setCopySelection, setFuelNutritionViewPersist, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowCopyDayDialog, setShowGoalsModal, setShowIntakeStats, setShowMoreSheet, setShowNewRecipe, setShowSaveTemplateDialog, setShowStatsModal, setSidebarTab, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, showNewRecipe, sidebarTab, startEditEntry, statsWindow, targets, tdee, togglePlannedMutation, totals }} />
+      <FuelTrendsSheet open={showMoreSheet} onOpenChange={setShowMoreSheet} {...{ activePhase, calorieTrend, profile, setShowGoalsModal, setShowNewRecipe, setShowStatsModal, setSidebarTab, showNewRecipe, sidebarTab, targets, tdee, totals }} />
+
+      <TrackerBody {...{ view, onViewChange, timing, week, addFoodMutation, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, intakeStats, mealGroups, openActionsId, planFit, plannedCount, quickRelogFood, recentFoods, refetchEntries, selectedDate, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowSaveTemplateDialog, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, startEditEntry, statsWindow, targets, togglePlannedMutation }} />
 
       <FoodEntryDialog {...{ activeFoodId, activePortionLabels, activePortionMap, activePortions, addFoodMutation, addPortionDraft, baseMacros, baseUnit, brandedResults, buildCustomFoodPayload, changeServingUnit, currentScale, customFoods, editingEntry, estimateFood, estimateInput, estimateMeta, foodServingSizeGrams, fuzzyFallback, genericResults, genericUnitOptions, handleImportFoodsCSV, isEstimatedFood, isEstimating, isSearching, isUsdaFood, loggingMode, macroCalcWarning, manualExpanded, matchingCustomFoods, myFoodsExpanded, newFood, portionDraft, portionsExpanded, quickRelogFood, recentExpanded, recentFoods, removePortion, resetForm, resetMealEstimator, saveCustomFoodMutation, searchError, searchQuery, searchRef, selectCustomFood, selectFood, selectRecentFood, selectedDate, servingEquivalence, setBaseMacros, setEstimateInput, setFoodServingSizeGrams, setLoggingMode, setManualExpanded, setMyFoodsExpanded, setNewFood, setPortionDraft, setPortionsExpanded, setRecentExpanded, setSearchError, setSearchQuery, setSearchRetry, setShowAddDialog, setShowBarcodeScanner, setShowBranded, setShowFoodFormatGuide, setShowMealEstimator, showAddDialog, showBranded, showServingLikeUnits, sortedCustomFoods, toggleFavoriteFoodMutation, updateFoodMutation }} />
 
@@ -893,7 +912,7 @@ const handleSaveMealTemplate = () => {
 
       <GoalsDialog {...{ activePhase, fiberGoal, goalForm, latestWeight, navigate, profile, proteinPerLb, setFiberGoal, setGoalForm, setProteinPerLb, setShowGoalsModal, setShowStatsModal, showGoalsModal, targets, tdee, updateGoalsMutation }} />
 
-      <FuelMoreSheet {...{ activePortionLabels, activePortionMap, addCurrentFoodToMeal, baseMacros, brandedResults, changeServingUnit, foodServingSizeGrams, fuzzyFallback, genericResults, genericUnitOptions, handleSaveMealTemplate, isSearching, matchingCustomFoods, mealItems, mealTemplateType, mealTotals, newFood, removeMealItem, resetForm, searchQuery, searchRef, selectCustomFood, selectFood, servingEquivalence, setBaseMacros, setFoodServingSizeGrams, setMealItems, setMealTemplateType, setNewFood, setSearchQuery, setShowBranded, setShowMoreSheet, setShowNewMealDialog, setShowNewRecipe, setShowSaveTemplateDialog, setShowStatsModal, setSidebarTab, setTemplateEntries, setTemplateMealType, showBranded, showMoreSheet, showNewMealDialog, showNewRecipe, showSaveTemplateDialog, showServingLikeUnits, showStatsModal, sidebarTab, targets, templateEntries, templateMealType, toggleFavoriteFoodMutation, user }} />
+      <FuelMoreSheet {...{ activePortionLabels, activePortionMap, addCurrentFoodToMeal, baseMacros, brandedResults, changeServingUnit, foodServingSizeGrams, fuzzyFallback, genericResults, genericUnitOptions, handleSaveMealTemplate, isSearching, matchingCustomFoods, mealItems, mealTemplateType, mealTotals, newFood, removeMealItem, resetForm, searchQuery, searchRef, selectCustomFood, selectFood, servingEquivalence, setBaseMacros, setFoodServingSizeGrams, setMealItems, setMealTemplateType, setNewFood, setSearchQuery, setShowBranded, setShowNewMealDialog, setShowSaveTemplateDialog, setShowStatsModal, setTemplateEntries, setTemplateMealType, showBranded, showNewMealDialog, showSaveTemplateDialog, showServingLikeUnits, showStatsModal, templateEntries, templateMealType, toggleFavoriteFoodMutation, user }} />
 
       <TrackerOverlays {...{ copyDayMutation, copyFromDate, copySelection, copySourceEntries, customFoods, dayContext, foodSwap, resetLabelCapture, revertSwap, runSwap, selectFood, selectedDate, setCopyFromDate, setCopySelection, setSearchQuery, setShowBarcodeScanner, setShowCopyDayDialog, setShowFoodFormatGuide, setShowLabelCapture, setSwapEntry, showBarcodeScanner, showCopyDayDialog, showFoodFormatGuide, swapEntry }} />
     </div>
