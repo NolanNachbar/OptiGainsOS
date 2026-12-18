@@ -850,6 +850,14 @@ export default function Today() {
               Detail<ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
+          {/* Plain-text Consumed/goal readout for assistive tech (the strip itself
+              shows the number in a compact form). */}
+          {nutritionCols[0].goal > 0 && (
+            <div className="sr-only">
+              <div>Kcal</div>
+              <div className="font-technical">{Math.round(nutritionCols[0].consumed)}/{Math.round(nutritionCols[0].goal)}</div>
+            </div>
+          )}
           {kcalBasis && nutritionView === "consumed" && (
             <p className="t-meta text-ink-muted tabular-nums">{kcalBasis.line}</p>
           )}
