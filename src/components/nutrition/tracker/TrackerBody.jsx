@@ -1,51 +1,16 @@
 import { getTodayString } from "@/utils/dateUtils";
-import { format, parseISO, isValid, subDays } from "date-fns";
-import { Module, SegmentedControl, Section } from "@/components/ui/system";
+import { format, parseISO, isValid } from "date-fns";
+import { Section } from "@/components/ui/system";
 import { nextMealType, isFreshEntry } from "@/components/nutrition/tracker/mealOpen";
-import { Check, Flame, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus, BookOpen, UtensilsCrossed, Calculator, ChevronUp, ChevronDown, Save } from "lucide-react";
+import { Check, Flame, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { eatenOnly, formatEntryServing } from "@/utils/nutritionUtils";
-import { MacroInline, MacroResultLine, GHOST_DASHED } from "@/components/nutrition/tracker/shared";
-import { ResponsiveContainer, LineChart, XAxis, YAxis, Tooltip, Line } from "recharts";
-import MealTemplates from "@/components/nutrition/MealTemplates";
-import RecipeBuilder from "@/components/nutrition/RecipeBuilder";
-import MealPlanIdeas from "@/components/nutrition/MealPlanIdeas";
-import { ChevronRight } from "lucide-react";
-import { useId, useState } from "react";
+import { MacroInline } from "@/components/nutrition/tracker/shared";
+import { useState } from "react";
 import FuelViewTabs from "@/components/nutrition/tracker/FuelViewTabs";
-import { targetBasis } from "@/components/nutrition/tracker/targetBasis";
-
-// The calorie basis is the point of the line, so it wraps instead of
-// truncating. Same shape as ReasonLine (caption, muted, optional inline detail).
-function BasisLine({ children, detail }) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  if (!detail) {
-    return <p className="mt-1 t-meta text-ink-muted tabular-nums text-pretty break-words">{children}</p>;
-  }
-  return (
-    <div className="mt-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full min-h-[24px] items-start gap-1 text-left t-meta text-ink-muted tabular-nums text-pretty break-words hover:text-ink-secondary transition-colors duration-150"
-      >
-        <span className="min-w-0 flex-1">{children}</span>
-        <ChevronRight aria-hidden="true" className={`mt-0.5 h-3 w-3 shrink-0 transition-transform duration-200 ease-out ${open ? "rotate-90" : ""}`} />
-      </button>
-      {open && (
-        <div id={id} className="mt-1.5 border-l border-charcoal-border pl-3 t-meta text-ink-secondary tabular-nums">
-          {detail}
-        </div>
-      )}
-    </div>
-  );
-}
 
 // Extracted from FoodTracker.jsx (no behavior change).
-export default function TrackerBody({ view = "log", onViewChange = () => {}, timing = null, week = null, activePhase, addFoodMutation, allFoodEntries, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, foodEntries, fuelNutritionView, intakeStats, mealGroups, openActionsId, planFit, plannedCount, profile, quickRelogFood, recentFoods, refetchEntries, selectedDate, setCopyFromDate, setCopySelection, setFuelNutritionViewPersist, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowCopyDayDialog, setShowGoalsModal, setShowIntakeStats, setShowMoreSheet, setShowNewRecipe, setShowSaveTemplateDialog, setShowStatsModal, setSidebarTab, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, showNewRecipe, sidebarTab, startEditEntry, statsWindow, targets, tdee, togglePlannedMutation, totals }) {
+export default function TrackerBody({ view = "log", onViewChange = () => {}, timing = null, week = null, addFoodMutation, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, intakeStats, mealGroups, openActionsId, planFit, plannedCount, quickRelogFood, recentFoods, refetchEntries, selectedDate, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowSaveTemplateDialog, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, startEditEntry, statsWindow, targets, togglePlannedMutation }) {
   const [mealOpen, setMealOpen] = useState({});
   const upcoming = selectedDate === getTodayString() ? nextMealType(new Date()) : null;
   // Next upcoming meal opens; so does any meal holding an entry logged in the
@@ -66,7 +31,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
               the full FAB footprint here would open a >100px dead band before the
               Week-plan row. The final container (Fuel's Week-plan wrapper) carries
               --dock-clearance. */}
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 py-s-3 pb-[var(--dock-clearance)] lg:pb-s-6 space-y-s-2">
+          <div className="max-w-[760px] mx-auto px-4 sm:px-6 py-s-3 pb-[var(--dock-clearance)] lg:pb-s-6 space-y-s-2">
             <FuelViewTabs value={view} onChange={onViewChange} />
             {view === "week" && (
               <>
@@ -196,99 +161,18 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 eaten_at is defaulted per logging-mode/meal-slot (getEatenAt),
                 not a real intraday timeline, so a "now" line would plot
                 partly-invented times — skipped rather than faked. */}
-            {(() => {
-              const isToday = selectedDate === getTodayString();
-              const calsConsumed = totals.calories;
-              const calsGoal = targets.calories;
-              const showRemaining = isToday && fuelNutritionView === "remaining";
-              const kcalLeft = calsGoal > 0 ? Math.round(calsGoal - calsConsumed) : null;
-              const kcalPct = calsGoal > 0 ? Math.min(100, (calsConsumed / calsGoal) * 100) : 0;
-              const headNum = showRemaining && kcalLeft != null ? Math.abs(kcalLeft) : Math.round(calsConsumed);
-              const headCaption = showRemaining && kcalLeft != null
-                ? `kcal ${kcalLeft < 0 ? 'over' : 'left'} · goal ${Math.round(calsGoal).toLocaleString()}`
-                : `kcal eaten${calsGoal > 0 ? ` · goal ${Math.round(calsGoal).toLocaleString()}` : ''}`;
-              const basis = targetBasis(targets);
-              const macroCols = [
-                { label: 'Protein', consumed: totals.protein, goal: targets.protein, hue: 'var(--hue-coral)' },
-                { label: 'Carbs', consumed: totals.carbs, goal: targets.carbs, hue: 'var(--hue-blue)' },
-                { label: 'Fat', consumed: totals.fats, goal: targets.fats, hue: 'var(--hue-yellow)' },
-              ];
-              return (
-                <Module className="rise-in" data-tutorial="nutrition-rings">
-                  <div className="flex items-end justify-between gap-3 mb-3">
-                    <div className="min-w-0">
-                      <div className="section-label mb-1.5">Kcal</div>
-                      {/* Consumed view reads "eaten/goal" (goal quieter), the
-                          same N/goal shape as the macro captions and Today. */}
-                      <div className="font-technical t-page leading-none font-bold tabular-nums text-ink">
-                        {headNum.toLocaleString()}
-                        {!showRemaining && calsGoal > 0 && (
-                          <span className="text-body font-semibold text-ink-muted">/{Math.round(calsGoal).toLocaleString()}</span>
-                        )}
-                      </div>
-                      <div className="t-meta text-ink-muted mt-1.5 truncate">{headCaption}</div>
-                      {basis && <BasisLine detail={basis.detail}>{basis.line}</BasisLine>}
-                    </div>
-                    {isToday && (
-                      <SegmentedControl
-                        options={[{ value: "remaining", label: "Remaining" }, { value: "consumed", label: "Consumed" }]}
-                        value={fuelNutritionView}
-                        onChange={setFuelNutritionViewPersist}
-                        size="sm"
-                        className="inline-flex shrink-0 [&_button]:min-h-[44px] [&_button]:px-3"
-                      />
-                    )}
-                  </div>
-                  <div className="h-2 rounded-full bg-track overflow-hidden mb-4">
-                    <div className="h-full rounded-full opacity-90" style={{ width: `${kcalPct}%`, background: 'var(--text-primary)' }} />
-                  </div>
-                  <div className="grid grid-cols-3 gap-4">
-                    {macroCols.map((c) => {
-                      const hasGoal = c.goal != null && c.goal > 0;
-                      const remainingRaw = hasGoal ? Math.round(c.goal - c.consumed) : null;
-                      const over = hasGoal && remainingRaw < 0;
-                      const pct = hasGoal ? Math.min(100, (c.consumed / c.goal) * 100) : 0;
-                      const caption = !hasGoal
-                        ? "--"
-                        : showRemaining
-                          ? (over ? `${Math.abs(remainingRaw).toLocaleString()}g over` : `${remainingRaw.toLocaleString()}g left`)
-                          : `${Math.round(c.consumed).toLocaleString()}/${Math.round(c.goal).toLocaleString()}g`;
-                      return (
-                        <div key={c.label} className="min-w-0">
-                          <div className="flex items-baseline justify-between gap-1 mb-1.5">
-                            <span className="t-meta font-semibold" style={{ color: c.hue }}>{c.label}</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-track overflow-hidden">
-                            <div className="h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: c.hue }} />
-                          </div>
-                          <div className="font-technical t-meta text-secondary tabular-nums mt-1.5 whitespace-nowrap">
-                            {caption}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-3 pt-2.5 border-t hairline font-technical t-meta text-ink-muted tabular-nums">
-                    <span>
-                      Fiber {Math.round(totals.fiber || 0)}/{targets.fiber}g{!totals.fiberKnown && ' + unknown'}
-                    </span>
-                    {totals.cost > 0 && <span>${totals.cost.toFixed(2)}</span>}
-                    {plannedCount > 0 && (
-                      <span className="basis-full text-ink-secondary">
-                        <span className="font-semibold text-ink">{plannedCount} planned · {planFit.plannedCal.toLocaleString()} kcal</span>{' '}
-                        {planFit.rebalancing
-                          ? 'adjusting portions to today’s target…'
-                          : planFit.proteinHeld
-                            ? `runs ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal over, portions held at the cut protein floor instead of shrinking.`
-                            : planFit.fits
-                              ? 'fits remaining budget'
-                              : `exceeds what’s left by ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal, edit or remove items.`}
-                      </span>
-                    )}
-                  </div>
-                </Module>
-              );
-            })()}
+            {plannedCount > 0 && (
+              <p className="t-meta text-ink-secondary px-1">
+                <span className="font-semibold text-ink">{plannedCount} planned · {planFit.plannedCal.toLocaleString()} kcal</span>{' '}
+                {planFit.rebalancing
+                  ? 'adjusting portions to today’s target…'
+                  : planFit.proteinHeld
+                    ? `runs ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal over, portions held at the cut protein floor instead of shrinking.`
+                    : planFit.fits
+                      ? 'fits remaining budget'
+                      : `exceeds what’s left by ${Math.max(0, planFit.plannedCal - planFit.remaining).toLocaleString()} kcal, edit or remove items.`}
+              </p>
+            )}
 
 
             {/* Quick-action grid removed: Barcode lives in the Add dialog (Scan)
@@ -520,52 +404,6 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
             </div>
             )}
 
-            {/* One "More" list instead of seven equal-weight buttons; the per-meal
-                Add stays the action. Templates, recipes and ideas share one sheet. */}
-            {(() => {
-              const rowCls = "inline-flex min-h-[44px] items-center gap-s-2 px-s-3 rounded-control glass-inset t-meta font-semibold text-ink-secondary hover:text-ink transition-colors duration-150";
-              const rows = [
-                { key: 'sheet', label: 'Templates & recipes', Icon: BookOpen, mobileOnly: true,
-                  aria: 'Recipes: Templates, recipes & ideas',
-                  onClick: () => { setSidebarTab('recipes'); setShowMoreSheet(true); } },
-                { key: 'copy', label: 'Copy a day', Icon: Bookmark,
-                  onClick: () => {
-                    // Default to the most recent logged day before this one, so
-                    // the dialog opens on something rather than an empty date.
-                    const prior = eatenOnly(allFoodEntries)
-                      .map((e) => e.date)
-                      .filter((d) => d < selectedDate)
-                      .sort()
-                      .pop();
-                    setCopyFromDate(prior || format(subDays(parseISO(selectedDate), 1), "yyyy-MM-dd"));
-                    setCopySelection({});
-                    setShowCopyDayDialog(true);
-                  } },
-                { key: 'stats', label: 'Intake stats', Icon: Calculator, expanded: showIntakeStats,
-                  onClick: () => setShowIntakeStats((v) => !v) },
-                ...(foodEntries.length > 0 ? [{ key: 'save', label: 'Save as template', Icon: Save,
-                  onClick: () => { setTemplateEntries(foodEntries); setTemplateMealType(null); setShowSaveTemplateDialog(true); } }] : []),
-                { key: 'goals', label: 'Edit goals', Icon: Pencil, onClick: () => setShowGoalsModal(true) },
-              ];
-              return (
-                <div className="flex flex-wrap gap-s-2">
-                  {rows.map(({ key, label, Icon, onClick, aria, expanded, mobileOnly }) => (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={onClick}
-                      aria-label={aria}
-                      aria-expanded={expanded}
-                      className={`${rowCls} ${mobileOnly ? 'lg:hidden' : ''}`}
-                    >
-                      <Icon className="w-3.5 h-3.5 shrink-0 text-ink-muted" />
-                      <span>{label}</span>
-                      {expanded !== undefined && (expanded ? <ChevronUp className="w-3.5 h-3.5 text-ink-faint" /> : <ChevronDown className="w-3.5 h-3.5 text-ink-faint" />)}
-                    </button>
-                  ))}
-                </div>
-              );
-            })()}
 
             {showIntakeStats && (
               <div className="glass px-4 sm:px-4 py-3">
@@ -664,146 +502,6 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
           </div>
         </div>
 
-        {/* ── Desktop sidebar ── */}
-        <aside
-          className="hidden lg:flex flex-col w-[500px] shrink-0 border-l border-charcoal-border bg-charcoal-surface/20 sticky z-10"
-          style={{ top: 'var(--layout-header-height, 0px)', height: 'calc(100vh - var(--layout-header-height, 0px))' }}
-        >
-          {/* ── Pinned top: Trend + Goals + check-in ── */}
-          <div className="shrink-0 p-4 space-y-3 border-b border-charcoal-border">
-
-            {/* 7-day trend — always visible at top */}
-            <div className="glass px-3 pt-3 pb-1">
-              <div className="section-label mb-1">7-Day Trend</div>
-              {calorieTrend.some(d => d.calories > 0) ? (
-                <div className="w-full">
-                  <ResponsiveContainer width="100%" height={112}>
-                    <LineChart data={calorieTrend} margin={{ top: 4, right: 4, left: -28, bottom: 0 }}>
-                      <XAxis dataKey="label" tick={{ fontSize: 9, fill: "var(--text-faint)" }} axisLine={false} tickLine={false} />
-                      <YAxis hide domain={['auto', 'auto']} />
-                      <Tooltip
-                        content={({ active, payload }) => {
-                          if (!active || !payload?.length) return null;
-                          const d = payload[0].payload;
-                          return (
-                            <div className="glass-elevated rounded-lg px-2.5 py-1.5 t-meta text-ink-muted space-y-0.5">
-                              <p className="font-semibold">{d.label}</p>
-                              <p className="text-ink font-technical">{d.calories} kcal eaten</p>
-                              {d.goal > 0 && <p className="text-ink-muted">Goal: {d.goal} kcal</p>}
-                            </div>
-                          );
-                        }}
-                      />
-                      {/* Per-day goal as a dashed line */}
-                      <Line type="monotone" dataKey="goal" stroke="var(--text-muted)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} />
-                      <Line type="monotone" dataKey="calories" stroke="var(--hue-gold)" strokeWidth={2} dot={{ fill: "var(--hue-gold)", r: 2.5 }} activeDot={{ r: 4 }} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <div className="h-16 flex items-center justify-center t-meta text-ink-muted">
-                  Log food for a few days to see your trend
-                </div>
-              )}
-            </div>
-
-            {/* Goals card with phase info */}
-            <div className="glass p-4 relative overflow-hidden">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <span className="section-label">Nutrition Goals</span>
-                  {activePhase && (
-                    <span className="pill-value text-ink-secondary">
-                      {activePhase.phase_type === 'cut' ? 'Cut' : activePhase.phase_type === 'bulk' ? 'Bulk' : activePhase.phase_type === 'reverse' ? 'Reverse' : 'Maintain'}
-                      {activePhase.weekly_rate != null && (
-                        activePhase.phase_type === 'reverse'
-                          ? ` · +${activePhase.weekly_rate} cal/wk`
-                          : ` · ${activePhase.weekly_rate > 0 ? '+' : ''}${activePhase.weekly_rate} ${profile?.weight_unit || 'lbs'}/wk`
-                      )}
-                    </span>
-                  )}
-                </div>
-                <button onClick={() => setShowGoalsModal(true)} className="text-ink-muted hover:text-ink transition-colors duration-200 [transition-timing-function:var(--ease)]">
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
-                {[
-                  { label: 'Calories', value: targets.calories, unit: 'kcal' },
-                  { label: 'Protein',  value: targets.protein,  unit: 'g' },
-                  { label: 'Carbs',    value: targets.carbs,    unit: 'g' },
-                  { label: 'Fats',     value: targets.fats,     unit: 'g' },
-                ].map(({ label, value, unit }) => (
-                  <div key={label} className="flex justify-between items-center">
-                    <span className="t-meta text-ink-secondary font-semibold">{label}</span>
-                    <span className="font-technical t-meta font-bold text-ink">{value}<span className="opacity-40 font-normal ml-0.5 t-meta">{unit}</span></span>
-                  </div>
-                ))}
-              </div>
-              <button
-                onClick={() => !tdee.tdee ? setShowStatsModal(true) : setShowGoalsModal(true)}
-                className={`${GHOST_DASHED} mt-3 w-full py-1.5 rounded-lg hover:text-brand hover:border-brand/40`}
-              >
-                {!tdee.tdee ? 'Set up TDEE' : 'Edit Goals'}
-              </button>
-            </div>
-
-          </div>
-
-          {/* Templates / Recipes / Ideas stay one collapsed Section so the trend
-              and goals above lead. Content stays mounted while collapsed. */}
-          <div className="min-h-0 flex-1 overflow-y-auto px-4">
-            <Section title="Library" meta="Templates · Recipes · Ideas" bodyClassName="!pb-0">
-          <div className="shrink-0 flex border-b border-charcoal-border bg-charcoal-surface/20">
-            {[
-              { id: 'templates', label: 'Templates' },
-              { id: 'recipes',   label: 'Recipes' },
-              { id: 'ideas',     label: 'Ideas' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setSidebarTab(tab.id)}
-                className={`flex-1 py-2.5 t-meta font-semibold border-b-2 transition-colors duration-200 [transition-timing-function:var(--ease)] ${
-                  sidebarTab === tab.id
-                    ? 'border-brand/30 text-brand'
-                    : 'border-transparent text-ink-muted hover:text-ink'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="pt-s-2">
-            {sidebarTab === 'templates' && <MealTemplates compact />}
-
-            {sidebarTab === 'recipes' && (
-              <div className="space-y-3">
-                <div className="flex justify-end">
-                  <button
-                    onClick={() => setShowNewRecipe(true)}
-                    className="flex items-center gap-1 t-meta font-semibold text-brand hover:text-[var(--brand-bright)] transition-colors duration-200 [transition-timing-function:var(--ease)]"
-                  >
-                    <Plus className="w-3 h-3" />New Recipe
-                  </button>
-                </div>
-                <RecipeBuilder compact showCreateDialog={showNewRecipe} onCreateDialogChange={setShowNewRecipe} />
-              </div>
-            )}
-
-            {sidebarTab === 'ideas' && (
-              <MealPlanIdeas
-                calorieGoal={targets.calories}
-                proteinGoal={targets.protein}
-                carbsGoal={targets.carbs}
-                fatsGoal={targets.fats}
-                aggressiveCut={targets.aggressiveCut}
-              />
-            )}
-          </div>
-            </Section>
-          </div>
-        </aside>
       </div>
     </>
   );

@@ -1,8 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { UtensilsCrossed, Plus, Search, Loader2, ChevronUp, ChevronDown, Trash2 } from "lucide-react";
-import MealTemplates, { SaveAsTemplateDialog } from "@/components/nutrition/MealTemplates";
-import RecipeBuilder from "@/components/nutrition/RecipeBuilder";
-import MealPlanIdeas from "@/components/nutrition/MealPlanIdeas";
+import { Plus, Search, Loader2, ChevronUp, ChevronDown, Trash2 } from "lucide-react";
+import { SaveAsTemplateDialog } from "@/components/nutrition/MealTemplates";
 import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
@@ -14,70 +12,9 @@ import { Badge } from "@/components/ui/badge";
 import StatsSetupModal from "@/components/nutrition/StatsSetupModal";
 
 // Extracted from FoodTracker.jsx (no behavior change).
-export default function FuelMoreSheet({ activePortionLabels, activePortionMap, addCurrentFoodToMeal, baseMacros, brandedResults, changeServingUnit, foodServingSizeGrams, fuzzyFallback, genericResults, genericUnitOptions, handleSaveMealTemplate, isSearching, matchingCustomFoods, mealItems, mealTemplateType, mealTotals, newFood, removeMealItem, resetForm, searchQuery, searchRef, selectCustomFood, selectFood, servingEquivalence, setBaseMacros, setFoodServingSizeGrams, setMealItems, setMealTemplateType, setNewFood, setSearchQuery, setShowBranded, setShowMoreSheet, setShowNewMealDialog, setShowNewRecipe, setShowSaveTemplateDialog, setShowStatsModal, setSidebarTab, setTemplateEntries, setTemplateMealType, showBranded, showMoreSheet, showNewMealDialog, showNewRecipe, showSaveTemplateDialog, showServingLikeUnits, showStatsModal, sidebarTab, targets, templateEntries, templateMealType, toggleFavoriteFoodMutation, user }) {
+export default function FuelMoreSheet({ activePortionLabels, activePortionMap, addCurrentFoodToMeal, baseMacros, brandedResults, changeServingUnit, foodServingSizeGrams, fuzzyFallback, genericResults, genericUnitOptions, handleSaveMealTemplate, isSearching, matchingCustomFoods, mealItems, mealTemplateType, mealTotals, newFood, removeMealItem, resetForm, searchQuery, searchRef, selectCustomFood, selectFood, servingEquivalence, setBaseMacros, setFoodServingSizeGrams, setMealItems, setMealTemplateType, setNewFood, setSearchQuery, setShowBranded, setShowNewMealDialog, setShowSaveTemplateDialog, setShowStatsModal, setTemplateEntries, setTemplateMealType, showBranded, showNewMealDialog, showSaveTemplateDialog, showServingLikeUnits, showStatsModal, templateEntries, templateMealType, toggleFavoriteFoodMutation, user }) {
   return (
     <>
-      {/* ─── Mobile "More" sheet: Templates · Recipes · Meal-plan ideas ─── */}
-      <Dialog open={showMoreSheet} onOpenChange={setShowMoreSheet}>
-        <DialogContent className="max-w-xl flex flex-col p-0 overflow-hidden lg:hidden"
-          style={{ maxHeight: 'calc(100dvh - var(--layout-header-height, 0px) - var(--dock-clearance))' }}>
-          <DialogHeader className="px-4 pt-5 pb-4 border-b border-charcoal-border shrink-0">
-            <DialogTitle>Plan &amp; templates</DialogTitle>
-          </DialogHeader>
-          <div className="shrink-0 flex border-b border-charcoal-border">
-            {[
-              { id: 'templates', label: 'Templates' },
-              { id: 'recipes',   label: 'Recipes' },
-              { id: 'ideas',     label: 'Meal ideas' },
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setSidebarTab(tab.id)}
-                className={`flex-1 min-h-[44px] text-caption font-semibold border-b-2 transition-colors duration-200 [transition-timing-function:var(--ease)] ${
-                  sidebarTab === tab.id ? 'border-brand/60 text-brand' : 'border-transparent text-ink-muted'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-5" style={{ WebkitOverflowScrolling: 'touch' }}>
-            {sidebarTab === 'templates' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => { setShowMoreSheet(false); resetForm(); setMealItems([]); setMealTemplateType("lunch"); setShowNewMealDialog(true); }}
-                  className="w-full min-h-[44px] cta-ghost"
-                >
-                  <UtensilsCrossed className="w-4 h-4" />
-                  Build New Meal
-                </button>
-                <MealTemplates compact />
-              </>
-            )}
-            {sidebarTab === 'recipes' && (
-              <div className="space-y-2">
-                <div className="flex justify-end">
-                  <button onClick={() => setShowNewRecipe(true)} className="flex items-center gap-1 text-caption font-semibold text-brand min-h-[44px] px-1">
-                    <Plus className="w-3 h-3" />New recipe
-                  </button>
-                </div>
-                <RecipeBuilder compact showCreateDialog={showNewRecipe} onCreateDialogChange={setShowNewRecipe} />
-              </div>
-            )}
-            {sidebarTab === 'ideas' && (
-              <MealPlanIdeas
-                calorieGoal={targets.calories}
-                proteinGoal={targets.protein}
-                carbsGoal={targets.carbs}
-                fatsGoal={targets.fats}
-                aggressiveCut={targets.aggressiveCut}
-              />
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
         {showNewMealDialog && (
   <Dialog
     open={showNewMealDialog}
