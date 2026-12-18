@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { format } from "date-fns";
+import { EmptyState } from "@/components/ui/system";
 import { searchGenericFoods, searchBrandedFoods } from "@/api/usda";
 import { toast } from "sonner";
 import { parseTemplateServing, templateItemFromEntry } from "@/utils/foodLog";
@@ -128,11 +129,15 @@ export default function MealTemplates({ compact = false }) {
       )}
 
       {sortedTemplates.length === 0 ? (
-        <div className="text-center py-6 text-ink-muted text-body">
-          <UtensilsCrossed className="w-8 h-8 mx-auto mb-2 opacity-40" />
-          <p>No templates yet.</p>
-          <p className="text-caption mt-1">Meals you save from the daily log appear here.</p>
-        </div>
+        compact ? (
+          <EmptyState icon={UtensilsCrossed} title="No templates yet. Save a logged meal to reuse it." className="flex-row items-center gap-3 py-3" />
+        ) : (
+          <div className="text-center py-6 text-ink-muted text-body">
+            <UtensilsCrossed className="w-8 h-8 mx-auto mb-2 opacity-40" />
+            <p>No templates yet.</p>
+            <p className="text-caption mt-1">Meals you save from the daily log appear here.</p>
+          </div>
+        )
       ) : compact ? (
         <div className="space-y-2">
           {sortedTemplates.map((template) => {
