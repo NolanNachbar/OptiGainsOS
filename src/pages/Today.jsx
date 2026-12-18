@@ -32,6 +32,7 @@ import { BOUNDS } from "@/components/dashboard/WeighInPrompt";
 import ProgramCompleteCard from "@/components/dashboard/ProgramCompleteCard";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/system/variants";
 import { getTodayProgramWorkout, getProgramSchedule } from "@/utils/programSchedule";
 import { getRecoveryHeatmapData } from "@/utils/muscleVolumeUtils";
 import { getWeekStart } from "@/utils/dateUtils";
@@ -793,7 +794,7 @@ export default function Today() {
             <div className="mt-0.5 t-meta font-technical text-muted-2 tabular-nums">
               {liveStarted && `Started ${format(liveStarted, "h:mm a")}`}{liveMinutes != null && ` · ${liveMinutes} min`}
             </div>
-            <Link to={activeSessionHref} className="cta-action w-full mt-4 min-h-[52px]">
+            <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block", className: "mt-4" })}>
               Continue
             </Link>
           </div>

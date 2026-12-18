@@ -454,7 +454,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
           <button
             type="button"
             onClick={startPlanned}
-            className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap max-lg:hidden min-h-[52px] px-8`}
+            className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap max-lg:hidden h-12 px-8`}
           >
             Start
           </button>
