@@ -1130,7 +1130,7 @@ export default function WorkoutDetail() {
           old pt-16 guess that reserved 64px of dead space above the logger
           for most of the session. lg: keeps the static pt-32 (that bar always
           carries the clock/actions there). */}
-      <div className={`max-w-6xl mx-auto p-4 md:p-6 ${isLogging ? 'pt-[calc(var(--logging-top-clearance,16px)+8px)] pb-[calc(var(--logging-bar-clearance,132px)+16px)] lg:pt-32 lg:pb-6' : 'min-h-[calc(100dvh-var(--layout-header-height,56px)-var(--dock-clearance))] pb-32 lg:pb-6 flex flex-col'}`}>
+      <div className={`max-w-6xl mx-auto p-4 md:p-6 ${isLogging ? 'pt-[calc(var(--logging-top-clearance,16px)+8px)] pb-[calc(var(--logging-bar-clearance,132px)+16px)] lg:pt-20 lg:pb-6' : 'min-h-[calc(100dvh-var(--layout-header-height,56px)-var(--dock-clearance))] pb-32 lg:pb-6 flex flex-col'}`}>
         <div className="lg:flex lg:items-start lg:gap-6 w-full">
         <div className="flex-1 min-w-0 rise-in">
         {!isLogging && (

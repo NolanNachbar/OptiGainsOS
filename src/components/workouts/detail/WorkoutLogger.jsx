@@ -1,8 +1,9 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
+import LoggerSheet from "./LoggerSheet";
 import { isExerciseLiked } from "@/hooks/useUserQueries";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Clock, Target, ChevronDown } from "lucide-react";
+import { Clock, Target, ChevronDown, ListPlus } from "lucide-react";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import SortableExerciseRow from "@/components/workouts/SortableExerciseRow";
@@ -14,6 +15,10 @@ import { buildLoadWhy } from "@/utils/loadRationale";
 
 // Extracted from WorkoutDetail.jsx (no behavior change).
 export default function WorkoutLogger({ CardioSessions, addExercise, addSet, allExerciseNames, allHistoryExerciseNames, allWorkoutLogs, chipsRow, dragSensors, effectiveFocusIndex, engineByName, exerciseLogs, handleExerciseDragEnd, handleRemoveExercise, handleRemoveSet, handleReplaceExercise, handleUpdateSet, isProgramSource, muscleView, setMuscleView, preWorkoutNotes, profile, programWorkout, progressionTargetsMap, reorderMode, setFocusedExerciseIndex, setPreWorkoutNotes, setReorderMode, setShowCancelConfirm, shotNoteFor, showShotList, startRestTimer, toggleLike, updateExerciseName, updateExerciseNotes, weightUnit, workout }) {
+  // Up next + Add exercise live in one bottom sheet, opened from a quiet
+  // button under the current exercise (round 4), so the active set owns
+  // the screen.
+  const [showNext, setShowNext] = useState(false);
   return (
     <>
           <div className="space-y-6">
@@ -99,7 +104,7 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
                           showShotList={showShotList}
                           shotNote={shotNoteFor(exerciseLog.name)}
                           isFocused={exerciseIndex === effectiveFocusIndex}
-                          onFocus={() => setFocusedExerciseIndex(exerciseIndex)}
+                          onFocus={() => { setFocusedExerciseIndex(exerciseIndex); setShowNext(false); }}
                           onOpenCalculators={
                             exerciseIndex === effectiveFocusIndex
                               ? () => window.dispatchEvent(new Event("open-calculators"))
@@ -117,6 +122,7 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
                             || exerciseIndex + 1 === effectiveFocusIndex
                           }
                           e1rmHistory={e1rmHistory}
+                          compactHeader
                         />
                       )}
                     </SortableExerciseRow>
@@ -130,21 +136,32 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
                   const done = rows.slice(0, focus);
                   const upcoming = rows.slice(focus + 1);
                   const fold = (label, items) => items.length > 0 && (
-                    <details key={label} className="group bg-charcoal-surface2 rounded-control">
-                      <summary className="flex items-center justify-between gap-3 px-4 min-h-[44px] cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
-                        <span className="text-micro font-semibold tracking-[0.08em] text-ink-muted">{label} <span className="tabular-nums">({items.length})</span></span>
-                        <ChevronDown className="w-4 h-4 text-ink-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-                      </summary>
-                      <div className="px-2 pb-2">{items}</div>
-                    </details>
+                    <div key={label} className="pb-3">
+                      <div className="t-meta font-semibold text-ink-muted pb-1">{label} <span className="tabular-nums">({items.length})</span></div>
+                      <div>{items}</div>
+                    </div>
                   );
                   return (
                     <>
                       {rows[focus]}
-                      <div className="space-y-2 mt-4">
+                      {rows.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowNext(true)}
+                          aria-haspopup="dialog"
+                          className="mt-3 w-full min-h-[44px] flex items-center justify-center gap-2 t-meta font-semibold text-ink-muted touch-manipulation"
+                        >
+                          <ListPlus className="w-4 h-4" aria-hidden="true" />
+                          {upcoming.length > 0 ? `Up next (${upcoming.length}) · Add exercise` : 'Add exercise'}
+                        </button>
+                      )}
+                      <LoggerSheet open={showNext} onClose={() => setShowNext(false)} title="Up next">
                         {fold("Up next", upcoming)}
                         {fold("Done", done)}
-                      </div>
+                        <div className="pb-2">
+                          <AddExerciseForm onAdd={(name) => { const ok = addExercise(name); if (ok) setShowNext(false); return ok; }} exerciseNames={allHistoryExerciseNames} defaultOpen hasExercises />
+                        </div>
+                      </LoggerSheet>
                     </>
                   );
                 })()}
@@ -156,7 +173,9 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
 
             {/* Add exercise: collapsed to a quiet pill once exercises exist,
                 so the form never sits in the main logging flow. */}
-            <AddExerciseForm onAdd={addExercise} exerciseNames={allHistoryExerciseNames} defaultOpen={exerciseLogs.length === 0} hasExercises={exerciseLogs.length > 0} />
+            {exerciseLogs.length === 0 && (
+              <AddExerciseForm onAdd={addExercise} exerciseNames={allHistoryExerciseNames} defaultOpen hasExercises={false} />
+            )}
 
             {/* Session details — the chips, hero metrics, muscle-view toggle,
                 and Pre-workout Notes that live in the full session Card when

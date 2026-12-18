@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
-import { CheckCircle2, AlertTriangle, Timer, ChevronLeft, Pencil } from "lucide-react";
+import { CheckCircle2, AlertTriangle, Timer, ChevronLeft, ChevronDown, Pencil } from "lucide-react";
+import LoggerSheet from "@/components/workouts/detail/LoggerSheet";
 
 // MacroFactor-referenced rebuild (Phase A, design-reference only — no MF
 // logos/icons/assets): header is now the four things that matter mid-set
@@ -57,15 +58,11 @@ export default function WorkoutLoggingHeader({
   const [showRestPopover, setShowRestPopover] = useState(false);
   const topBarRef = useRef(null);
   const restPopoverRef = useRef(null);
-  const stripRef = useRef(null);
-  const chipRefs = useRef([]);
-
-  // Auto-scroll the strip so the focused chip is always in view — on
-  // mount and whenever focus moves (manual tap or auto-advance).
-  useEffect(() => {
-    const chip = chipRefs.current[focusedExerciseIndex];
-    if (chip) chip.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
-  }, [focusedExerciseIndex]);
+  // Round 4: the always-visible chip strip became a switcher sheet opened
+  // from the current-exercise name in the single top row.
+  const [showSwitcher, setShowSwitcher] = useState(false);
+  const hasExercises = !!(exercises && exercises.length > 0);
+  const currentName = hasExercises ? exercises[Math.min(Math.max(focusedExerciseIndex, 0), exercises.length - 1)]?.name : null;
 
   useEffect(() => {
     if (!hideLayoutHeader) return;
@@ -229,7 +226,35 @@ export default function WorkoutLoggingHeader({
               {formatTime(elapsedTime)}
             </div>
 
-            <div className="flex-1" />
+            {/* Center slot: the current exercise (tap to switch) on the
+                program logger, or the session title (tap to rename) on
+                QuickWorkout, which passes no exercise list. */}
+            <div className="flex-1 min-w-0 flex justify-center">
+              {hasExercises ? (
+                <button
+                  type="button"
+                  onClick={() => setShowSwitcher(true)}
+                  aria-haspopup="dialog"
+                  aria-label={`Switch exercise, current ${currentName}`}
+                  className="flex items-center gap-1 min-h-[44px] max-w-full px-2 t-body font-semibold text-ink touch-manipulation"
+                >
+                  <span className="truncate">{currentName}</span>
+                  <ChevronDown className="w-4 h-4 flex-shrink-0 text-ink-muted" aria-hidden="true" />
+                </button>
+              ) : workoutTitle ? (onRenameTitle ? (
+                <button
+                  type="button"
+                  onClick={onRenameTitle}
+                  aria-label="Rename session"
+                  className="flex items-center gap-1.5 min-h-[44px] max-w-full px-2 t-meta font-semibold text-ink-muted touch-manipulation"
+                >
+                  <span className="truncate">{workoutTitle}</span>
+                  <Pencil className="w-3 h-3 flex-shrink-0 text-ink-faint" aria-hidden="true" />
+                </button>
+              ) : (
+                <span className="truncate t-meta font-semibold text-ink-muted">{workoutTitle}</span>
+              )) : null}
+            </div>
 
             {/* Rest pill — idle reads "Rest", running reads the countdown.
                 Tapping opens a small popover with the existing +30s/Skip
@@ -241,7 +266,7 @@ export default function WorkoutLoggingHeader({
                 type="button"
                 onClick={() => restActive && setShowRestPopover((v) => !v)}
                 disabled={!restActive}
-                className={`flex items-center gap-1.5 rounded-full px-2.5 min-h-[36px] font-technical border transition-colors ${
+                className={`flex items-center gap-1.5 rounded-full px-2 min-h-[36px] font-technical border transition-colors ${
                   restActive
                     ? `border-charcoal-border bg-[var(--color-border)] ${restUrgent ? 'rest-urgent' : ''}`
                     : 'border-transparent text-ink-faint'
@@ -302,14 +327,14 @@ export default function WorkoutLoggingHeader({
               // outlined/ghost inert look (transparent fill, charcoal-border
               // ring, muted ink), it just needs to not ALSO get the generic
               // disabled fade on top of it.
-              className="min-h-[36px] lg:h-9 text-sm px-3.5 flex-shrink-0 disabled:opacity-100"
+              className="min-h-[36px] lg:h-9 text-sm px-3 flex-shrink-0 disabled:opacity-100"
               data-tutorial="finish-workout-btn"
             >
               {isSaving ? (
                 <LoadingSpinner size="small" />
               ) : (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                  
                   <span>Finish</span>
                 </>
               )}
@@ -320,78 +345,43 @@ export default function WorkoutLoggingHeader({
               small muted line underneath (mockup's meta line, minus the
               elapsed/set-count figures, which now live as the duration
               readout + this bar itself). */}
-          <div className="h-[2px] w-full rounded-full bg-track overflow-hidden mt-2">
+          <div className="h-[2px] w-full rounded-full bg-track overflow-hidden mt-1 mb-1">
             <div
               className="h-full rounded-full bg-brand transition-[width] duration-500 [transition-timing-function:var(--ease)]"
               style={{ width: `${setCount * 100}%` }}
             />
           </div>
-          {workoutTitle && (onRenameTitle ? (
-            <button
-              type="button"
-              onClick={onRenameTitle}
-              aria-label="Rename session"
-              className="flex items-center gap-1.5 max-w-full min-h-[32px] text-left text-caption font-bold tracking-[0.02em] text-ink-muted touch-manipulation"
-            >
-              <span className="truncate">
-                {workoutTitle}
-                {totalSets > 0 && <span className="text-ink-faint"> · {doneSets}/{totalSets} sets</span>}
-              </span>
-              <Pencil className="w-3 h-3 flex-shrink-0 text-ink-faint" aria-hidden="true" />
-            </button>
-          ) : (
-            <div className="text-caption font-bold tracking-[0.02em] text-ink-muted truncate py-1">
-              {workoutTitle}
-              {totalSets > 0 && <span className="text-ink-faint"> · {doneSets}/{totalSets} sets</span>}
-            </div>
-          ))}
-
-          {/* Exercise chip strip (Phase A, MF-referenced): a horizontally-
-              scrolling row of every exercise in the workout, so the athlete
-              can jump to any of them without leaving the logger. Focused
-              chip is outlined off-white; done chips read muted with a small
-              check. Tap-to-focus calls the same onSelectExercise the page
-              already uses for manual focus changes. */}
-          {exercises && exercises.length > 0 && (
-            <div
-              ref={stripRef}
-              className="flex gap-1.5 overflow-x-auto snap-x snap-mandatory scroll-px-3 pb-1 -mx-3 px-3 md:-mx-8 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              role="tablist"
-              aria-label="Exercises in this workout"
-            >
-              {exercises.map((ex, i) => {
-                const focused = i === focusedExerciseIndex;
-                return (
-                  <button
-                    key={i}
-                    ref={(el) => { chipRefs.current[i] = el; }}
-                    type="button"
-                    role="tab"
-                    aria-selected={focused}
-                    data-testid={`exercise-chip-${i}`}
-                    onClick={() => onSelectExercise?.(i)}
-                    className="flex-shrink-0 snap-start min-h-[44px] flex items-center"
-                  >
-                    {/* 44px tap target around a 32px pill; long names truncate
-                        so one chip never eats a 390px row. */}
-                    <span className={`min-h-[32px] max-w-[60vw] px-3 rounded-full text-xs font-bold whitespace-nowrap border transition-colors flex items-center gap-1 ${
-                      focused
-                        ? 'border-white/90 text-ink bg-[var(--color-border)]'
-                        : ex.done
-                        ? 'border-transparent text-ink-faint bg-track'
-                        : 'border-transparent text-ink-muted bg-track'
-                    }`}>
-                      {ex.done && <CheckCircle2 className="w-3 h-3 text-leaf flex-shrink-0" />}
-                      <span className="truncate">{ex.name}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
         {saveWarning}
       </div>
+      <LoggerSheet open={showSwitcher} onClose={() => setShowSwitcher(false)} title="Exercises">
+        {workoutTitle && (
+          <p className="t-meta text-ink-muted pb-2 truncate">
+            {workoutTitle}{totalSets > 0 && <span className="tabular-nums"> · {doneSets}/{totalSets} sets</span>}
+          </p>
+        )}
+        <ul aria-label="Exercises in this workout" className="pb-2">
+          {hasExercises && exercises.map((ex, i) => {
+            const focused = i === focusedExerciseIndex;
+            return (
+              <li key={i}>
+                <button
+                  type="button"
+                  aria-current={focused ? "true" : undefined}
+                  data-testid={`exercise-chip-${i}`}
+                  onClick={() => { onSelectExercise?.(i); setShowSwitcher(false); }}
+                  className={`w-full min-h-[52px] flex items-center gap-3 px-3 -mx-3 rounded-control text-left t-body touch-manipulation ${focused ? 'bg-charcoal-surface2 text-ink font-semibold' : ex.done ? 'text-ink-faint' : 'text-ink-secondary'}`}
+                >
+                  <span className="w-5 flex-shrink-0 flex justify-center">
+                    {ex.done ? <CheckCircle2 className="w-4 h-4 text-leaf" /> : <span className="t-meta tabular-nums text-ink-faint">{i + 1}</span>}
+                  </span>
+                  <span className="truncate">{ex.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </LoggerSheet>
     </>
   );
 }

@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Trash2, MoreVertical, FileText, RefreshCw, X, TrendingUp, HelpCircle, Heart, GripVertical, Calculator } from "lucide-react";
 
 // Extracted from ExerciseCard.jsx (no behavior change).
-export default function ExerciseHeader({ dragHandleProps, editingName, exercise, exerciseIndex, hasPendingNotes, isProgramMode, liked, menuContentRef, menuRef, menuStyle, menuTriggerRef, onAddSet, onOpenCalculators, onRemoveExercise, onReplaceExercise, onRequestCancelWorkout, onToggleLike, onToggleReorderMode, onUpdateName, openMenu, progressionTargets, reorderMode, setEditingName, setEditingNotes, setOpenMenu, setShowCues, setShowReplaceDialog }) {
+export default function ExerciseHeader({ leading = null, dragHandleProps, editingName, exercise, exerciseIndex, hasPendingNotes, isProgramMode, liked, menuContentRef, menuRef, menuStyle, menuTriggerRef, onAddSet, onOpenCalculators, onRemoveExercise, onReplaceExercise, onRequestCancelWorkout, onToggleLike, onToggleReorderMode, onUpdateName, openMenu, progressionTargets, reorderMode, setEditingName, setEditingNotes, setOpenMenu, setShowCues, setShowReplaceDialog }) {
   return (
     <>
         <div className="flex items-center justify-between">
@@ -38,7 +38,16 @@ export default function ExerciseHeader({ dragHandleProps, editingName, exercise,
               //     number the athlete logs against).
               // A page-level sticky name/meta/Finish row is Step 5 (this header
               // stays a plain in-card title until then).
-              <CardTitle className="text-title font-semibold text-ink truncate">{exercise.name}</CardTitle>
+              leading ? (
+                // Live logger: the name already sits in the top bar, so the
+                // card leads with the target line instead (name kept for AT).
+                <>
+                  <CardTitle className="sr-only">{exercise.name}</CardTitle>
+                  {leading}
+                </>
+              ) : (
+                <CardTitle className="text-title font-semibold text-ink truncate">{exercise.name}</CardTitle>
+              )
             )}
           </div>
           <div className="flex items-center gap-1">
