@@ -128,7 +128,7 @@ export function StickyActionBar({ primary, secondary, children, desktop = "stick
         <div className="mx-auto flex w-full max-w-page items-center gap-s-2 bg-charcoal-surface border border-charcoal-border shadow-elev-2 rounded-control card-pad !py-s-2 lg:max-w-none">
           {children}
           {secondary && <div className="shrink-0">{secondary}</div>}
-          {primary && <div className="flex-1 min-w-0 [&>*]:w-full">{primary}</div>}
+          {primary && <div className="flex-1 min-w-0 [&>*]:w-full [&>*]:min-h-12">{primary}</div>}
         </div>
       </div>
     </>
