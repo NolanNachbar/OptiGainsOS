@@ -74,7 +74,7 @@ export default function HoldDeficitButton() {
         {" "}(recovery cushion). That's its recommendation, but you can overrule it.
       </p>
       <Button variant="dim" size="sm" onClick={hold} disabled={busy}
-        className="h-8 px-3 t-meta hover:text-warn">
+        className="min-h-[44px] px-3 t-meta hover:text-warn">
         <Flame className="w-3.5 h-3.5 mr-1.5" /> Hold the hard deficit instead
       </Button>
     </div>

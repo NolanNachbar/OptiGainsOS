@@ -77,7 +77,7 @@ export default function PhaseRecommendationCard() {
       <p className="mt-1 t-body font-semibold text-secondary">{rec.rationale}</p>
 
       {rec.needs_photo && (
-        <Link to="/physique" className="mt-2 inline-flex items-center gap-1.5 t-meta font-bold text-brand">
+        <Link to="/physique" className="mt-1 inline-flex items-center gap-1.5 min-h-[44px] t-meta font-bold text-brand">
           <Camera className="w-3.5 h-3.5" /> Upload a physique photo to refine this
         </Link>
       )}

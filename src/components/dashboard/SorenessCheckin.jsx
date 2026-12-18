@@ -120,7 +120,7 @@ export default function SorenessCheckin({ today }) {
       <Button
         variant="energy"
         size="sm"
-        className="w-full"
+        className="w-full min-h-[44px]"
         onClick={() => mutation.mutate()}
         disabled={mutation.isPending}
       >

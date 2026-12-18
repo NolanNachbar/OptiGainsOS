@@ -2,8 +2,9 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/system";
 import {
   Dumbbell, Activity, Apple, Scale, BookOpen,
   Lightbulb, ChevronDown, ChevronUp, Bot, History,
@@ -137,22 +138,20 @@ export default function DailyBriefCard({ today, hideWhenEmpty = false, defaultCo
     if (hideWhenEmpty) return null;
     return (
       <Card>
-        <CardContent className="pt-5 pb-5 px-4 flex flex-col items-center text-center gap-3">
-          <div className="p-3 rounded-full bg-teal/10">
-            <Bot className="w-5 h-5 text-teal" />
-          </div>
-          <div>
-            <p className="t-body font-bold text-ink">No brief for today yet</p>
-            <p className="t-meta font-semibold text-muted-2 mt-1 max-w-xs">
-              Your coaching brief lands here once today's data is in. Check back, or review your recent briefs.
-            </p>
-          </div>
-          <Button asChild variant="dim" className="min-h-[44px] text-muted-2 t-meta gap-1.5">
-            <Link to="/brief-history">
-              <History className="w-3.5 h-3.5" /> View past briefs
-            </Link>
-          </Button>
-        </CardContent>
+        <EmptyState
+          icon={Bot}
+          title="No brief for today yet"
+          className="py-6"
+          action={
+            <Button asChild variant="dim" className="min-h-[44px] gap-1.5">
+              <Link to="/brief-history">
+                <History className="w-3.5 h-3.5" /> View past briefs
+              </Link>
+            </Button>
+          }
+        >
+          A brief is a short coaching read on your training, food and weight. It arrives once today's data is in.
+        </EmptyState>
       </Card>
     );
   }

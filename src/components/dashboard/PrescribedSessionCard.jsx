@@ -614,7 +614,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
                     </span>
                     {structure && <span className="t-meta text-ink-faint leading-snug">{structure}</span>}
                     {programHref && (
-                      <Link to={programHref} className="t-meta text-info hover:underline w-fit">
+                      <Link to={programHref} className="t-meta text-info hover:underline w-fit inline-flex items-center min-h-[44px]">
                         View run details →
                       </Link>
                     )}

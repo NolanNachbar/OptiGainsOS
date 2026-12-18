@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { BookOpen, Loader2, Pencil, UtensilsCrossed } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/system";
 import { RecipeFormDialog } from "@/components/nutrition/recipe/RecipeFormDialog";
 import { LogRecipeDialog } from "@/components/nutrition/recipe/LogRecipeDialog";
 import { RecipeCardMenu } from "@/components/nutrition/recipe/RecipeParts";
@@ -70,11 +71,7 @@ export default function RecipeBuilder({ showCreateDialog: externalShow, onCreate
     return (
       <div className="space-y-2">
         {recipes.length === 0 ? (
-          <div className="text-center py-6 text-ink-muted text-body">
-            <BookOpen className="w-8 h-8 mx-auto mb-2 opacity-40" />
-            <p className="text-ink font-semibold">No recipes yet</p>
-            <p className="text-caption mt-1">Recipes you create with the + button appear here.</p>
-          </div>
+          <EmptyState icon={BookOpen} title="No recipes yet. Create one with New Recipe." className="flex-row items-center gap-3 py-3" />
         ) : recipes.map((recipe) => {
           const perServing = scaleRecipeToServings(recipe, 1);
           return (
