@@ -1,0 +1,10 @@
+[
+ {"goto": "/today"}, {"wait": 5000}, {"login": true, "optional": true}, {"wait": 4000},
+ {"goto": "/today"}, {"wait": 4500}, {"shot": "today"},
+ {"goto": "/train?tab=schedule"}, {"wait": 4500}, {"shot": "train-schedule"},
+ {"goto": "/fuel"}, {"wait": 4500}, {"shot": "fuel-log"},
+ {"goto": "/fuel?view=timing"}, {"wait": 4500}, {"shot": "fuel-timing"},
+ {"goto": "/fuel?view=week"}, {"wait": 4500}, {"shot": "fuel-week"},
+ {"goto": "/fuel?tab=hydration"}, {"wait": 4500}, {"shot": "hydration"},
+ {"goto": "/athlete-state"}, {"wait": 4500}, {"shot": "state"}
+]
