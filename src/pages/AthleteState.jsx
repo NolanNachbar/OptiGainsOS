@@ -255,7 +255,7 @@ export default function AthleteState({ hideHeader = false }) {
             </span>
             <span className="flex-1 min-w-0">
               <span className="block t-body font-extrabold text-ink">Physique photos</span>
-              <span className="block t-meta font-semibold text-muted-2 truncate">Upload · AI body-comp estimate · trend</span>
+              <span className="block t-meta font-semibold text-muted-2 truncate">Upload · AI estimate · trend</span>
             </span>
             <ChevronRight className="w-4 h-4 text-faint shrink-0" />
           </Link>
