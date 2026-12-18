@@ -725,8 +725,7 @@ export default function Today() {
 
   return (
     <PageContainer
-      className="min-h-full pt-2"
-      style={{ paddingBottom: "calc(var(--floating-chrome-bottom) + 64px)" }}
+      className="min-h-full pt-2 max-lg:pb-[calc(var(--floating-chrome-bottom)+64px)]"
     >
       <PageHeader
         className="px-0 max-lg:hidden"
