@@ -806,9 +806,9 @@ export default function WeeklyPlanCard({ bare = false }) {
         secondary={
           <button
             onClick={openOverride}
-            className="glass-interactive shrink-0 min-h-[44px] px-4 rounded-xl border border-charcoal-border flex items-center gap-1.5 t-meta font-semibold text-ink-secondary active:scale-[0.98]"
+            className="glass-interactive shrink-0 min-h-[44px] px-3 sm:px-4 rounded-xl border border-charcoal-border flex items-center gap-1.5 t-meta font-semibold text-ink-secondary active:scale-[0.98]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <SlidersHorizontal className="hidden sm:block w-3.5 h-3.5" />
             {choiceLabel}
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
@@ -817,9 +817,9 @@ export default function WeeklyPlanCard({ bare = false }) {
           <button
             onClick={() => approve.mutate()}
             disabled={approve.isPending || allRows.length === 0}
-            className="cta-action flex-1 disabled:opacity-60 active:scale-[0.98]"
+            className="cta-action flex-1 !px-3 whitespace-nowrap disabled:opacity-60 active:scale-[0.98]"
           >
-            {approve.isPending ? "Loading week…" : <><Check className="w-4 h-4" /> Approve &amp; load the week</>}
+            {approve.isPending ? "Loading week…" : <><Check className="hidden sm:block w-4 h-4" /> Approve &amp; load the week</>}
           </button>
         }
       />
