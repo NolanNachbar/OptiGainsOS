@@ -8,8 +8,8 @@ const DB_NAMES = EXERCISE_DB.map(e => e.name).sort((a, b) =>
   a.toLowerCase().localeCompare(b.toLowerCase())
 );
 
-export default function AddExerciseForm({ onAdd, showCloseButton = true, exerciseNames = [], hasExercises = true }) {
-  const [showForm, setShowForm] = useState(true);
+export default function AddExerciseForm({ onAdd, showCloseButton = true, exerciseNames = [], hasExercises = true, defaultOpen = true }) {
+  const [showForm, setShowForm] = useState(defaultOpen);
   const [exerciseName, setExerciseName] = useState("");
 
   // Empty workout: the add-exercise input is the page's sole primary action, so
@@ -41,7 +41,7 @@ export default function AddExerciseForm({ onAdd, showCloseButton = true, exercis
       <Button
         variant="outline"
         onClick={() => setShowForm(true)}
-        className="w-full py-6 rounded-control border border-dashed border-charcoal-border bg-transparent font-bold lg:mb-0"
+        className="w-full min-h-tap rounded-control border border-dashed border-charcoal-border bg-transparent font-bold lg:mb-0"
       >
         <Plus className="w-5 h-5 mr-2" />
         Add exercise

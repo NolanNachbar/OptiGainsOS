@@ -150,9 +150,9 @@ export function Stat({ label, value, unit, delta, reason, size = "md", hue = "no
 export function EmptyState({ icon: Icon, title, body, children = body, progress, action, className = "" }) {
   return (
     <div className={cn("flex flex-col items-start gap-2 px-gutter py-8", className)}>
-      {Icon && <Icon aria-hidden="true" className="h-5 w-5 text-ink-faint" strokeWidth={1.75} />}
+      {Icon && <Icon aria-hidden="true" className="h-5 w-5 text-ink-muted" strokeWidth={1.75} />}
       {title && <p className="t-body font-semibold text-ink">{title}</p>}
-      {children && <p className="text-body text-ink-muted max-w-[34ch]">{children}</p>}
+      {children && <p className="text-body text-ink-secondary max-w-[34ch]">{children}</p>}
       {progress && (
         <div className="mt-1 h-1 w-full max-w-[240px] bg-track" role="progressbar" aria-valuenow={progress.value} aria-valuemin={0} aria-valuemax={progress.max}>
           <div className="h-full bg-brand transition-[width] duration-slow ease-out" style={{ width: `${Math.min(100, (progress.value / progress.max) * 100)}%` }} />
