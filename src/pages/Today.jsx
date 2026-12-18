@@ -844,6 +844,7 @@ export default function Today() {
             in-progress "tap to continue" banner sits inside this same module
             when a session is live; otherwise the compact prescribed/program
             session row renders (PrescribedSessionCard's `compact` mode). */}
+        {!(activeSession && !prescription) && (
         <Module label="Session">
           {/* The in-progress resume banner is Layout-level now (one source of truth). */}
           {/* PrescribedSessionCard owns ALL its fallbacks now: when the engine
@@ -851,8 +852,7 @@ export default function Today() {
               itself. One exception: when a workout is already in progress AND
               the engine has no prescription, that fallback ghost is redundant
               with the continue banner above, so it's suppressed here. */}
-          {!(activeSession && !prescription) && (
-            <>
+          <>
               {/* A finished program is silent otherwise: the enrollment flips
                   itself to `completed` on the last logged workout. Renders
                   nothing while a block is active or paused. */}
@@ -861,9 +861,9 @@ export default function Today() {
                   Session flow (the sheet), unchanged — only the passive card
                   shrinks to the compact row here. */}
               <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact />
-            </>
-          )}
+          </>
         </Module>
+        )}
 
         {/* Unfinished-session review — sessions past the 24h auto-finish
             cutoff (useStaleWorkoutSessions). Never auto-resolved; each row
