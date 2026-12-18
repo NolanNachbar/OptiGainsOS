@@ -255,7 +255,9 @@ export default function Layout({ children, currentPageName }) {
   useEffect(() => {
     queryClient.invalidateQueries({ queryKey: ["activeWorkoutSession"] });
   }, [location.pathname, queryClient]);
-  const showResumeBanner = !!(activeSession?.isFresh && activeSessionPath) && !location.pathname.startsWith("/workout-detail");
+  const showResumeBanner = !!(activeSession?.isFresh && activeSessionPath) && !location.pathname.startsWith("/workout-detail")
+    // Today's session hero carries Continue itself; one resume surface per screen.
+    && location.pathname !== "/today";
   const [showCalculators, setShowCalculators] = useState(false);
   // Bridge for pages whose own FAB is suppressed (e.g. the active workout
   // logger, whose kebab now carries "Calculators" per Phase A) to reach this
