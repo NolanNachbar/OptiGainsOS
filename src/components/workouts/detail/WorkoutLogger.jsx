@@ -38,13 +38,7 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
                 items={exerciseLogs.map((_, i) => String(i))}
                 strategy={verticalListSortingStrategy}
               >
-                {exerciseLogs.map((exerciseLog, exerciseIndex) => {
-                  // "Next" / "last time" module header (mockup .mod/.mh):
-                  // printed once, directly above the first UPCOMING compact
-                  // row (the exercise right after the focused one) — not
-                  // above already-done compact rows before it, which read as
-                  // history rather than "next".
-                  const showNextHeader = exerciseIndex === effectiveFocusIndex + 1;
+                {(() => { const rows = exerciseLogs.map((exerciseLog, exerciseIndex) => {
                   const lastPerformance = getLastExercisePerformance(allWorkoutLogs, exerciseLog.name);
                   // e1RM sparkline data — computed ONLY for the focused
                   // exercise (fetch/compute scoped to what's on screen, per
@@ -65,12 +59,6 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
                   const originalEx = workout?.exercises?.find(e => e.name === exerciseLog.name) || null;
                   return (
                     <Fragment key={exerciseIndex}>
-                    {showNextHeader && (
-                      <div className="flex items-baseline justify-between px-1 pt-3 pb-1 mt-1 border-t border-charcoal-border">
-                        <span className="text-caption font-bold tracking-[0.04em] text-ink-muted">Next</span>
-                        <span className="text-caption font-bold tracking-[0.04em] text-ink-muted">last time</span>
-                      </div>
-                    )}
                     <SortableExerciseRow
                       id={String(exerciseIndex)}
                       exerciseIndex={exerciseIndex}
@@ -133,7 +121,32 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
                     </SortableExerciseRow>
                     </Fragment>
                   );
-                })}
+                });
+                  // Live layout: the focused card leads, full-width. Done rows
+                  // and upcoming rows fold into disclosures (still in the DOM,
+                  // so focus/scroll/drag handlers keep working on them).
+                  const focus = Math.min(Math.max(effectiveFocusIndex ?? 0, 0), Math.max(rows.length - 1, 0));
+                  const done = rows.slice(0, focus);
+                  const upcoming = rows.slice(focus + 1);
+                  const fold = (label, items) => items.length > 0 && (
+                    <details key={label} className="group bg-charcoal-surface2 rounded-control">
+                      <summary className="flex items-center justify-between gap-3 px-4 min-h-[44px] cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+                        <span className="text-micro font-semibold tracking-[0.08em] text-ink-muted">{label} <span className="tabular-nums">({items.length})</span></span>
+                        <ChevronDown className="w-4 h-4 text-ink-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+                      </summary>
+                      <div className="px-2 pb-2">{items}</div>
+                    </details>
+                  );
+                  return (
+                    <>
+                      {rows[focus]}
+                      <div className="space-y-2 mt-4">
+                        {fold("Up next", upcoming)}
+                        {fold("Done", done)}
+                      </div>
+                    </>
+                  );
+                })()}
               </SortableContext>
             </DndContext>
 

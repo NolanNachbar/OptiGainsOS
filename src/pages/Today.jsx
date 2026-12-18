@@ -48,7 +48,7 @@ import TodayActions from "@/components/dashboard/TodayActions";
 import { MetricTile, SegmentedControl, Module, MiniRing } from "@/components/ui/system";
 import { PageHeader, Stat, PageContainer, Section } from "@/components/ui";
 import { targetBasis } from "@/components/nutrition/tracker/targetBasis";
-import { Activity, AlertTriangle, ChevronRight, Flame, Check } from "lucide-react";
+import { AlertTriangle, ChevronRight, Flame, Check } from "lucide-react";
 import { format, parseISO, addDays } from "date-fns";
 
 const fmt = (n, d = 0) => (n == null || Number.isNaN(Number(n)) ? "--" : Number(n).toFixed(d));
@@ -477,7 +477,7 @@ export default function Today() {
   // Any in-progress workout session — surfaced as a banner so it can't be lost.
   // Shares its query and its URL builder with the launch redirect in App.jsx;
   // they must never disagree about where a given session lives.
-  const { activeSession, path: activeSessionPath } = useActiveWorkoutSession();
+  const { activeSession } = useActiveWorkoutSession();
 
   // Sessions past the 24h auto-finish cutoff — neither the global sweep nor
   // the page-level mount check will ever touch these (see
@@ -792,7 +792,7 @@ export default function Today() {
                 size="sm"
                 className="inline-flex [&_button]:min-h-[44px] [&_button]:px-3"
               />
-              <Link to="/fuel" className="flex items-center gap-0.5 text-body font-semibold text-muted-2 min-h-[44px] -my-3">
+              <Link to="/fuel" className="flex items-center justify-center gap-0.5 text-body font-semibold text-muted-2 min-h-[44px] min-w-[44px] px-2 -mr-2 -my-3">
                 Detail<ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -845,20 +845,7 @@ export default function Today() {
             when a session is live; otherwise the compact prescribed/program
             session row renders (PrescribedSessionCard's `compact` mode). */}
         <Module label="Session">
-          {activeSession && (
-            <Link
-              to={activeSessionPath}
-              // Neutral, not brand-colored: the FAB is the single teal action on
-              // this screen, so this reads as a quiet "tap to continue" row.
-              className="-mx-4 sm:-mx-5 px-4 sm:px-4 -mt-1 mb-3 pb-3 border-b border-[var(--color-border)] flex items-center justify-between gap-3 text-ink t-body font-semibold"
-            >
-              <span className="flex items-center gap-2">
-                <Activity className="w-4 h-4 shrink-0 text-muted-2" />
-                Workout in progress. Continue
-              </span>
-              <ChevronRight className="w-4 h-4 shrink-0 text-muted-2" />
-            </Link>
-          )}
+          {/* The in-progress resume banner is Layout-level now (one source of truth). */}
           {/* PrescribedSessionCard owns ALL its fallbacks now: when the engine
               prescribes nothing it renders the neutral "Log a workout" ghost
               itself. One exception: when a workout is already in progress AND

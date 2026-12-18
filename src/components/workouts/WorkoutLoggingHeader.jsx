@@ -355,7 +355,7 @@ export default function WorkoutLoggingHeader({
           {exercises && exercises.length > 0 && (
             <div
               ref={stripRef}
-              className="flex gap-1.5 overflow-x-auto pb-2 pt-0.5 -mx-3 px-3 md:-mx-8 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="flex gap-1.5 overflow-x-auto snap-x snap-mandatory scroll-px-3 pb-1 -mx-3 px-3 md:-mx-8 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               role="tablist"
               aria-label="Exercises in this workout"
             >
@@ -370,16 +370,20 @@ export default function WorkoutLoggingHeader({
                     aria-selected={focused}
                     data-testid={`exercise-chip-${i}`}
                     onClick={() => onSelectExercise?.(i)}
-                    className={`flex-shrink-0 min-h-[32px] px-3 rounded-full text-xs font-bold whitespace-nowrap border transition-colors flex items-center gap-1 ${
+                    className="flex-shrink-0 snap-start min-h-[44px] flex items-center"
+                  >
+                    {/* 44px tap target around a 32px pill; long names truncate
+                        so one chip never eats a 390px row. */}
+                    <span className={`min-h-[32px] max-w-[60vw] px-3 rounded-full text-xs font-bold whitespace-nowrap border transition-colors flex items-center gap-1 ${
                       focused
                         ? 'border-white/90 text-ink bg-[var(--color-border)]'
                         : ex.done
                         ? 'border-transparent text-ink-faint bg-track'
                         : 'border-transparent text-ink-muted bg-track'
-                    }`}
-                  >
-                    {ex.done && <CheckCircle2 className="w-3 h-3 text-leaf flex-shrink-0" />}
-                    {ex.name}
+                    }`}>
+                      {ex.done && <CheckCircle2 className="w-3 h-3 text-leaf flex-shrink-0" />}
+                      <span className="truncate">{ex.name}</span>
+                    </span>
                   </button>
                 );
               })}

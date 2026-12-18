@@ -2,7 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useProfile, useSyncProfileTimezone } from "@/hooks/useUserQueries";
 import { useGlobalAutoFinish } from "@/hooks/useGlobalAutoFinish";
-import { Activity, Dumbbell, BarChart3, UtensilsCrossed, HeartPulse, Brain, Plus, ChevronLeft } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useActiveWorkoutSession } from "@/hooks/useActiveWorkoutSession";
+import { Activity, Dumbbell, BarChart3, UtensilsCrossed, HeartPulse, Brain, Plus, ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { nowInTz } from "@/utils/dateUtils";
 import CalculatorsModal from "@/components/CalculatorsModal";
@@ -237,6 +239,17 @@ export default function Layout({ children, currentPageName }) {
     profile?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
     profileSettled
   );
+  // The ONE resume surface for an in-progress workout (Today and Train no
+  // longer carry their own). Hidden on /workout-detail, where he already is
+  // the session. Every route change refetches the read-only session query so
+  // finishing or cancelling never leaves a stale banner behind on the next
+  // page. UI only: never writes the session or the active flag.
+  const queryClient = useQueryClient();
+  const { activeSession, path: activeSessionPath } = useActiveWorkoutSession();
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ["activeWorkoutSession"] });
+  }, [location.pathname, queryClient]);
+  const showResumeBanner = !!(activeSession?.isFresh && activeSessionPath) && !location.pathname.startsWith("/workout-detail");
   const [showCalculators, setShowCalculators] = useState(false);
   // Bridge for pages whose own FAB is suppressed (e.g. the active workout
   // logger, whose kebab now carries "Calculators" per Phase A) to reach this
@@ -698,6 +711,21 @@ export default function Layout({ children, currentPageName }) {
               {/* Content column: centered and capped at the wide page width
                   (1180px). Pages narrow further with <PageContainer>. */}
               <div className="mx-auto w-full max-w-page-wide">
+                {showResumeBanner && (
+                  <div className="mx-auto w-full max-w-page px-4 pt-3">
+                    <Link
+                      to={activeSessionPath}
+                      data-testid="resume-workout-banner"
+                      className="flex items-center justify-between gap-3 min-h-tap px-4 rounded-control border border-charcoal-border bg-charcoal-surface2 text-ink t-body font-semibold transition-transform duration-fast ease-out active:scale-[0.98]"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <Activity className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />
+                        <span className="truncate">Workout in progress. Continue</span>
+                      </span>
+                      <ChevronRight className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                    </Link>
+                  </div>
+                )}
                 {children}
               </div>
             </div>

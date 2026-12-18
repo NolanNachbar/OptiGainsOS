@@ -97,7 +97,7 @@ export default function WorkoutDetail() {
   // Fetch user profile to get weight unit preference
   const { profile, settled: profileSettled } = useProfile();
 
-  // Weigh-in gate for the "Start Logging Workout" choke point below. Skipped
+  // Optional weigh-in prompt shown after "Start Logging Workout" below. Skipped
   // when Today's own card already ran this gate before navigating here
   // (location.state.weighInGated) -- otherwise every day a program workout or
   // library workout is started from here (Train tab, program detail, a
@@ -827,25 +827,21 @@ export default function WorkoutDetail() {
       setIsLogging(true);
       return;
     }
-    // Gate before anything flips to the logging view: a workout started from
-    // here (Train tab, program detail, a workout's own detail page) never
-    // ran Today's card gate, so this is the choke point that asks for today's
-    // weigh-in no matter how the session got started. Deferred until the
-    // gate resolves (weight on record, logged, or skipped) rather than racing
-    // it behind setIsLogging(true).
-    guardWeighInStart(() => {
-      setIsLogging(true);
-      const workoutId = isProgramSource ? null : urlParams.get('id');
-      const now = Date.now();
-      setStartTime(now);
-      createSession({
-        workoutId,
-        programWorkoutId: isProgramSource ? programWorkoutId : null,
-        enrollmentId: isProgramSource ? enrollmentId : null,
-        exercises: [],
-        startTime: now,
-      });
+    // One tap starts logging. Today's weigh-in is still asked (any start
+    // path can be the first of the day), but as an optional prompt over the
+    // live logger, never a gate in front of it: Log or Skip both just close it.
+    setIsLogging(true);
+    const workoutId = isProgramSource ? null : urlParams.get('id');
+    const now = Date.now();
+    setStartTime(now);
+    createSession({
+      workoutId,
+      programWorkoutId: isProgramSource ? programWorkoutId : null,
+      enrollmentId: isProgramSource ? enrollmentId : null,
+      exercises: [],
+      startTime: now,
     });
+    guardWeighInStart(() => {});
   };
 
   const handleResumeSession = async () => {
