@@ -27,7 +27,7 @@ import { verdictKey } from "./helpers";
 export function Module({ label, detail, detailHref, onDetailClick, right, children, className = "", bleed = false, ...rest }) {
   const bleedClass = bleed ? "-mx-4 sm:-mx-6 lg:mx-0" : "";
   return (
-    <div className={`surface px-4 sm:px-5 lg:px-4 py-3 ${bleedClass} ${className}`} {...rest}>
+    <div className={`surface px-4 py-3 ${bleedClass} ${className}`} {...rest}>
       {(label || detail || right) && (
         <div className="flex items-center justify-between gap-2 mb-2">
           {label && <span className="text-body font-semibold text-muted-2 truncate">{label}</span>}
@@ -95,12 +95,12 @@ export function VerdictBanner({ score, headline, detail, className = "" }) {
   const v = VERDICT[verdictKey(score)];
   return (
     <div
-      className={`glass px-4 sm:px-5 py-3.5 flex items-center gap-4 relative overflow-hidden ${className}`}
+      className={`glass p-card flex items-center gap-4 relative overflow-hidden ${className}`}
       style={{ background: `linear-gradient(120deg, ${v.tone}, transparent 60%)` }}
     >
       <div className="flex items-baseline gap-2.5 shrink-0">
         {score != null && <span className="hero-metric text-ink text-3xl sm:text-4xl">{Math.round(score)}</span>}
-        <span className="t-body sm:text-lg font-extrabold" style={{ color: v.color }}>
+        <span className="t-body font-semibold" style={{ color: v.color }}>
           {headline || v.word}
         </span>
       </div>
@@ -176,7 +176,7 @@ export function PosePillRow({ options, value, onChange, variant = "solid", disab
         // single coral/brand action hue on a selector. Same active treatment
         // for both variants — only the inactive rest differs (chip = quieter).
         const activeTone =
-          "bg-charcoal-surface text-ink border-charcoal-border shadow-[var(--shadow-1)]";
+          "bg-charcoal-surface text-ink border-charcoal-border ";
         const tone =
           variant === "chip"
             ? isActive
@@ -235,7 +235,7 @@ export function ProfileStatsCard({
         // Neutral avatar disc — matches the chrome UserAvatar. Teal is the single
         // ACTION color, so it must not be spent on a decorative avatar tint here.
         <div className="w-16 h-16 rounded-full bg-charcoal-elevated flex items-center justify-center mx-auto">
-          <span className="text-ink text-2xl font-bold">{initials}</span>
+          <span className="text-ink t-section">{initials}</span>
         </div>
       )}
       <p className={`text-ink font-semibold ${showAvatar ? "mt-3 t-body" : "t-body"} leading-tight`}>{name}</p>
