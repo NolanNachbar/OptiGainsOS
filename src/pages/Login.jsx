@@ -37,8 +37,14 @@ export function AuthPanel({ children, className }) {
   return <Card className={cn('px-gutter py-6 border-x-0 sm:border-x rise-in-2', className)}>{children}</Card>;
 }
 
+const EMAIL_KEY = 'optigains-login-email';
+
 export default function Login() {
-  const [email, setEmail] = useState('');
+  // Email survives a failed attempt (and any remount of this route) via
+  // sessionStorage; it is dropped on success. Password is never persisted.
+  const [email, setEmail] = useState(() => {
+    try { return sessionStorage.getItem(EMAIL_KEY) || ''; } catch { return ''; }
+  });
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -61,11 +67,15 @@ export default function Login() {
 
     try {
       await signIn(email, password);
+      try { sessionStorage.removeItem(EMAIL_KEY); } catch { /* storage unavailable */ }
       setErrorMsg('');
       toast.success('Welcome back');
       navigate(returnTo, { replace: true });
     } catch (error) {
+      try { sessionStorage.setItem(EMAIL_KEY, email); } catch { /* storage unavailable */ }
       setErrorMsg(error.message || 'Invalid email or password');
+      setPassword('');
+      document.getElementById('password')?.focus();
     } finally {
       setLoading(false);
     }

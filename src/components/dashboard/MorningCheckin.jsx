@@ -377,7 +377,7 @@ export default function MorningCheckin({ today, existingCheckin, onComplete, cor
         type="button"
         onClick={toggleEquipmentProfile}
         disabled={setEquipmentProfile.isPending}
-        className="mb-3 t-meta font-semibold text-faint hover:text-secondary transition-colors duration-200 [transition-timing-function:var(--ease)]"
+        className="mb-1 min-h-[44px] t-meta font-semibold text-faint hover:text-secondary transition-colors duration-200 [transition-timing-function:var(--ease)]"
       >
         {/* The tap now waits on a real engine run (~60-90s), not a column write,
             so say so — a control that sits dead for a minute otherwise reads as
