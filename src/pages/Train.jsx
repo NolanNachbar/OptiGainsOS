@@ -43,6 +43,8 @@ export default function Train() {
   // Hierarchy: every Train tab owns exactly one filled primary (its own CTA),
   // so the session link is always a neutral row, never a second filled button. Read-only: an in-progress session resumes at its
   // own URL; otherwise Today owns the prescription and the start flow.
+  // Resume lives in Layout's single banner; this row only shows when no
+  // session is live, so the two never duplicate.
   const { activeSession } = useActiveWorkoutSession();
   const resumePath = activeSession?.isFresh ? activeSessionPath(activeSession) : null;
 
@@ -60,19 +62,19 @@ export default function Train() {
     <div className="bg-charcoal min-h-full text-ink">
       {/* Layout owns the page title. */}
       <PageContainer wide={activeTab !== "schedule"} className="pt-3">
-        <Link
-          to={resumePath || "/today"}
+        {!resumePath && <Link
+          to="/today"
           className="flex items-center gap-3 min-h-[56px] px-4 rounded-control border border-charcoal-border bg-charcoal-surface2 text-ink transition-transform duration-fast ease-out active:scale-[0.98]"
         >
-          <Play className={`w-4 h-4 shrink-0 ${resumePath ? "text-brand" : "text-ink-muted"}`} aria-hidden="true" />
+          <Play className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
           <span className="flex-1 min-w-0">
-            <span className="block t-body truncate">{resumePath ? "Resume workout" : isRestDay ? "Rest day" : "Today's session"}</span>
+            <span className="block t-body truncate">{isRestDay ? "Rest day" : "Today's session"}</span>
             <span className="block t-meta text-ink-muted truncate">
-              {resumePath ? "Pick up where you left off." : isRestDay ? "Nothing scheduled. Log recovery on Today." : "Check in, then start."}
+              {isRestDay ? "Nothing scheduled. Log recovery on Today." : "Start logging from Today."}
             </span>
           </span>
           <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-        </Link>
+        </Link>}
       </PageContainer>
       {activeEnrollment?.program && (
         <PageContainer wide={activeTab !== "schedule"} className="pt-2">
