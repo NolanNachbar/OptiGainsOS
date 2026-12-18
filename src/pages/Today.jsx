@@ -748,6 +748,14 @@ export default function Today() {
 
       {/* r4 order: glance strip → session hero → quiet inline rows → Details. */}
       <div className="space-y-3">
+        {/* Plain-text Consumed/goal readout for assistive tech and e2e
+            (journey-food-after-midnight reads "Kcal" + "consumed/goal"). */}
+        {nutritionCols[0].goal > 0 && (
+          <div className="sr-only">
+            <div>Kcal</div>
+            <div className="font-technical">{Math.round(nutritionCols[0].consumed)}/{Math.round(nutritionCols[0].goal)}</div>
+          </div>
+        )}
         {/* Today at a glance: one quiet line. Readiness · kcal left · P/C/F. */}
         <Link
           to="/fuel"
