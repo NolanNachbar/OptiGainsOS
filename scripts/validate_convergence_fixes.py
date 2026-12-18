@@ -808,6 +808,15 @@ check("SWAP no swaps leaves the session untouched",
 _dup = _apply_swaps([{"name": "Lat Pulldown", "sets": 1}, {"name": "Wide Grip Pulldown", "sets": 2}], _sw)
 check("SWAP a swap whose target is already in the session drops the old, no duplicate",
       [e["name"] for e in _dup] == ["Wide Grip Pulldown"], str([e["name"] for e in _dup]))
+# 2026-12-17: Back Squat -> V Squat swap kept the merged lift's components, so the
+# daily prescriber expanded it back into Back Squat rows and the app dropped the slot.
+_merged = {"name": "Back Squat", "components": ["Back Squat (Top Set)", "Back Squat (Back-off)"],
+           "set_scheme": [{"label": "Top Set", "sets": 1, "rep_target": "3-5", "rir_target": 1},
+                          {"label": "Back-off", "sets": 3, "rep_target": "6-8", "rir_target": 2}], "sets": 4}
+_vs = _apply_swaps([_merged], {"Back Squat": "V Squat"})[0]
+check("SWAP a swapped merged lift drops the old lift's components (expansion can't undo the swap)",
+      _vs["name"] == "V Squat" and not _vs.get("components") and not _vs.get("set_scheme")
+      and _vs["sets"] == 4 and _vs["swapped_from"] == "Back Squat", str(_vs))
 
 check("MAP Hamstring Curl is a LEG movement, not biceps",
       hypertrophy_muscles("Hamstring Curl") == ["hamstrings"],

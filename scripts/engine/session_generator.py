@@ -2548,6 +2548,20 @@ def _apply_swaps(exercises: list, swaps: dict = None) -> list:
         for k in ("sets", "rep_target", "rir_target", "rest_seconds", "block"):
             if k in ex:
                 base[k] = ex[k]
+        # A merged lift ("Back Squat" = Top Set + Back-off) carries `components`
+        # and a per-component `set_scheme`. Left on the swapped row, the daily
+        # prescriber expands it straight back into the OLD lift's catalog rows,
+        # undoing the swap in training_prescription while the plan shows the new
+        # name; the app then drops the planned row as "not in today's engine
+        # list" and the slot vanishes (2026-12-17: V Squat swap, no squat).
+        # The replacement is one movement: fold the blocks into its set count.
+        _scheme = base.pop("set_scheme", None) or ex.get("set_scheme")
+        base.pop("components", None)
+        if isinstance(_scheme, list) and _scheme:
+            base["sets"] = sum(int(b.get("sets") or 0) for b in _scheme) or ex.get("sets")
+            for k in ("rep_target", "rir_target", "rest_seconds"):
+                if base.get(k) is None and _scheme[-1].get(k) is not None:
+                    base[k] = _scheme[-1][k]
         base["swapped_from"] = ex.get("name")
         out.append(base)
         present.add(canon(new))
