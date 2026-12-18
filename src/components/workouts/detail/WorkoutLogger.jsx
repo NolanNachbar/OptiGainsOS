@@ -8,11 +8,12 @@ import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import SortableExerciseRow from "@/components/workouts/SortableExerciseRow";
 import ExerciseCard from "@/components/workouts/ExerciseCard";
 import AddExerciseForm from "@/components/workouts/AddExerciseForm";
+import MusclesToggle from "./MusclesToggle";
 import { getLastExercisePerformance, getExerciseE1rmHistory } from "@/utils/exerciseStats";
 import { buildLoadWhy } from "@/utils/loadRationale";
 
 // Extracted from WorkoutDetail.jsx (no behavior change).
-export default function WorkoutLogger({ CardioSessions, addExercise, addSet, allExerciseNames, allHistoryExerciseNames, allWorkoutLogs, chipsRow, dragSensors, effectiveFocusIndex, engineByName, exerciseLogs, handleExerciseDragEnd, handleRemoveExercise, handleRemoveSet, handleReplaceExercise, handleUpdateSet, isProgramSource, muscleToggleRow, preWorkoutNotes, profile, programWorkout, progressionTargetsMap, reorderMode, setFocusedExerciseIndex, setPreWorkoutNotes, setReorderMode, setShowCancelConfirm, shotNoteFor, showShotList, startRestTimer, toggleLike, updateExerciseName, updateExerciseNotes, weightUnit, workout }) {
+export default function WorkoutLogger({ CardioSessions, addExercise, addSet, allExerciseNames, allHistoryExerciseNames, allWorkoutLogs, chipsRow, dragSensors, effectiveFocusIndex, engineByName, exerciseLogs, handleExerciseDragEnd, handleRemoveExercise, handleRemoveSet, handleReplaceExercise, handleUpdateSet, isProgramSource, muscleView, setMuscleView, preWorkoutNotes, profile, programWorkout, progressionTargetsMap, reorderMode, setFocusedExerciseIndex, setPreWorkoutNotes, setReorderMode, setShowCancelConfirm, shotNoteFor, showShotList, startRestTimer, toggleLike, updateExerciseName, updateExerciseNotes, weightUnit, workout }) {
   return (
     <>
           <div className="space-y-6">
@@ -153,8 +154,9 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
             {/* Cardio sessions (program mode only — separate from lift, not logged as sets) */}
             {isProgramSource && <CardioSessions programWorkout={programWorkout} />}
 
-            {/* Add Exercise Form */}
-            <AddExerciseForm onAdd={addExercise} exerciseNames={allHistoryExerciseNames} />
+            {/* Add exercise: collapsed to a quiet pill once exercises exist,
+                so the form never sits in the main logging flow. */}
+            <AddExerciseForm onAdd={addExercise} exerciseNames={allHistoryExerciseNames} defaultOpen={exerciseLogs.length === 0} hasExercises={exerciseLogs.length > 0} />
 
             {/* Session details — the chips, hero metrics, muscle-view toggle,
                 and Pre-workout Notes that live in the full session Card when
@@ -171,8 +173,8 @@ export default function WorkoutLogger({ CardioSessions, addExercise, addSet, all
               <div className="px-4 pb-4 space-y-4">
                 <div className="flex items-center justify-between gap-3 flex-wrap">
                   {chipsRow}
-                  {muscleToggleRow}
                 </div>
+                <MusclesToggle workout={workout} muscleView={muscleView} setMuscleView={setMuscleView} maxWidth={140} className="lg:hidden" />
                 <div className="flex flex-wrap items-end gap-x-8 gap-y-3">
                   <div className="flex items-center gap-2.5">
                     <Target className="w-5 h-5 text-ink-muted" />
