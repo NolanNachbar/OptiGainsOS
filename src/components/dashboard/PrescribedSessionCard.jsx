@@ -446,7 +446,7 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
       <div className="sess min-h-[56px]">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="t-body font-bold text-ink truncate">{titleText}</div>
+            <div className="type-display text-xl font-semibold text-ink truncate">{titleText}</div>
             {metaLine && (
               <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5 truncate">{metaLine}</div>
             )}

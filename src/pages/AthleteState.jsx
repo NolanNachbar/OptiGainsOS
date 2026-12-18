@@ -22,6 +22,7 @@ import EnduranceSection from "@/components/athlete/EnduranceSection";
 import NutritionSection from "@/components/athlete/NutritionSection";
 import { pstCountdown } from "@/components/athlete/athleteUtils";
 import { SummaryStrip, SummaryStripSkeleton } from "@/components/athlete/SummaryStrip";
+import { KeyInsights } from "@/components/athlete/KeyInsights";
 
 function summarize(state, today) {
   if (!state) return {};
@@ -97,11 +98,11 @@ export default function AthleteState({ hideHeader = false }) {
       <PageContainer className={hideHeader ? "!px-0" : ""}>
         {!hideHeader && (
           <div className="mb-s-4 rise-in">
-            {/* Title reconciled to the dock label ("State"). On mobile the shared
-                Layout header already prints "State", so the in-page H1 is
+            {/* Title reconciled to the dock label ("Recovery"). On mobile the shared
+                Layout header already prints the title, so the in-page H1 is
                 desktop-only to keep the title appearing exactly once; the
                 computed/last-updated caption is surfaced on every viewport. */}
-            <h1 className="type-display t-page hidden lg:block">State</h1>
+            <h1 className="type-display t-page hidden lg:block">Recovery</h1>
             {/* Desktop: full provenance caption (no shared header date to dup).
                 Mobile: Layout already prints today's date in the header, so the
                 page caption collapses to a single faint "Updated HH:MM" line to
@@ -203,6 +204,10 @@ export default function AthleteState({ hideHeader = false }) {
         )}
 
         {!isLoading && !isError && state && (
+          <KeyInsights state={state} today={today} stale={isOld} />
+        )}
+
+        {!isLoading && !isError && state && (
           <div className={isOld ? "opacity-60" : ""}>
             <Section title="Strength goals" meta={summaries.strength}>
               <StrengthSection data={state?.strength} />
@@ -214,7 +219,7 @@ export default function AthleteState({ hideHeader = false }) {
               />
             </Section>
             {state?.fatigue && (
-              <Section title="Fatigue / load" meta={summaries.fatigue}>
+              <Section title="Fatigue / load" meta={summaries.fatigue} defaultOpen>
                 <FatigueSection data={state?.fatigue} />
               </Section>
             )}
@@ -233,17 +238,17 @@ export default function AthleteState({ hideHeader = false }) {
               <AdaptiveEnginePanel date={today} />
               <WeeklyPlanPanel />
             </Section>
-            <div className="mt-s-4">
-              <VdotZonesCard className="mb-s-4" />
-            </div>
+            <Section title="Run pace zones" meta="VDOT">
+              <VdotZonesCard />
+            </Section>
           </div>
         )}
 
-        {/* Drill-downs — physique photos + recovery trends. As the page's last
+        {/* Drill-downs — physique photos + recovery trends (mobile only: on desktop the sidebar sub-nav already lists both). As the page's last
             in-flow content this carries the dock clearance so it (and the engine
             accordion above it) always clear the floating mobile dock; the wrapper
             no longer pads so clearance lives on the true last child. */}
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rise-in-3 pb-[var(--dock-clearance)] lg:pb-0">
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rise-in-3 pb-[var(--dock-clearance)] lg:pb-0 lg:hidden">
           <Link to="/physique" className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 py-3 flex items-center gap-3">
             <span className="w-9 h-9 rounded-lg shrink-0 flex items-center justify-center bg-charcoal-surface2 text-muted-2">
               <Camera className="w-4 h-4" />
