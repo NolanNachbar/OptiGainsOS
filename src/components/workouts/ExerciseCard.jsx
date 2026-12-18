@@ -56,6 +56,9 @@ export default function ExerciseCard({
   // switching focus never unmounts/remounts a card mid-interaction). Tapping
   // a compact row calls onFocus to make it the new focused exercise.
   isFocused = true,
+  // Live program logger: name lives in the sticky top row, so the card
+  // drops its tall title and leads with Target + kebab on one line.
+  compactHeader = false,
   onFocus = null,
   // Reorder mode (Ledger rebuild): drag handles are hidden on every row
   // (focused card + compact .nx rows) until explicitly chosen from the
@@ -254,8 +257,8 @@ export default function ExerciseCard({
   // Phase A (MF-referenced): dropped the e1RM column entirely, so one fewer
   // track per row — Set | Prev | Weight | Reps | (RIR) | Done | Remove.
   const gridCols = showRIR
-    ? "grid grid-cols-[22px_minmax(52px,1fr)_44px_44px_44px_44px_44px] sm:grid-cols-[32px_minmax(64px,1fr)_72px_60px_48px_44px_44px]"
-    : "grid grid-cols-[22px_minmax(52px,1fr)_44px_44px_44px_44px] sm:grid-cols-[32px_minmax(64px,1fr)_80px_64px_44px_44px]";
+    ? "grid grid-cols-[22px_minmax(36px,1fr)_64px_54px_46px_52px_28px] sm:grid-cols-[32px_minmax(64px,1fr)_96px_80px_64px_56px_36px]"
+    : "grid grid-cols-[22px_minmax(36px,1fr)_72px_64px_52px_28px] sm:grid-cols-[32px_minmax(64px,1fr)_104px_88px_56px_36px]";
 
   // Flat raised-gray input (MF-referenced): no border, no per-cell active
   // highlight (the row's own bg-charcoal-surface2 already marks the active
@@ -269,7 +272,8 @@ export default function ExerciseCard({
 
   // The current set's cells read a step up: taller, ringed, full-ink text, so
   // the row being logged outranks done/upcoming rows at a glance.
-  const activeCell = '!h-11 ring-1 ring-inset ring-ink/30';
+  // Active set is the hero: tall, 20px numerals, high-contrast fill.
+  const activeCell = '!h-14 !text-[20px] !font-bold !bg-[var(--text-primary)]/[0.08] ring-1 ring-inset ring-ink/50 !text-ink';
   const setCell = (isActive, muted = false) =>
     `${cellBase} bg-charcoal-surface2 ${muted ? 'text-ink-faint' : 'text-ink'}${isActive ? ` ${activeCell}` : ''}`;
 
@@ -650,8 +654,13 @@ export default function ExerciseCard({
         coordinator, r4f), so this module now uses a plain div instead of
         Card. */}
     <div className="rise-in bg-charcoal-surface border-t border-b border-charcoal-border">
-      <CardHeader className="pb-2 pt-4">
-        <ExerciseHeader dragHandleProps={dragHandleProps} editingName={editingName} exercise={exercise} exerciseIndex={exerciseIndex} hasPendingNotes={hasPendingNotes} isProgramMode={isProgramMode} liked={liked} menuContentRef={menuContentRef} menuRef={menuRef} menuStyle={menuStyle} menuTriggerRef={menuTriggerRef} onAddSet={onAddSet} onOpenCalculators={onOpenCalculators} onRemoveExercise={onRemoveExercise} onReplaceExercise={onReplaceExercise} onRequestCancelWorkout={onRequestCancelWorkout} onToggleLike={onToggleLike} onToggleReorderMode={onToggleReorderMode} onUpdateName={onUpdateName} openMenu={openMenu} progressionTargets={progressionTargets} reorderMode={reorderMode} setEditingName={setEditingName} setEditingNotes={setEditingNotes} setOpenMenu={setOpenMenu} setShowCues={setShowCues} setShowReplaceDialog={setShowReplaceDialog} />
+      <CardHeader className={compactHeader ? "pb-1 pt-1" : "pb-2 pt-4"}>
+        <ExerciseHeader leading={compactHeader ? (
+          <span className="flex items-baseline gap-2 min-w-0 t-meta">
+            <span className="text-ink-muted shrink-0">Target</span>
+            <span className="truncate font-numeral tabular-nums text-ink">{vitals?.target?.primary ?? `${exercise.sets.length} sets`}</span>
+          </span>
+        ) : null} dragHandleProps={dragHandleProps} editingName={editingName} exercise={exercise} exerciseIndex={exerciseIndex} hasPendingNotes={hasPendingNotes} isProgramMode={isProgramMode} liked={liked} menuContentRef={menuContentRef} menuRef={menuRef} menuStyle={menuStyle} menuTriggerRef={menuTriggerRef} onAddSet={onAddSet} onOpenCalculators={onOpenCalculators} onRemoveExercise={onRemoveExercise} onReplaceExercise={onReplaceExercise} onRequestCancelWorkout={onRequestCancelWorkout} onToggleLike={onToggleLike} onToggleReorderMode={onToggleReorderMode} onUpdateName={onUpdateName} openMenu={openMenu} progressionTargets={progressionTargets} reorderMode={reorderMode} setEditingName={setEditingName} setEditingNotes={setEditingNotes} setOpenMenu={setOpenMenu} setShowCues={setShowCues} setShowReplaceDialog={setShowReplaceDialog} />
 
         {/* Per-exercise icon-button toolbar (Phase A, MF-referenced):
             fast-access variants of items also reachable from the kebab
@@ -669,7 +678,7 @@ export default function ExerciseCard({
         {/* The history/swap/notes icon row is gone: all three live in the kebab
             ("Notes & cues", "Replace exercise", "Add notes"), so a free-mode
             card no longer spends a 44px row on four unlabeled controls. */}
-        {vitals?.target && (
+        {vitals?.target && !compactHeader && (
         <div className="mt-1 flex items-baseline gap-2 min-w-0">
           <span className="text-micro text-ink-muted shrink-0">Target</span>
           <span className="truncate text-emph font-numeral tabular-nums text-ink">
@@ -763,8 +772,8 @@ export default function ExerciseCard({
             )}
             <div
               className={`${gridCols} gap-1 sm:gap-1.5 items-center tabular-nums transition-colors [transition-timing-function:var(--ease)] duration-base motion-reduce:transition-none ${
-                isActive ? 'h-14 my-1 bg-charcoal-surface2 rounded-control -mx-2 px-2 shadow-[inset_3px_0_0_var(--text-primary)]' : 'h-12'
-              } ${!set.completed && !isActive ? 'text-ink-faint' : ''} ${set.completed ? 'opacity-80' : ''}`}
+                isActive ? 'min-h-[72px] my-1.5 bg-charcoal-surface2 rounded-control -mx-2 px-2 shadow-[inset_3px_0_0_var(--text-primary)]' : set.completed ? 'h-10' : 'h-12'
+              } ${!set.completed && !isActive ? 'text-ink-faint' : ''} ${set.completed ? 'opacity-55' : ''}`}
               aria-current={isActive ? 'step' : undefined}
             >
               <button
@@ -897,7 +906,7 @@ export default function ExerciseCard({
                   set.completed
                     ? 'bg-ink text-charcoal'
                     : isActive
-                    ? '!w-10 !h-10 border-2 border-ink bg-transparent text-ink'
+                    ? '!w-12 !h-12 border-2 border-ink bg-ink/10 text-ink'
                     : 'border border-charcoal-border bg-charcoal-surface2 text-ink-faint hover:border-ink-muted hover:text-ink'
                 }`}>
                   <Check className="w-4 h-4" strokeWidth={3} />
