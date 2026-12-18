@@ -726,8 +726,7 @@ export default function Today() {
 
   return (
     <PageContainer
-      className="min-h-full pt-2"
-      style={{ paddingBottom: "calc(var(--floating-chrome-bottom) + 64px)" }}
+      className="min-h-full pt-2 max-lg:pb-[calc(var(--floating-chrome-bottom)+64px)]"
     >
       <PageHeader
         className="px-0 max-lg:hidden"
@@ -782,6 +781,7 @@ export default function Today() {
             in-progress "tap to continue" banner sits inside this same module
             when a session is live; otherwise the compact prescribed/program
             session row renders (PrescribedSessionCard's `compact` mode). */}
+        {!(activeSession && !prescription) && (
         <Module label="Session">
           {/* The in-progress resume banner is Layout-level now (one source of truth). */}
           {/* PrescribedSessionCard owns ALL its fallbacks now: when the engine
@@ -789,8 +789,7 @@ export default function Today() {
               itself. One exception: when a workout is already in progress AND
               the engine has no prescription, that fallback ghost is redundant
               with the continue banner above, so it's suppressed here. */}
-          {!(activeSession && !prescription) && (
-            <>
+          <>
               {/* A finished program is silent otherwise: the enrollment flips
                   itself to `completed` on the last logged workout. Renders
                   nothing while a block is active or paused. */}
@@ -799,9 +798,9 @@ export default function Today() {
                   Session flow (the sheet), unchanged — only the passive card
                   shrinks to the compact row here. */}
               <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact />
-            </>
-          )}
+          </>
         </Module>
+        )}
 
         {/* 2 — Nutrition strip: one compact row. kcal (left) + three macro bars.
             Tapping the strip flips Remaining / Consumed (saved); one Detail link. */}
