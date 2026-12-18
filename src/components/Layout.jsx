@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { Fragment, useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useProfile, useSyncProfileTimezone } from "@/hooks/useUserQueries";
 import { useGlobalAutoFinish } from "@/hooks/useGlobalAutoFinish";
@@ -58,13 +58,13 @@ const navigationItems = [
       { label: "Hydration", url: "/fuel?tab=hydration",
         active: (l) => l.pathname.startsWith("/fuel") && qp(l, "tab") === "hydration" },
     ] },
-  { title: "State", url: "/athlete-state", icon: HeartPulse,
+  { title: "Recovery", url: "/athlete-state", icon: HeartPulse,
     matches: ["/athlete-state", "/recovery", "/physique", "/coach", "/lifts"],
     mobileStrip: true,
     children: [
       { label: "Overview", url: "/athlete-state",
         active: (l) => l.pathname.startsWith("/athlete-state") },
-      { label: "Recovery", url: "/recovery",
+      { label: "HRV & sleep", url: "/recovery",
         active: (l) => l.pathname.startsWith("/recovery") },
       { label: "Physique", url: "/physique",
         active: (l) => l.pathname.startsWith("/physique") },
@@ -83,10 +83,10 @@ const navigationItems = [
   // it has no permanent dock slot, but the "append active demoted section" rule
   // below paints a transient Mind dock slot (and lights it) while /mind is the
   // current surface, so the dock reads "Mind", not a muted Analyze.
-  // Dock is a fixed five: Today, Train, +, Fuel, State. Demoted sections
+  // Dock is a fixed five: Today, Train, +, Fuel, Recovery. Demoted sections
   // (Mind, Analyze) never add a 6th slot; they live in the avatar menu and
-  // light State, their dock home, as the "you are here" signal.
-  { title: "Mind", url: "/mind", icon: Brain, dock: false, dockHome: "State",
+  // light Recovery, their dock home, as the "you are here" signal.
+  { title: "Mind", url: "/mind", icon: Brain, dock: false, dockHome: "Recovery",
     matches: ["/mind"] },
   // Analyze reads as Brief + History. /career is matched here so Career rides the
   // Analyze section: its dock highlight lights the demoted Analyze parent and its
@@ -100,7 +100,7 @@ const navigationItems = [
   // route matching, and the mobile sub-tab strip — only the permanent dock icon
   // is dropped. Reach it via the sidebar (desktop) or its strip pills (mobile);
   // the transient-demoted-slot rule lights the dock when it is the live surface.
-  { title: "Analyze", url: "/insights", icon: BarChart3, dock: false, dockHome: "State",
+  { title: "Analyze", url: "/insights", icon: BarChart3, dock: false, dockHome: "Recovery",
     matches: ["/insights", "/brief-history", "/career"],
     mobileStrip: true,
     children: [
@@ -161,13 +161,18 @@ function AccountMenu({ profile }) {
         <div
           role="menu"
           aria-label="Account"
-          className="absolute right-0 top-full mt-1 w-48 py-1 rounded-control bg-charcoal-surface border border-charcoal-border shadow-elev-2 z-[10000]"
+          className="absolute right-0 top-full mt-1 w-56 py-1 rounded-control bg-charcoal-surface border border-charcoal-border shadow-elev-2 z-[10000]"
         >
           {ACCOUNT_MENU.map((m) => {
             const on = location.pathname.startsWith(m.url);
             return (
+              <Fragment key={m.url}>
+                {m.label === "Mind" && (
+                  <div role="separator" className="mt-1 px-4 pt-2 pb-1 text-micro text-ink-faint border-t border-charcoal-border">
+                    More
+                  </div>
+                )}
               <Link
-                key={m.url}
                 to={m.url}
                 role="menuitem"
                 onClick={() => setOpen(false)}
@@ -179,6 +184,7 @@ function AccountMenu({ profile }) {
               >
                 {m.label}
               </Link>
+              </Fragment>
             );
           })}
         </div>
@@ -377,8 +383,8 @@ export default function Layout({ children, currentPageName }) {
     CreateWorkout: "Create workout",
     ProgramDetail: "Program",
     ProgramBuilder: "Program builder",
-    AthleteState: "State",
-    Recovery: "Recovery",
+    AthleteState: "Recovery",
+    Recovery: "HRV & sleep",
     BriefHistory: "Brief history",
   }[currentPageName] || currentPageName || "Home";
 
@@ -480,6 +486,10 @@ export default function Layout({ children, currentPageName }) {
               const isActive = isNavActive(item, location.pathname);
               return (
                 <div key={item.title}>
+                  {/* Quiet divider: core four above, Mind and Analyze below. */}
+                  {item.title === "Mind" && (
+                    <div role="separator" className="my-2 mx-3 border-t border-charcoal-border" />
+                  )}
                   <Link
                     to={item.url}
                     className={cn(

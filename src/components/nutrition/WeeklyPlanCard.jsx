@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { ReasonLine } from "@/components/ui";
+import { Section, StickyActionBar } from "@/components/ui/system";
 import { targetBasis } from "@/components/nutrition/tracker/targetBasis";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/api/supabaseClient";
@@ -579,8 +580,11 @@ export default function WeeklyPlanCard({ bare = false }) {
         </div>
       )}
 
-      {/* ── Week strip: tap a day to see exactly what's planned for it ── */}
+      {/* Day chips + the opened day's detail collapse into one Section. */}
       <div className="px-4">
+      <Section title="Days" meta={`${trainCount} training, ${7 - trainCount} rest`} bodyClassName="!pb-s-2">
+      {/* ── Week strip: tap a day to see exactly what's planned for it ── */}
+      <div>
         <div className="grid grid-cols-7 gap-1.5">
           {week.map((d) => {
             const isToday = d.date === today;
@@ -742,6 +746,9 @@ export default function WeeklyPlanCard({ bare = false }) {
         </div>
       )}
 
+      </Section>
+      </div>
+
       {/* ── Grocery list: checkable while shopping, persists for the week ── */}
       <button
         onClick={() => setShowShopping((s) => !s)}
@@ -792,28 +799,30 @@ export default function WeeklyPlanCard({ bare = false }) {
           near-opaque --sheet-bg + blur) so scrolled content can't bleed through
           behind the CTA, bg-[var(--color-bg)]/95 silently dropped its alpha
           (Tailwind can't inject /95 into a raw var()), leaving no real backing. */}
-      <div className="sticky bottom-0 px-4 pb-4 pt-3 glass-sheet border-t hairline">
-        <div className="flex gap-2">
-          <button
-            onClick={() => approve.mutate()}
-            disabled={approve.isPending || allRows.length === 0}
-            className="cta-action flex-1 disabled:opacity-60 active:scale-[0.98]"
-          >
-            {approve.isPending ? "Loading week…" : <><Check className="w-4 h-4" /> Approve &amp; load the week</>}
-          </button>
+      <p className="px-4 pt-3 t-meta text-ink-muted text-center">
+        Adds each day's foods to your log as check-off items, scaled to that day's target.
+      </p>
+      <StickyActionBar
+        secondary={
           <button
             onClick={openOverride}
-            className="glass-interactive shrink-0 min-h-[44px] px-4 rounded-xl border border-charcoal-border flex items-center gap-1.5 t-meta font-semibold text-ink-secondary active:scale-[0.98]"
+            className="glass-interactive shrink-0 min-h-[44px] px-3 sm:px-4 rounded-xl border border-charcoal-border flex items-center gap-1.5 t-meta font-semibold text-ink-secondary active:scale-[0.98]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <SlidersHorizontal className="hidden sm:block w-3.5 h-3.5" />
             {choiceLabel}
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
-        </div>
-        <p className="t-meta text-ink-muted text-center mt-2 flex items-center justify-center gap-1">
-          Adds each day's foods to your log as check-off items, scaled to that day's target.
-        </p>
-      </div>
+        }
+        primary={
+          <button
+            onClick={() => approve.mutate()}
+            disabled={approve.isPending || allRows.length === 0}
+            className="cta-action flex-1 !px-3 whitespace-nowrap disabled:opacity-60 active:scale-[0.98]"
+          >
+            {approve.isPending ? "Loading week…" : <><Check className="hidden sm:block w-4 h-4" /> Approve &amp; load the week</>}
+          </button>
+        }
+      />
 
       {/* ── Diet target slider: one horizontal control from Peak cut to Peak
           bulk, Maintain in the middle, snapping to named landmarks and

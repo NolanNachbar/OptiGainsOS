@@ -267,21 +267,24 @@ export default function ExerciseCard({
     "placeholder:text-ink-faint placeholder:font-semibold border-0 touch-manipulation " +
     "focus:outline focus:outline-[1.5px] focus:outline-offset-0 focus:outline-white/90 focus:ring-0";
 
-  const setCell = (_isActive, muted = false) =>
-    `${cellBase} bg-charcoal-surface2 ${muted ? 'text-ink-faint' : 'text-ink'}`;
+  // The current set's cells read a step up: taller, ringed, full-ink text, so
+  // the row being logged outranks done/upcoming rows at a glance.
+  const activeCell = '!h-11 ring-1 ring-inset ring-ink/30';
+  const setCell = (isActive, muted = false) =>
+    `${cellBase} bg-charcoal-surface2 ${muted ? 'text-ink-faint' : 'text-ink'}${isActive ? ` ${activeCell}` : ''}`;
 
   // RIR cell tint (MF scale, design-reference only — our own palette tokens
   // where they exist): 0 = red (failure), 1-2 = amber, 3-4 = green (the
   // trained-to-near-failure sweet spot), 5+ = blue (a lot left in the tank).
   // Tints only this one cell, never the whole row.
-  const rirCell = (rirValue) => {
-    if (rirValue == null) return `${cellBase} bg-charcoal-surface2 text-ink-faint`;
+  const rirCell = (rirValue, isActive = false) => {
+    if (rirValue == null) return `${cellBase} bg-charcoal-surface2 ${isActive ? `text-ink-muted ${activeCell}` : 'text-ink-faint'}`;
     const tint =
       rirValue <= 0 ? 'bg-bad/20 text-bad'
       : rirValue <= 2 ? 'bg-warn/20 text-warn'
       : rirValue <= 4 ? 'bg-leaf/20 text-leaf'
       : 'bg-info/20 text-info';
-    return `${cellBase} ${tint}`;
+    return `${cellBase} ${tint}${isActive ? ` ${activeCell}` : ''}`;
   };
 
   useEffect(() => {
@@ -759,9 +762,9 @@ export default function ExerciseCard({
               </div>
             )}
             <div
-              className={`${gridCols} gap-1 sm:gap-1.5 items-center h-12 tabular-nums transition-colors [transition-timing-function:var(--ease)] duration-base motion-reduce:transition-none ${
-                isActive ? 'bg-charcoal-surface2 rounded-control -mx-2 px-2 shadow-[inset_2px_0_0_var(--text-primary)]' : ''
-              } ${!set.completed && !isActive ? 'text-ink-faint' : ''}`}
+              className={`${gridCols} gap-1 sm:gap-1.5 items-center tabular-nums transition-colors [transition-timing-function:var(--ease)] duration-base motion-reduce:transition-none ${
+                isActive ? 'h-14 my-1 bg-charcoal-surface2 rounded-control -mx-2 px-2 shadow-[inset_3px_0_0_var(--text-primary)]' : 'h-12'
+              } ${!set.completed && !isActive ? 'text-ink-faint' : ''} ${set.completed ? 'opacity-80' : ''}`}
               aria-current={isActive ? 'step' : undefined}
             >
               <button
@@ -877,7 +880,7 @@ export default function ExerciseCard({
                   min="0"
                   max="10"
                   step="0.5"
-                  className={`${rirCell(set.rir != null ? set.rir : (set.rpe != null ? 10 - set.rpe : null))}${set.rir_assumed ? ' opacity-60' : ''}`}
+                  className={`${rirCell(set.rir != null ? set.rir : (set.rpe != null ? 10 - set.rpe : null), isActive)}${set.rir_assumed ? ' opacity-60' : ''}`}
                 />
               )}
               <button
@@ -893,6 +896,8 @@ export default function ExerciseCard({
                 <span className={`w-9 h-9 rounded-control flex items-center justify-center transition-[transform,background-color,border-color] duration-fast ease-out group-active:scale-[0.94] motion-reduce:transition-none motion-reduce:group-active:scale-100 ${
                   set.completed
                     ? 'bg-ink text-charcoal'
+                    : isActive
+                    ? '!w-10 !h-10 border-2 border-ink bg-transparent text-ink'
                     : 'border border-charcoal-border bg-charcoal-surface2 text-ink-faint hover:border-ink-muted hover:text-ink'
                 }`}>
                   <Check className="w-4 h-4" strokeWidth={3} />
@@ -904,9 +909,11 @@ export default function ExerciseCard({
                 onClick={() => onRemoveSet(exerciseIndex, setIndex)}
                 // ml gap keeps delete (✕) off the completion check's (✓) edge so a
                 // confirm-set tap doesn't sit one stray thumb from deleting the set.
-                className="min-h-[44px] w-full flex items-center justify-center pl-1.5 text-ink-faint hover:text-bad touch-manipulation"
+                // Ghost, smaller glyph pushed to the far edge: the check is
+                // the row's primary, remove is a quiet escape hatch.
+                className="min-h-[44px] w-full flex items-center justify-end pr-0.5 text-ink-faint/50 hover:text-bad focus-visible:text-bad touch-manipulation"
               >
-                <X className="w-5 h-5" />
+                <X className="w-3.5 h-3.5" strokeWidth={2} />
               </button>
             </div>
 

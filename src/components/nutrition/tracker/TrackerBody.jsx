@@ -373,7 +373,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                     onOpenChange={(o) => setMealOpen((m) => ({ ...m, [mealType]: o }))}
                     title={label}
                     meta={hasEntries
-                      ? `${Math.round(mealCals)} kcal · ${entries.length} ${entries.length === 1 ? 'item' : 'items'}${plannedInMeal > 0 ? ` (${plannedInMeal} planned)` : ''}${mealTime ? ` · ${format(mealTime, 'h:mm a')}` : ''}`
+                      ? `${Math.round(mealCals)} kcal · ${entries.length} ${entries.length === 1 ? 'item' : 'items'}`
                       : 'Empty'}
                     bodyClassName="!pb-s-1"
                     right={hasEntries ? (
@@ -387,7 +387,13 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                       </button>
                     ) : null}
                   >
-                    {hasEntries && <div className="px-1 pb-s-1"><MacroInline p={mealP} c={mealC} f={mealF} /></div>}
+                    {hasEntries && (
+                      <div className="px-1 pb-s-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 t-meta text-ink-muted">
+                        <MacroInline p={mealP} c={mealC} f={mealF} />
+                        {plannedInMeal > 0 && <span>{plannedInMeal} planned</span>}
+                        {mealTime && <span className="tabular-nums">{format(mealTime, 'h:mm a')}</span>}
+                      </div>
+                    )}
                     {/* Food rows */}
                     {entries.map((entry) => (
                       <div
@@ -396,7 +402,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                            glass-inset fill is RESERVED for planned (not-yet-
                            eaten) rows so it reads as a distinct state, not a
                            decorative zebra. */
-                        className={`grid grid-cols-[1fr_auto] gap-x-3 items-start py-3 px-3 border-b tile-interactive group ${entry.planned ? 'row-stripe border-dashed border-ink-faint/50 min-h-[44px]' : 'hairline border-l-2 border-l-ink/70 min-h-[44px]'}`}
+                        className={`grid grid-cols-[1fr_auto] gap-x-3 items-start py-3 px-3 border-b tile-interactive group ${entry.planned ? 'row-stripe border-dashed border-ink-faint/50 min-h-[44px] !py-1.5' : 'hairline border-l-2 border-l-ink/70 min-h-[44px]'}`}
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           {entry.planned ? (
@@ -423,8 +429,9 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                             {/* The name gets the whole line, wrapping to two lines
                                 on phones. The Pre/Post-WO tag moved down beside the
                                 quantity so it can't crowd the name out. */}
-                            <span className={`block t-body font-semibold tracking-tight leading-snug line-clamp-2 sm:line-clamp-1 ${entry.planned ? 'text-ink-muted' : 'text-ink'}`}>{entry.food_name}</span>
+                            <span className={`block t-body font-semibold tracking-tight leading-snug ${entry.planned ? 'line-clamp-1 text-ink-muted' : 'line-clamp-2 sm:line-clamp-1 text-ink'}`}>{entry.food_name}</span>
                             {/* Quantity + macros under the name; wraps instead of clipping. */}
+                            {(!entry.planned || openActionsId === entry.id) && (
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 t-meta font-technical mt-1 font-semibold text-ink-muted min-w-0">
                               {entry.tag && (
                                 <span className="section-label shrink-0 glass-inset px-1.5 py-0.5">
@@ -436,6 +443,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                               )}
                               <MacroInline p={entry.protein_grams ?? 0} c={entry.carbs_grams ?? 0} f={entry.fats_grams ?? 0} fields />
                             </span>
+                            )}
                           </div>
                           {/* Edit/delete/swap — same handlers and aria-labels as
                               before, just compacted to sit beside the numeric
@@ -742,7 +750,10 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
 
           </div>
 
-          {/* ── Tab bar: Templates | Recipes | Ideas ── */}
+          {/* Templates / Recipes / Ideas stay one collapsed Section so the trend
+              and goals above lead. Content stays mounted while collapsed. */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-4">
+            <Section title="Library" meta="Templates · Recipes · Ideas" bodyClassName="!pb-0">
           <div className="shrink-0 flex border-b border-charcoal-border bg-charcoal-surface/20">
             {[
               { id: 'templates', label: 'Templates' },
@@ -763,8 +774,7 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
             ))}
           </div>
 
-          {/* ── Scrollable tab content ── */}
-          <div className="min-h-0 overflow-y-auto p-4">
+          <div className="pt-s-2">
             {sidebarTab === 'templates' && <MealTemplates compact />}
 
             {sidebarTab === 'recipes' && (
@@ -790,6 +800,8 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 aggressiveCut={targets.aggressiveCut}
               />
             )}
+          </div>
+            </Section>
           </div>
         </aside>
       </div>

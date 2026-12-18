@@ -1,19 +1,25 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Clock, Target, Dumbbell, Edit, Copy } from "lucide-react";
-import { getWorkoutBodyData } from "@/utils/muscleVolumeUtils";
-import MuscleHeatMap from "@/components/MuscleHeatMap";
+import { Clock, Target, Dumbbell } from "lucide-react";
+import MusclesToggle from "./MusclesToggle";
+import DetailOverflowMenu from "./DetailOverflowMenu";
 
 // Extracted from WorkoutDetail.jsx (no behavior change).
-export default function SessionCard({ chipsRow, cloneWorkoutMutation, handleStartLogging, isLogging, muscleToggleRow, muscleView, navigate, resumeSession, user, workout }) {
+export default function SessionCard({ chipsRow, cloneWorkoutMutation, handleStartLogging, isLogging, muscleView, setMuscleView, navigate, resumeSession, user, workout }) {
   return (
     <>
         {!isLogging && (
         <Card className="mb-6">
           <CardHeader className="pt-4 pb-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               {chipsRow}
-              {muscleToggleRow}
+              {!resumeSession && workout.created_by === user.id && (
+                <DetailOverflowMenu
+                  onEdit={() => navigate(`/create-workout?edit=${workout.id}`)}
+                  onClone={() => cloneWorkoutMutation.mutate()}
+                  cloneDisabled={cloneWorkoutMutation.isPending}
+                />
+              )}
             </div>
           </CardHeader>
           <CardContent className="flex flex-col md:flex-row md:gap-8">
@@ -27,7 +33,7 @@ export default function SessionCard({ chipsRow, cloneWorkoutMutation, handleStar
                   count for the session) reads as the font-numeral tabular-nums font-bold leading-none tracking-tight; Duration is
                   subordinate (smaller, muted) so the two summary numbers form a
                   clear hierarchy instead of two equal-weight twins. */}
-              <div className="flex flex-wrap items-end gap-x-8 gap-y-3 mb-6">
+              <div className="flex flex-wrap items-end gap-x-8 gap-y-3 mb-4">
                   <div className="flex items-center gap-2.5">
                     <Target className="w-6 h-6 text-ink-muted" />
                     <div>
@@ -58,42 +64,12 @@ export default function SessionCard({ chipsRow, cloneWorkoutMutation, handleStar
                       <Dumbbell className="w-5 h-5 mr-2" />
                       Start Logging Workout
                     </Button>
-                    {workout.created_by === user.id && (
-                      <div className="flex gap-2">
-                        <Button
-                          onClick={() => navigate(`/create-workout?edit=${workout.id}`)}
-                          variant="outline"
-                          size="lg"
-                          className="flex-1"
-                        >
-                          <Edit className="w-4 h-4 mr-2" />
-                          Edit Workout
-                        </Button>
-                        <Button
-                          onClick={() => cloneWorkoutMutation.mutate()}
-                          variant="outline"
-                          size="lg"
-                          className="flex-1"
-                          disabled={cloneWorkoutMutation.isPending}
-                        >
-                          <Copy className="w-4 h-4 mr-2" />
-                          Clone
-                        </Button>
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
 
-              {/* Right: muscle figure sidebar */}
-              {workout.exercises?.length > 0 && (() => {
-                const bodyData = getWorkoutBodyData(workout.exercises);
-                return bodyData.length > 0 ? (
-                  <div className="flex flex-col items-center mt-4 md:mt-0 md:w-64 md:shrink-0 lg:hidden">
-                    <MuscleHeatMap data={bodyData} view={muscleView} className="flex-1" maxWidth={150} />
-                  </div>
-                ) : null;
-              })()}
+              {/* Muscle figure: collapsed by default below lg (desktop has the sidebar). */}
+              <MusclesToggle workout={workout} muscleView={muscleView} setMuscleView={setMuscleView} maxWidth={140} className="lg:hidden md:w-56 md:shrink-0" />
           </CardContent>
         </Card>
         )}
