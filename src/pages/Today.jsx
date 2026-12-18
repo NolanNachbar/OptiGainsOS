@@ -211,6 +211,7 @@ export default function Today() {
   // weigh-in form is reachable without a tap.
   const [progressOpen, setProgressOpen] = useState(null);
   const [briefOpen, setBriefOpen] = useState(null);
+  const [moreOpen, setMoreOpen] = useState(null);
   const [needsTodos, setNeedsTodos] = useState(false);
   const [needsWeighIn, setNeedsWeighIn] = useState(false);
   if (!needsWeighIn && !weighLoading && !weighFetching && todayWeightRow?.weight == null) setNeedsWeighIn(true);
@@ -753,7 +754,7 @@ export default function Today() {
 
       {/* Ledger module stack (r7 density pass): a single flat column, 8px
           gaps, one order top → bottom for every breakpoint —
-            1. Nutrition  2. Session  3. Weight trend (+ weigh-in)
+            1. Session (hero)  2. Nutrition strip  3. Weight trend (+ weigh-in)
             4. Weekly training  5. Readiness  6. To-do
           7. everything else (secondary / below the fold).
           Target: nutrition must be visible without scrolling at 428×926. */}
@@ -773,69 +774,6 @@ export default function Today() {
           )}
           {!(prescriptionLoading || stateLoading) && (
             <p className="mt-2 text-body text-ink-secondary">{verdict}</p>
-          )}
-        </Module>
-
-        {/* 1 — Nutrition: flat 4-column Kcal/Protein/Carbs/Fat, 8px bars,
-            macro hues on the labels (DESIGN.md — calories own no hue), with
-            the Consumed/Remaining toggle inline in the module's own header
-            row (mf-app-screens.md "Nutrition & Targets widget" — a bar-fill
-            toggle, never a ring), not on its own line above the grid. */}
-        <Module>
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-body font-semibold text-muted-2 truncate">Nutrition</span>
-            <div className="flex items-center gap-2 shrink-0">
-              <SegmentedControl
-                options={[{ value: "remaining", label: "Remaining" }, { value: "consumed", label: "Consumed" }]}
-                value={nutritionView}
-                onChange={setNutritionViewPersist}
-                size="sm"
-                className="inline-flex [&_button]:min-h-[44px] [&_button]:px-3"
-              />
-              <Link to="/fuel" className="flex items-center justify-center gap-0.5 text-body font-semibold text-muted-2 min-h-[44px] min-w-[44px] px-2 -mr-2 -my-3">
-                Detail<ChevronRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-          <div className="grid grid-cols-4 gap-3">
-            {nutritionCols.map((c) => {
-              const hasGoal = c.goal != null && c.goal > 0;
-              const remainingRaw = hasGoal ? Math.round(c.goal - c.consumed) : null;
-              // "over" is read from the ROUNDED delta, not the raw comparison
-              // — otherwise a sub-0.5 overage (e.g. consumed = goal + 0.3)
-              // rounds remainingRaw to -0 while `over` still says true,
-              // rendering the self-contradictory "0g over".
-              const over = hasGoal && remainingRaw < 0;
-              const pct = hasGoal ? Math.min(100, (c.consumed / c.goal) * 100) : 0;
-              // Overshoot previously clamped to "0 left", which reads as
-              // "exactly at target" even when well over it. Remaining view now
-              // says "N over"; Consumed view shows consumed/goal directly.
-              const caption = !hasGoal
-                ? "--"
-                : nutritionView === "consumed"
-                  ? `${withThousands(Math.round(c.consumed))}${c.unit}/${withThousands(c.goal)}${c.unit}`
-                  : over
-                    ? `${withThousands(Math.abs(remainingRaw))}${c.unit} over`
-                    : `${withThousands(remainingRaw)}${c.unit} left`;
-              return (
-                <div key={c.label} className="min-w-0">
-                  <div className="t-meta font-semibold mb-1.5 truncate" style={{ color: c.hue }}>{c.label}</div>
-                  <div className="h-2 rounded-full bg-track overflow-hidden">
-                    <div className="h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: c.hue }} />
-                  </div>
-                  {/* 7d-avg captions were dropped from this module: at 4 narrow
-                      columns the "N left" line and the caption underneath it
-                      overlapped. The averages themselves aren't stranded —
-                      AthleteState and Progress both still surface them. */}
-                  <div className="font-technical t-meta text-secondary tabular-nums mt-1.5 truncate">
-                    {caption}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          {kcalBasis && nutritionView === "consumed" && (
-            <p className="mt-2 t-meta text-ink-muted tabular-nums">{kcalBasis.line}</p>
           )}
         </Module>
 
@@ -862,6 +800,59 @@ export default function Today() {
                   shrinks to the compact row here. */}
               <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact />
             </>
+          )}
+        </Module>
+
+        {/* 2 — Nutrition strip: one compact row. kcal (left) + three macro bars.
+            Tapping the strip flips Remaining / Consumed (saved); one Detail link. */}
+        <Module className="!py-2">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setNutritionViewPersist(nutritionView === "remaining" ? "consumed" : "remaining")}
+              aria-label={`Nutrition, showing ${nutritionView}. Tap to switch to ${nutritionView === "remaining" ? "consumed" : "remaining"}.`}
+              className="flex flex-1 min-w-0 items-center gap-3 min-h-[44px] text-left"
+            >
+              {(() => {
+                const k = nutritionCols[0];
+                const hasGoal = k.goal != null && k.goal > 0;
+                const rem = hasGoal ? Math.round(k.goal - k.consumed) : null;
+                const big = !hasGoal ? "--" : nutritionView === "consumed" ? withThousands(Math.round(k.consumed)) : withThousands(Math.abs(rem));
+                const sub = !hasGoal ? "kcal" : nutritionView === "consumed" ? `of ${withThousands(k.goal)} kcal` : rem < 0 ? "kcal over" : "kcal left";
+                return (
+                  <span className="shrink-0 w-[84px]">
+                    <span className="block type-display text-xl font-semibold tabular-nums leading-tight">{big}</span>
+                    <span className="block t-meta font-semibold text-muted-2 truncate">{sub}</span>
+                  </span>
+                );
+              })()}
+              <span className="grid grid-cols-3 gap-2 flex-1 min-w-0">
+                {nutritionCols.slice(1).map((c) => {
+                  const hasGoal = c.goal != null && c.goal > 0;
+                  const rem = hasGoal ? Math.round(c.goal - c.consumed) : null;
+                  const pct = hasGoal ? Math.min(100, (c.consumed / c.goal) * 100) : 0;
+                  const val = !hasGoal ? "--" : nutritionView === "consumed"
+                    ? `${withThousands(Math.round(c.consumed))}${c.unit}`
+                    : rem < 0 ? `+${withThousands(Math.abs(rem))}${c.unit}` : `${withThousands(rem)}${c.unit}`;
+                  return (
+                    <span key={c.label} className="min-w-0 block">
+                      <span className="block t-meta font-semibold leading-tight" style={{ color: c.hue }}>{c.label[0]}</span>
+                      <span className="mt-0.5 block h-1.5 rounded-full bg-track overflow-hidden">
+                        <span className="block h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: c.hue }} />
+                      </span>
+                      <span className="mt-0.5 block font-technical t-meta text-secondary tabular-nums truncate">{val}</span>
+                      <span className="sr-only">{c.label} {nutritionView}</span>
+                    </span>
+                  );
+                })}
+              </span>
+            </button>
+            <Link to="/fuel" className="flex items-center justify-center gap-0.5 text-body font-semibold text-muted-2 min-h-[44px] min-w-[44px] shrink-0">
+              Detail<ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          {kcalBasis && nutritionView === "consumed" && (
+            <p className="t-meta text-ink-muted tabular-nums">{kcalBasis.line}</p>
           )}
         </Module>
 
@@ -923,6 +914,9 @@ export default function Today() {
           onConfirm={handleConfirmDiscardStale}
         />
 
+        {/* More: brief, progress, state under one quiet, collapsed-by-default area
+            (opens itself when Progress needs attention: no weigh-in / open to-dos). */}
+        <Section title="More" meta="Brief · Progress · State" open={moreOpen ?? progressOpenResolved} onOpenChange={setMoreOpen} bodyClassName="space-y-0">
         {/* Daily brief: its own section, above Progress. */}
         <Section title="Daily brief" meta={todayBrief ? undefined : "none yet"} open={briefOpen ?? !!todayBrief} onOpenChange={setBriefOpen}>
           <DailyBriefCard today={today} />
@@ -942,32 +936,28 @@ export default function Today() {
             owning a separate module — the duplicated "last N lb" text is
             dropped since the trend number right above it already says it. */}
         <Module label="Weight trend · 30 days" detail="Detail" detailHref="/fuel?tab=body">
-          <div className="flex items-baseline gap-1.5">
-            <span className="type-display text-2xl font-semibold tabular-nums">
-              {latestWeight ? fmt(latestWeight.trendWeight, 1) : "--"}
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            <span className="flex items-baseline gap-1.5">
+              <span className="type-display text-2xl font-semibold tabular-nums">
+                {latestWeight ? fmt(latestWeight.trendWeight, 1) : "--"}
+              </span>
+              <span className="text-body font-semibold text-muted">{weightUnit}</span>
             </span>
-            <span className="text-body font-semibold text-muted">{weightUnit}</span>
+            {latestWeight && weightSpark && trend.value !== "--" && (
+              <span
+                className="text-body font-semibold"
+                style={{ color: trendAligned ? "var(--hue-green)" : "var(--text-secondary)" }}
+              >
+                {`${trend.value} ${weightUnit}/wk`}{" "}
+                <span className={trendAligned ? "" : "text-muted"}>· {trend.caption}</span>
+              </span>
+            )}
             {isWeightStale && (
               <span className="ml-auto t-meta font-semibold text-muted-2">
                 as of {format(parseISO(latestWeight.recorded_date), "MMM d")}
               </span>
             )}
           </div>
-          {/* With no trend value yet (latestWeight null — "— lbs" above), the
-              rate line has nothing real to report: don't show a green
-              "on goal" rate alongside a blank headline number. Show only the
-              "log a few weigh-ins" hint instead. */}
-          {/* The engine rate and the sparkline must agree: with fewer than
-              2 weigh-ins in the window there is no trend, so no rate line. */}
-          {latestWeight && weightSpark && trend.value !== "--" ? (
-            <p
-              className="text-body font-semibold mt-1"
-              style={{ color: trendAligned ? "var(--hue-green)" : "var(--text-secondary)" }}
-            >
-              {`${trend.value} ${weightUnit}/wk`}{" "}
-              <span className={trendAligned ? "" : "text-muted"}>· {trend.caption}</span>
-            </p>
-          ) : null}
           {weightSpark ? (
             <div className="mt-2">
               <WeightSpark {...weightSpark} />
@@ -1007,29 +997,6 @@ export default function Today() {
         </div>
 
         </Section>
-
-        {/* Below the fold: everything else — secondary or collapsed.
-            Carb timing chip → Vitals + Brief/State/Muscle detail disclosure. */}
-        {carbTimingToday && carbTimingToday.length > 0 && (
-          <div className="bg-charcoal-surface border border-charcoal-border px-4 sm:px-4 py-3">
-            <div className="flex items-center gap-2 mb-1.5">
-              <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-              <span className="t-meta text-ink-muted">
-                Carbs around today's session{carbTimingToday.length > 1 ? "s" : ""}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
-              {carbTimingToday.map((s) => (
-                <div key={s.label} className="t-meta text-ink-secondary">
-                  <span className="font-semibold text-ink">{s.label}:</span>{" "}
-                  <span className="font-technical text-ink">{s.pre}g</span> pre ·{" "}
-                  <span className="font-technical text-ink">{s.post}g</span> post
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
         <Section title="State and muscle" meta="TSB · ACWR · load" defaultOpen={false}>
           <div className="px-0">
             <SegmentedControl
@@ -1082,6 +1049,30 @@ export default function Today() {
               )}
           </div>
         </Section>
+        </Section>
+
+        {/* Below the fold: everything else — secondary or collapsed.
+            Carb timing chip → Vitals + Brief/State/Muscle detail disclosure. */}
+        {carbTimingToday && carbTimingToday.length > 0 && (
+          <div className="bg-charcoal-surface border border-charcoal-border px-4 sm:px-4 py-3">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
+              <span className="t-meta text-ink-muted">
+                Carbs around today's session{carbTimingToday.length > 1 ? "s" : ""}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1.5">
+              {carbTimingToday.map((s) => (
+                <div key={s.label} className="t-meta text-ink-secondary">
+                  <span className="font-semibold text-ink">{s.label}:</span>{" "}
+                  <span className="font-technical text-ink">{s.pre}g</span> pre ·{" "}
+                  <span className="font-technical text-ink">{s.post}g</span> post
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
 
       </div>
     </PageContainer>

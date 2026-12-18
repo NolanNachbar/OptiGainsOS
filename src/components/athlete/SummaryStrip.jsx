@@ -29,13 +29,13 @@ function buildMetrics(state, vdot, today, stale = false) {
     },
     muscles.length > 0 && { label: "Weekly sets", value: Math.round(totalSets), hint: `${muscles.length} muscles` },
     ...topMuscles.map(([m, d]) => ({
-      label: `${m.replace(/_/g, " ")} fatigue`,
-      value: Math.round(d.fatigue_score * 100), unit: "%",
+      label: m.replace(/_/g, " "),
+      value: Math.round(d.fatigue_score * 100), unit: "% fatigue",
       accent: d.fatigue_score >= 0.75 ? "var(--bad)" : "var(--text-muted)",
       hint: `${d.weekly_sets} sets`,
     })),
     vdot != null && { label: "VDOT", value: Number(vdot).toFixed(1), accent: "var(--hue-teal)" },
-    pst && !pst.passed && { label: "Days to PST", value: pst.days, accent: "var(--hue-gold)", hint: `${pst.label} deadline` },
+    pst && !pst.passed && { label: "Days to PST", value: pst.days, accent: "var(--hue-gold)", hint: `${pst.label} PST` },
   ].filter(Boolean).slice(0, 6);
   return tiles.map((t) => (stale ? { ...t, accent: "var(--text-muted)" } : t));
 }
@@ -44,7 +44,7 @@ export function SummaryStrip({ state, vdot, today, stale = false }) {
   const tiles = buildMetrics(state, vdot, today, stale);
   if (tiles.length === 0) return null;
   return (
-    <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-s-2 mb-s-4 rise-in${stale ? " opacity-60" : ""}`}>
+    <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-s-2 mb-s-3 rise-in${stale ? " opacity-60" : ""}`}>
       {tiles.map((t, i) => (
         <MetricBlock key={t.label} className={i >= 4 ? "max-sm:hidden" : ""} size="sm" label={t.label} value={t.value} unit={t.unit} accent={t.accent} hint={t.hint} />
       ))}

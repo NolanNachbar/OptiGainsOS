@@ -161,10 +161,10 @@ export default function TodayActions({ today, briefActions = [], isError = false
   );
 
   return (
-    <div className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 pt-3 pb-3">
-      <div className="flex items-center justify-between mb-2">
+    <div className="bg-charcoal-surface border border-charcoal-border hover:bg-charcoal-surface2 transition-colors duration-base px-4 pt-2 pb-2">
+      <div className={`flex items-center justify-between ${total === 0 && !adding ? "" : "mb-2"}`}>
         <span className="text-body font-semibold text-muted-2">
-          {total > 0 ? `To do · ${total - completed} open` : "To do"}
+          {total > 0 ? `To do · ${total - completed} open` : "To do"}{total === 0 && !adding && <span className="t-meta text-faint ml-2">No actions yet. Tap + to add one.</span>}
         </span>
         <Button
           variant="plain"
@@ -175,9 +175,6 @@ export default function TodayActions({ today, briefActions = [], isError = false
           <Plus className="w-4 h-4" />
         </Button>
       </div>
-      {total === 0 && !adding && (
-        <p className="t-meta text-faint py-2">No actions yet. Tap + to add one.</p>
-      )}
       {total > 0 && (
         <div className="h-1 bg-track rounded-full mt-2.5">
           <div
