@@ -11,14 +11,12 @@ import { resolveProgramLibraryWorkoutId } from "@/lib/resolveProgramLibraryWorko
 import { Button } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-spinner";
 import { queryKeys, invalidateSchedule, invalidateWorkoutLogs, invalidateWorkouts, invalidatePrograms } from "@/lib/queryKeys";
-import { ArrowLeft, Edit, Copy } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { getTodayString } from "@/utils/dateUtils";
 import { toast } from "sonner";
 import { calculateDailyTargets, transferProgressionState } from "@/utils/programProgression";
 import { getTodayProgramWorkout } from "@/utils/programSchedule";
-import { getWorkoutBodyData } from "@/utils/muscleVolumeUtils";
-import { SegmentedControl } from "@/components/ui/system";
 import ExerciseCard from "@/components/workouts/ExerciseCard";
 import WorkoutLoggingHeader from "@/components/workouts/WorkoutLoggingHeader";
 import AddExerciseForm from "@/components/workouts/AddExerciseForm";
@@ -1091,19 +1089,6 @@ export default function WorkoutDetail() {
     <SessionChips equipmentSwaps={equipmentSwaps} isLogging={isLogging} isProgramSource={isProgramSource} programWorkout={programWorkout} refetchProgramWorkout={refetchProgramWorkout} setShowShotList={setShowShotList} shotNoteCount={shotNoteCount} shotNotesError={shotNotesError} shotNotesLoading={shotNotesLoading} showShotList={showShotList} workout={workout} />
   );
 
-  const muscleToggleRow = workout.exercises?.length > 0 && getWorkoutBodyData(workout.exercises).length > 0 ? (
-    <div className="flex items-center gap-2 shrink-0 lg:hidden">
-      <span className="text-micro font-semibold tracking-[0.08em] text-ink-muted hidden sm:inline">Muscles worked</span>
-      <SegmentedControl
-        value={muscleView}
-        onChange={setMuscleView}
-        options={[
-          { value: "anterior", label: "Front" },
-          { value: "posterior", label: "Back" },
-        ]}
-      />
-    </div>
-  ) : null;
 
   return (
     <div className="min-h-screen relative">
@@ -1166,11 +1151,11 @@ export default function WorkoutDetail() {
             list (rendered further down, in the isLogging branch), so the
             focused exercise sits at the top of the page instead of under this
             card. */}
-        <SessionCard chipsRow={chipsRow} cloneWorkoutMutation={cloneWorkoutMutation} handleStartLogging={handleStartLogging} isLogging={isLogging} muscleToggleRow={muscleToggleRow} muscleView={muscleView} navigate={navigate} resumeSession={resumeSession} user={user} workout={workout} />
+        <SessionCard chipsRow={chipsRow} cloneWorkoutMutation={cloneWorkoutMutation} handleStartLogging={handleStartLogging} isLogging={isLogging} muscleView={muscleView} setMuscleView={setMuscleView} navigate={navigate} resumeSession={resumeSession} user={user} workout={workout} />
 
         {isLogging ? (
           // Logging Mode - Show editable exercise logs
-          <WorkoutLogger CardioSessions={CardioSessions} addExercise={addExercise} addSet={addSet} allExerciseNames={allExerciseNames} allHistoryExerciseNames={allHistoryExerciseNames} allWorkoutLogs={allWorkoutLogs} chipsRow={chipsRow} dragSensors={dragSensors} effectiveFocusIndex={effectiveFocusIndex} engineByName={engineByName} exerciseLogs={exerciseLogs} handleExerciseDragEnd={handleExerciseDragEnd} handleRemoveExercise={handleRemoveExercise} handleRemoveSet={handleRemoveSet} handleReplaceExercise={handleReplaceExercise} handleUpdateSet={handleUpdateSet} isProgramSource={isProgramSource} muscleToggleRow={muscleToggleRow} preWorkoutNotes={preWorkoutNotes} profile={profile} programWorkout={programWorkout} progressionTargetsMap={progressionTargetsMap} reorderMode={reorderMode} setFocusedExerciseIndex={setFocusedExerciseIndex} setPreWorkoutNotes={setPreWorkoutNotes} setReorderMode={setReorderMode} setShowCancelConfirm={setShowCancelConfirm} shotNoteFor={shotNoteFor} showShotList={showShotList} startRestTimer={startRestTimer} toggleLike={toggleLike} updateExerciseName={updateExerciseName} updateExerciseNotes={updateExerciseNotes} weightUnit={weightUnit} workout={workout} />
+          <WorkoutLogger CardioSessions={CardioSessions} addExercise={addExercise} addSet={addSet} allExerciseNames={allExerciseNames} allHistoryExerciseNames={allHistoryExerciseNames} allWorkoutLogs={allWorkoutLogs} chipsRow={chipsRow} dragSensors={dragSensors} effectiveFocusIndex={effectiveFocusIndex} engineByName={engineByName} exerciseLogs={exerciseLogs} handleExerciseDragEnd={handleExerciseDragEnd} handleRemoveExercise={handleRemoveExercise} handleRemoveSet={handleRemoveSet} handleReplaceExercise={handleReplaceExercise} handleUpdateSet={handleUpdateSet} isProgramSource={isProgramSource} muscleView={muscleView} setMuscleView={setMuscleView} preWorkoutNotes={preWorkoutNotes} profile={profile} programWorkout={programWorkout} progressionTargetsMap={progressionTargetsMap} reorderMode={reorderMode} setFocusedExerciseIndex={setFocusedExerciseIndex} setPreWorkoutNotes={setPreWorkoutNotes} setReorderMode={setReorderMode} setShowCancelConfirm={setShowCancelConfirm} shotNoteFor={shotNoteFor} showShotList={showShotList} startRestTimer={startRestTimer} toggleLike={toggleLike} updateExerciseName={updateExerciseName} updateExerciseNotes={updateExerciseNotes} weightUnit={weightUnit} workout={workout} />
         ) : (
           // View Mode - Show exercises read-only
           <WorkoutViewMode CardioSessions={CardioSessions} handleStartLogging={handleStartLogging} isProgramSource={isProgramSource} programWorkout={programWorkout} weightUnit={weightUnit} workout={workout} />
