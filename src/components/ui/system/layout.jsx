@@ -60,14 +60,14 @@ export function Section({
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={toggle}
-          className="flex flex-1 min-w-0 items-center gap-3 min-h-tap py-s-3 text-left"
+          className="flex flex-1 min-w-0 items-center gap-3 min-h-tap py-s-3 text-left rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[rgba(var(--color-brand-rgb)/0.7)]"
         >
           <ChevronDown
             aria-hidden="true"
             className={cn("h-4 w-4 shrink-0 text-ink-faint transition-transform duration-base", open ? "" : "-rotate-90")}
           />
           <span className="t-section text-ink truncate">{title}</span>
-          {meta != null && <span className="t-meta text-ink-muted ml-auto shrink-0 tabular-nums">{meta}</span>}
+          {meta != null && <span className="t-meta text-ink-secondary ml-auto shrink-0 tabular-nums">{meta}</span>}
         </button>
         {right}
       </div>
@@ -117,6 +117,8 @@ export function StickyActionBar({ primary, secondary, children, desktop = "stick
     <>
       <div aria-hidden="true" className="sticky-action-spacer lg:hidden" />
       <div
+        role="group"
+        aria-label="Primary actions"
         className={cn(
           "sticky-action-bar fixed inset-x-0 z-40 px-4 lg:inset-auto lg:z-20 lg:px-0",
           desk,
