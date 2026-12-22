@@ -147,7 +147,7 @@ export function buildInitialLogs({ workout, isProgramSource, programWorkout, enr
           : Array.from({ length: numSets }, (_, setIndex) => {
               const seedWeight = dSeed?.weight || exerciseProgressionWeight(allWorkoutLogs, ex)
                 || e1Load(targetReps, ex.rir_target) || targets?.workingWeight || scaledWeight;
-              let reps = dSeed?.reps[setIndex] ?? bwReps?.[setIndex] ?? targetReps;
+              let reps = ex.circuit?.round_reps?.[setIndex] ?? dSeed?.reps[setIndex] ?? bwReps?.[setIndex] ?? targetReps;
               let weight = seedWeight;
               // Flat history autoprogresses: when the last two sessions were
               // identical, seed the next step instead of the same numbers a third

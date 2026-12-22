@@ -20,6 +20,7 @@ import ExerciseCuesDialog from "./exercise/ExerciseCuesDialog";
 import KeypadSheet from "./exercise/KeypadSheet";
 import ExerciseHeader from "./exercise/ExerciseHeader";
 import ExerciseCollapsedRow from "./exercise/ExerciseCollapsedRow";
+import CircuitCard from "./exercise/CircuitCard";
 
 export default function ExerciseCard({
   exercise,
@@ -636,13 +637,21 @@ export default function ExerciseCard({
     const doneCount = exercise.sets.filter((s) => s.completed).length;
     const totalCount = exercise.sets.length;
     const isDone = totalCount > 0 && doneCount === totalCount;
-    const targetText = vitals?.target?.primary ?? (totalCount ? `${totalCount} sets` : null);
+    const isCircuit = !!(programExercise?.circuit || originalExercise?.circuit);
+    const targetText = isCircuit ? `${totalCount} rounds` : (vitals?.target?.primary ?? (totalCount ? `${totalCount} sets` : null));
     const lastTimeText = lastPerformance?.lastWeight
       ? `${lastPerformance.lastWeight}${weightUnit}×${lastPerformance.lastReps}`
       : null;
     return (
       <ExerciseCollapsedRow doneCount={doneCount} dragHandleProps={dragHandleProps} exercise={exercise} exerciseIndex={exerciseIndex} isDone={isDone} isLastRow={isLastRow} lastTimeText={lastTimeText} onFocus={onFocus} reorderMode={reorderMode} targetText={targetText} totalCount={totalCount} />
     );
+  }
+
+  // Round-based work (super sets, pyramids): one card with the recipe on top and a
+  // round counter, instead of a row per round with the instructions buried below.
+  const circuit = programExercise?.circuit || originalExercise?.circuit;
+  if (circuit?.steps?.length) {
+    return <CircuitCard exercise={exercise} exerciseIndex={exerciseIndex} circuit={circuit} onUpdateSet={onUpdateSet} />;
   }
 
   return (

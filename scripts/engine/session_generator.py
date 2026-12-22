@@ -2475,18 +2475,24 @@ def _prt_session(sim_date: date, split) -> list:
                 _prt_plank(4 + (w >= 2), secs, note="OCS prep. 4-5 holds, after the push-ups. "
                                                      "Reps field is SECONDS.")]
     if split == "upper_a":
-        # Stew Smith super sets (Navy SEAL Fitness ch9/ch12; Nolan 2026-12-16): one cycle
-        # every 2:00, 30 push-ups across three grips with a plank hold as the core piece.
-        cycles = 10 + 2 * w                    # 10 -> 16 cycles over the window (ch9 short version is 10)
+        # Stew Smith super sets (Navy SEAL Fitness ch9/ch11): one round every 2:00,
+        # 5 regular + 5 wide + 5 triceps push-ups. The book's crunches are swapped for a
+        # plank hold (Nolan 2026-12-21: PRT only tests push-ups and plank). Rounds ramp
+        # 10 -> 15 -> 20 like the ch11 weeks.
+        rounds = min(20, 10 + 5 * w)
         hold = 30 + 5 * w
         return [
             _prt_ex("Push-up Super Sets", "horizontal_push", "COMPOUND_PERIPHERAL",
-                    ["chest", "triceps"], cycles, 30, 0, 0,
-                    f"OCS prep, Stew Smith super sets. One cycle every 2:00, {cycles} cycles: "
-                    f"10 regular push-ups, 10 triceps push-ups, 10 wide push-ups, then a {hold} s "
-                    "forearm plank; rest whatever is left of the 2:00. Sets = cycles, reps = push-ups "
-                    "per cycle. Go to failure and finish the cycle on knees if needed.",
-                    fatigue_cost=3.0, is_bodyweight=True),
+                    ["chest", "triceps"], rounds, 15, 0, 0,
+                    f"OCS prep, Stew Smith super sets: {rounds} rounds, one every 2:00. "
+                    f"Each round: 5 regular, 5 wide, 5 triceps push-ups, then a {hold} s plank. "
+                    "Rest whatever is left of the 2:00.",
+                    fatigue_cost=3.0, is_bodyweight=True,
+                    circuit={"rounds": rounds, "interval_s": 120,
+                             "steps": [{"name": "Regular push-ups", "reps": "5"},
+                                       {"name": "Wide push-ups", "reps": "5"},
+                                       {"name": "Triceps push-ups", "reps": "5"},
+                                       {"name": "Plank", "reps": f"{hold} s"}]}),
         ]
     if split == "lower_hinge_primary":
         return [_prt_pushups(3, lo, lo + 5, note="OCS prep. Light-to-moderate."),
@@ -2498,11 +2504,14 @@ def _prt_session(sim_date: date, split) -> list:
         top = 10
         return [
             _prt_ex("Push-up PT Pyramid", "horizontal_push", "COMPOUND_PERIPHERAL",
-                    ["chest", "triceps"], 2 * top - 1, "-".join(str(2 * l) for l in list(range(1, top + 1)) + list(range(top - 1, 0, -1))), 0, 20,
-                    f"OCS prep, Stew Smith PT pyramid. Climb levels 1 to {top} and back down "
-                    f"(19 sets): push-ups = 2 x level ({top * top * 2} total). Short rest, go to "
-                    "failure; drop to knees to finish a level. Hands just outside shoulder width.",
-                    fatigue_cost=3.0, is_bodyweight=True),
+                    ["chest", "triceps"], 2 * top - 1, f"2-{2 * top}", 0, 20,
+                    f"OCS prep, Stew Smith PT pyramid, push-ups only. Climb levels 1 to {top} and "
+                    f"back down (19 rounds), push-ups = 2 x level ({top * top * 2} total). Short "
+                    "rest; drop to knees to finish a level.",
+                    fatigue_cost=3.0, is_bodyweight=True,
+                    circuit={"rounds": 2 * top - 1, "interval_s": None,
+                             "round_reps": [2 * l for l in list(range(1, top + 1)) + list(range(top - 1, 0, -1))],
+                             "steps": [{"name": "Push-ups", "reps": "2 x level"}]}),
             _prt_plank(3, secs, note="OCS prep. After the pyramid, 3 holds. Reps field is SECONDS."),
         ]
     # Run-only days and any other split: the daily base.
