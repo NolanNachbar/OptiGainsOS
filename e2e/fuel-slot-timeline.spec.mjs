@@ -74,8 +74,10 @@ test('split day: slots render in time order with tier badges and why lines', asy
     await expect(items.nth(i).getByText(/^(STRONG|SOFT|HARD)$/)).toBeVisible();
   }
   // Fasted 06:00 lift: intra-lift carbs at 06:30 with a STRONG why.
+  // The why line is behind the info button until the athlete asks for it.
   const intra = slot(page, 'Intra-lift');
   await expect(intra.getByText('06:30')).toBeVisible();
+  await page.getByRole('button', { name: 'Why these meals' }).click();
   await expect(intra.getByText('Fast carbs during a fasted lift.')).toBeVisible();
   await expect(intra.getByText('STRONG')).toBeVisible();
   // 75 min run at 17:30: intra-run carbs at 17:50.

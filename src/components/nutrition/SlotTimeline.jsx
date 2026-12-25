@@ -5,6 +5,7 @@
 // Read-only and seen daily, so no animation (emil-design-eng: frequent = none).
 
 import { useMemo, useState } from "react";
+import { Info } from "lucide-react";
 import { liftClock, writeLiftClock } from "@/lib/liftTime";
 import { scheduleForDate } from "@/utils/dayPlan";
 import { Badge } from "@/components/ui/badge";
@@ -106,7 +107,7 @@ function FeedbackLine({ feedback }) {
   );
 }
 
-export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = null }) {
+export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = null, showWhy = true }) {
   const timeline = useMemo(() => buildTimeline(rows, schedule), [rows, schedule]);
   if (!timeline.length) return null;
   return (
@@ -121,7 +122,7 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
               {s.why?.tier && <Badge variant={TIER_VARIANT[s.why.tier]} className={`shrink-0 ${TIER_CLASS[s.why.tier] || ""}`}>{s.why.tier}</Badge>}
             </div>
             {/* Same why as the slot above: say it once, the badge still marks the tier. */}
-            {s.why?.text && s.why.text !== timeline[i - 1]?.why?.text && (
+            {showWhy && s.why?.text && s.why.text !== timeline[i - 1]?.why?.text && (
               <p className="t-meta text-ink-muted mt-0.5 text-pretty">{s.why.text}</p>
             )}
             <ul className="mt-1">
@@ -163,13 +164,13 @@ function useLiftClock(date) {
 
 function ClockField({ label, value, onChange }) {
   return (
-    <label className="flex items-center justify-between gap-3 min-h-[44px]">
-      <span className="t-meta text-ink-muted">{label}</span>
+    <label className="flex items-center gap-2 min-h-[44px] min-w-0">
+      <span className="t-meta text-ink-muted shrink-0">{label}</span>
       <input
         type="time"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="bg-transparent font-technical t-body text-ink tabular-nums min-h-[44px] px-1"
+        className="bg-transparent font-technical t-body text-ink tabular-nums min-h-[44px] w-[6.5rem]"
       />
     </label>
   );
@@ -187,6 +188,7 @@ export function TodaySlotTimeline() {
   const dates = useMemo(() => [today], [today]);
   const { dayContext, isTrainingDay } = useDayPlanContext(dates, { enabled: !!t.calories && !!user });
   const [clock, setClock] = useLiftClock(today);
+  const [whyOpen, setWhyOpen] = useState(false);
   const engine = dayContext ? scheduleForDate(dayContext, today) : null;
   const day = useMemo(
     () => (t.calories && dayContext ? resolveDayPlan({
@@ -201,19 +203,7 @@ export function TodaySlotTimeline() {
   const showRun = engine?.runTime && engine.runTime !== engine.liftTime;
   return (
     <div className="border-t border-charcoal-border">
-      <div className="px-3.5 pt-3 flex items-baseline justify-between gap-3">
-        <span className="t-meta font-semibold text-ink">Around today's session</span>
-        {(clock.liftTime || clock.runTime) && (
-          <button
-            type="button"
-            onClick={() => { setClock("liftTime", ""); setClock("runTime", ""); }}
-            className="t-meta font-semibold text-ink-muted min-h-[44px]"
-          >
-            Use the plan
-          </button>
-        )}
-      </div>
-      <div className="px-3.5 divide-y divide-charcoal-borderSoft">
+      <div className="px-3.5 flex flex-wrap items-center gap-x-3">
         <ClockField
           label="Lift at"
           value={clock.liftTime || engine?.liftTime || ""}
@@ -226,8 +216,28 @@ export function TodaySlotTimeline() {
             onChange={(v) => setClock("runTime", v)}
           />
         )}
+        <button
+          type="button"
+          aria-pressed={whyOpen}
+          aria-label="Why these meals"
+          onClick={() => setWhyOpen((v) => !v)}
+          className="ml-auto shrink-0 inline-flex items-center justify-center h-11 w-11 text-ink-muted"
+        >
+          <Info className="h-4 w-4" aria-hidden="true" />
+        </button>
       </div>
-      <SlotTimeline rows={day.rows} schedule={day.schedule} relaxed={day.relaxed} feedback={dayContext?.fuelFeedback?.[today]} />
+      {(clock.liftTime || clock.runTime) && (
+        <div className="px-3.5 -mt-1">
+          <button
+            type="button"
+            onClick={() => { setClock("liftTime", ""); setClock("runTime", ""); }}
+            className="t-meta font-semibold text-ink-muted min-h-[44px]"
+          >
+            Use the plan
+          </button>
+        </div>
+      )}
+      <SlotTimeline showWhy={whyOpen} rows={day.rows} schedule={day.schedule} relaxed={day.relaxed} feedback={dayContext?.fuelFeedback?.[today]} />
     </div>
   );
 }

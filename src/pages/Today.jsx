@@ -1,11 +1,13 @@
 /**
  * Today: one logbook page.
  *   1. Four macro numbers, then readiness with the inputs behind it.
- *   2. The session: prescribed lifts, loads, and the muscle map. Start stays
- *      the one filled action. A live workout replaces it with Continue.
- *   3. Weight and training state as two lines. Weigh-in, to-dos, and
- *      unfinished sessions only when they have something to do.
- * Carb timing lives on Fuel, next to the lift clock. The daily brief is gone.
+ *   2. Weight and training state as two lines. Weigh-in only when today
+ *      has none.
+ *   3. The session, under the weight: prescribed lifts, loads, and the
+ *      muscle map. Start stays the one filled action. A live workout
+ *      replaces it with Continue.
+ * Unfinished sessions show only when one is still open. Carb timing lives
+ * on Fuel, next to the lift time. The daily brief and the to-do list are gone.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -35,7 +37,6 @@ import { getTodayProgramWorkout, getProgramSchedule } from "@/utils/programSched
 import { getRecoveryHeatmapData } from "@/utils/muscleVolumeUtils";
 import { getWeekStart } from "@/utils/dateUtils";
 import PrescribedSessionCard from "@/components/dashboard/PrescribedSessionCard";
-import TodayActions from "@/components/dashboard/TodayActions";
 import { SegmentedControl, Module } from "@/components/ui/system";
 import { PageHeader, PageContainer, StickyActionBar } from "@/components/ui";
 import { AlertTriangle, Check } from "lucide-react";
@@ -638,33 +639,6 @@ export default function Today() {
           <p className="mt-1 t-meta text-muted-2">{readinessBasis}</p>
         </div>
 
-        {/* Session hero. Live session wins; otherwise the prescribed one. */}
-        {liveSession ? (
-          <div className="surface rounded-card p-4" data-testid="today-live-session">
-            <div className="t-meta font-semibold text-brand">Workout in progress</div>
-            <div className="mt-0.5 t-meta font-technical text-muted-2 tabular-nums">
-              {liveStarted && `Started ${format(liveStarted, "h:mm a")}`}{liveMinutes != null && ` · ${liveMinutes} min`}
-            </div>
-            <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block", className: "mt-3 max-lg:hidden" })}>
-              Continue
-            </Link>
-            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact showWork hideStart muscles={fatigueData} />
-            <StickyActionBar
-              className="lg:hidden"
-              primary={(
-                <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block" })}>
-                  Continue
-                </Link>
-              )}
-            />
-          </div>
-        ) : !(activeSession && !prescription) && (
-          <div className="surface rounded-card p-4">
-            <ProgramCompleteCard className="mb-3" />
-            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact showWork muscles={fatigueData} />
-          </div>
-        )}
-
         <Link to="/fuel?tab=body" className="flex items-baseline justify-between gap-3 min-h-[44px] px-0.5">
           <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
             <span className="flex items-baseline gap-1.5">
@@ -705,7 +679,32 @@ export default function Today() {
           </div>
         )}
 
-        <TodayActions today={today} />
+        {/* Session sits under the weight. Live session wins; otherwise the prescribed one. */}
+        {liveSession ? (
+          <div className="surface rounded-card p-4" data-testid="today-live-session">
+            <div className="t-meta font-semibold text-brand">Workout in progress</div>
+            <div className="mt-0.5 t-meta font-technical text-muted-2 tabular-nums">
+              {liveStarted && `Started ${format(liveStarted, "h:mm a")}`}{liveMinutes != null && ` · ${liveMinutes} min`}
+            </div>
+            <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block", className: "mt-3 max-lg:hidden" })}>
+              Continue
+            </Link>
+            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact showWork hideStart muscles={fatigueData} />
+            <StickyActionBar
+              className="lg:hidden"
+              primary={(
+                <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block" })}>
+                  Continue
+                </Link>
+              )}
+            />
+          </div>
+        ) : !(activeSession && !prescription) && (
+          <div className="surface rounded-card p-4">
+            <ProgramCompleteCard className="mb-3" />
+            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact showWork muscles={fatigueData} />
+          </div>
+        )}
 
         {/* Unfinished-session review: never auto-resolved; explicit Log or
             Discard (confirmed via sheet). Self-hides when empty. */}

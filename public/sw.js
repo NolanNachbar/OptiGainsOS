@@ -1,5 +1,5 @@
 // Bump this on every deploy so the worker reinstalls and old caches are evicted.
-const CACHE_NAME = "optigains-v4";
+const CACHE_NAME = "optigains-v5";
 
 // Cap runtime-cached assets so hashed bundles don't accumulate forever.
 const MAX_RUNTIME_ENTRIES = 60;

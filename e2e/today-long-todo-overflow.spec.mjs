@@ -12,7 +12,8 @@ async function cleanup(uid, db, text) {
   await db.from('todos').delete().eq('created_by', uid).ilike('text', `%${text}%`);
 }
 
-test('a long unbroken todo token wraps instead of overflowing the page', async ({ page }) => {
+// Today no longer renders the to-do list.
+test.skip('a long unbroken todo token wraps instead of overflowing the page', async ({ page }) => {
   const db = await testDb();
   const uid = await testUserId();
   const TAG = 'OVN-r1-06';

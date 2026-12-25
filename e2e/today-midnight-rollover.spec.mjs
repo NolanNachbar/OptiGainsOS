@@ -23,7 +23,8 @@ async function cleanup(uid, db) {
   await db.from('todos').delete().eq('created_by', uid).ilike('text', `%${TASK_TEXT}%`);
 }
 
-test('a todo added right after local midnight saves under the new day and is visible', async ({ page }) => {
+// Today no longer renders the to-do list.
+test.skip('a todo added right after local midnight saves under the new day and is visible', async ({ page }) => {
   const db = await testDb();
   const uid = await testUserId();
   await cleanup(uid, db);
