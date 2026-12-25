@@ -4,7 +4,9 @@
 // the optimizer's `relaxed` list; nothing here reads slot columns from the DB.
 // Read-only and seen daily, so no animation (emil-design-eng: frequent = none).
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { liftClock, writeLiftClock } from "@/lib/liftTime";
+import { scheduleForDate } from "@/utils/dayPlan";
 import { Badge } from "@/components/ui/badge";
 import { SLOTS, RULE_BY_ID, DEFAULT_SCHEDULE } from "@/config/fuelSlots";
 import { slotForRow, FOOD_CATALOG } from "@/config/dietPlans";
@@ -150,7 +152,32 @@ export default function SlotTimeline({ rows, schedule, relaxed = [], feedback = 
   );
 }
 
-/** Today's plan for /fuel, solved exactly as the week view solves a day. */
+function useLiftClock(date) {
+  const [, setRev] = useState(0);
+  const set = (kind, value) => {
+    writeLiftClock(date, kind, value);
+    setRev((n) => n + 1);
+  };
+  return [liftClock(date), set];
+}
+
+function ClockField({ label, value, onChange }) {
+  return (
+    <label className="flex items-center justify-between gap-3 min-h-[44px]">
+      <span className="t-meta text-ink-muted">{label}</span>
+      <input
+        type="time"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="bg-transparent font-technical t-body text-ink tabular-nums min-h-[44px] px-1"
+      />
+    </label>
+  );
+}
+
+/** Today's plan for /fuel, solved exactly as the week view solves a day.
+ *  A lift or run time set here overrides the engine clock for this date and
+ *  re-slots the same plan around that session. */
 export function TodaySlotTimeline() {
   const { user } = useAuth();
   const { profile } = useProfile();
@@ -159,18 +186,47 @@ export function TodaySlotTimeline() {
   const t = useDailyTargets(today);
   const dates = useMemo(() => [today], [today]);
   const { dayContext, isTrainingDay } = useDayPlanContext(dates, { enabled: !!t.calories && !!user });
+  const [clock, setClock] = useLiftClock(today);
+  const engine = dayContext ? scheduleForDate(dayContext, today) : null;
   const day = useMemo(
     () => (t.calories && dayContext ? resolveDayPlan({
       date: today, trainingDay: isTrainingDay(today), dayContext,
       calTarget: t.calories, proteinTarget: t.protein, fatTarget: t.fats,
       isCut: t.isCut, profile, aggressiveCut: t.aggressiveCut, customFoods,
+      scheduleOverride: clock.override,
     }) : null),
-    [today, dayContext, isTrainingDay, t.calories, t.protein, t.fats, t.isCut, t.aggressiveCut, profile, customFoods]
+    [today, dayContext, isTrainingDay, t.calories, t.protein, t.fats, t.isCut, t.aggressiveCut, profile, customFoods, clock]
   );
   if (!day?.rows.length) return null;
+  const showRun = engine?.runTime && engine.runTime !== engine.liftTime;
   return (
     <div className="border-t border-charcoal-border">
-      <div className="px-3.5 pt-3 t-meta font-semibold text-ink-faint">Fuel timing, rest of today</div>
+      <div className="px-3.5 pt-3 flex items-baseline justify-between gap-3">
+        <span className="t-meta font-semibold text-ink">Around today's session</span>
+        {(clock.liftTime || clock.runTime) && (
+          <button
+            type="button"
+            onClick={() => { setClock("liftTime", ""); setClock("runTime", ""); }}
+            className="t-meta font-semibold text-ink-muted min-h-[44px]"
+          >
+            Use the plan
+          </button>
+        )}
+      </div>
+      <div className="px-3.5 divide-y divide-charcoal-borderSoft">
+        <ClockField
+          label="Lift at"
+          value={clock.liftTime || engine?.liftTime || ""}
+          onChange={(v) => setClock("liftTime", v)}
+        />
+        {showRun && (
+          <ClockField
+            label="Run at"
+            value={clock.runTime || engine?.runTime || ""}
+            onChange={(v) => setClock("runTime", v)}
+          />
+        )}
+      </div>
       <SlotTimeline rows={day.rows} schedule={day.schedule} relaxed={day.relaxed} feedback={dayContext?.fuelFeedback?.[today]} />
     </div>
   );

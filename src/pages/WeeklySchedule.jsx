@@ -1,6 +1,6 @@
 import { nowInTz, getTodayString } from '@/utils/dateUtils';
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, addDays, addWeeks, subWeeks, startOfWeek, isSameDay } from "date-fns";
 import { ChevronLeft, ChevronRight, ChevronDown, Moon, CheckCircle2 } from "lucide-react";
@@ -12,6 +12,8 @@ import { useProfile } from "@/hooks/useUserQueries";
 import { getProgramSchedule } from "@/utils/programSchedule";
 import WeekTemplateSwap from "@/components/program/WeekTemplateSwap";
 import { getWorkoutMuscleGroups } from "@/utils/fatigueManagement";
+import { getWeeklyBodyData } from "@/utils/muscleVolumeUtils";
+import MuscleHeatMap from "@/components/MuscleHeatMap";
 import { workSets } from "@/utils/setTypes";
 import {
   Button, Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, IconButton,
@@ -171,18 +173,13 @@ export default function WeeklySchedule() {
   const [selectedDay, setSelectedDay] = useState(() => nowInTz(profile?.timezone));
   const [showAllMuscles, setShowAllMuscles] = useState(false);
   const [showVolume, setShowVolume] = useState(false);
-  // The completed-session card starts COLLAPSED on every day (today included):
-  // a 13-exercise log expanded by default buried the 'Log another session' CTA
-  // below the fold. The summary header (title + duration + count) leads; tap to
-  // expand the per-exercise breakdown. Selecting another day keeps it collapsed.
-  const [showCompleted, setShowCompleted] = useState(false);
+  // The day's work is the page. It starts open. The week rows above already
+  // name the day, so the list does not need a second tap to appear.
+  const [showCompleted, setShowCompleted] = useState(true);
 
-  // One entry point for picking a day. The completed card stays collapsed on
-  // day change so the next-action CTA stays reachable without scrolling past a
-  // long exercise list.
   const selectDay = (day) => {
     setSelectedDay(day);
-    setShowCompleted(false);
+    setShowCompleted(true);
   };
   const { enrollments, isLoading: enrollmentsLoading, isError: enrollmentsError } = useEnrollments();
 
@@ -314,28 +311,41 @@ export default function WeeklySchedule() {
   const openEntry = (entry) =>
     navigate(`/workout-detail?source=program&enrollmentId=${entry.enrollmentId}&programWorkoutId=${entry.programWorkoutId}`);
   const weekRange = `${format(weekStart, "MMM d")} to ${format(addDays(weekStart, 6), "MMM d")}`;
+  const loggedMuscles = getWeeklyBodyData([{ exercises: selectedLog?.exercises || [] }]);
+  const plannedMuscles = getWeeklyBodyData([{ exercises: selectedEntries[0]?.exercises || [] }]);
+  const dayMuscles = loggedMuscles.length ? loggedMuscles : plannedMuscles;
 
   return (
     <div className="pb-[var(--dock-clearance)]">
       <PageHeader
-        eyebrow={activeEnrollment?.program?.title}
-        title="Schedule"
-        meta={weekRange}
+        eyebrow={activeEnrollment?.program?.title || "Training"}
+        title={weekRange}
+        mobileTitle
+        meta={[
+          totalWeeklySets > 0 ? `${totalWeeklySets} sets` : null,
+          activeEnrollment?.program ? `${progressPct}% through` : null,
+        ].filter(Boolean).join(" · ") || undefined}
         action={
           <div className="flex items-center gap-1">
+            {activeEnrollment?.program && (
+              <Link
+                to={`/program-builder?edit=${activeEnrollment.program.id}`}
+                className="shrink-0 flex items-center min-h-[44px] px-3 rounded-control border border-charcoal-border bg-charcoal-surface2 text-body font-semibold text-ink active:scale-[0.97] transition-transform duration-150 ease-out"
+              >
+                Edit
+              </Link>
+            )}
             <IconButton
               icon={ChevronLeft}
               label="Previous week"
               variant="plain"
-              // Move the selected day with the week so the highlighted row and
-              // the detail card stay inside the visible week.
-              onClick={() => { setWeekStart(w => subWeeks(w, 1)); setSelectedDay(d => subWeeks(d, 1)); setShowCompleted(false); }}
+              onClick={() => { setWeekStart(w => subWeeks(w, 1)); setSelectedDay(d => subWeeks(d, 1)); setShowCompleted(true); }}
             />
             <IconButton
               icon={ChevronRight}
               label="Next week"
               variant="plain"
-              onClick={() => { setWeekStart(w => addWeeks(w, 1)); setSelectedDay(d => addWeeks(d, 1)); setShowCompleted(false); }}
+              onClick={() => { setWeekStart(w => addWeeks(w, 1)); setSelectedDay(d => addWeeks(d, 1)); setShowCompleted(true); }}
             />
           </div>
         }
@@ -429,12 +439,23 @@ export default function WeeklySchedule() {
                 <CardTitle>{heroSplit.name}</CardTitle>
               </CardHeader>
               <CardContent>
-                <Stat
-                  size="md"
-                  value={heroCount}
-                  unit={heroCount === 1 ? "exercise" : "exercises"}
-                  delta={heroDur || undefined}
-                />
+                <div className="flex items-center justify-between gap-3">
+                  <Stat
+                    size="md"
+                    value={heroCount}
+                    unit={heroCount === 1 ? "exercise" : "exercises"}
+                    delta={heroDur || undefined}
+                  />
+                  {dayMuscles.length > 0 && (
+                    <MuscleHeatMap
+                      data={dayMuscles}
+                      view="anterior"
+                      showLegend={false}
+                      maxWidth={72}
+                      className="h-[120px] w-[72px] shrink-0"
+                    />
+                  )}
+                </div>
               </CardContent>
             </Card>
 
@@ -482,6 +503,7 @@ export default function WeeklySchedule() {
                       <Section
                         title={isTwoADay ? "AM, Lifting" : "Lifting"}
                         meta={`${lifts.length} ${lifts.length === 1 ? "exercise" : "exercises"}`}
+                        defaultOpen
                         className="border-b-0"
                         bodyClassName="-mx-gutter"
                       >

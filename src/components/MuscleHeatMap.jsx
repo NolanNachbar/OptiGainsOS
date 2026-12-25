@@ -20,7 +20,7 @@ function getHeatColors() {
   ];
 }
 
-export default function MuscleHeatMap({ data = [], className = "", view: controlledView, maxWidth = 130 }) {
+export default function MuscleHeatMap({ data = [], className = "", view: controlledView, maxWidth = 130, showLegend = true }) {
   const [ownView, setOwnView] = useState("anterior");
   // Read once from the CSS tokens; the identity is dark-only, so no theme re-read.
   const colors = useMemo(() => getHeatColors(), []);
@@ -50,16 +50,17 @@ export default function MuscleHeatMap({ data = [], className = "", view: control
         />
       </div>
 
-      {/* Load legend */}
-      <div className="flex items-center gap-2 t-meta text-ink-muted shrink-0">
-        <span>Low</span>
-        <div className="flex h-2 w-16 rounded-pill overflow-hidden bg-track">
-          <div className="flex-1" style={{ background: colors[0] }} />
-          <div className="flex-1" style={{ background: colors[1] }} />
-          <div className="flex-1" style={{ background: colors[2] }} />
+      {showLegend && (
+        <div className="flex items-center gap-2 t-meta text-ink-muted shrink-0">
+          <span>Low</span>
+          <div className="flex h-2 w-16 rounded-pill overflow-hidden bg-track">
+            <div className="flex-1" style={{ background: colors[0] }} />
+            <div className="flex-1" style={{ background: colors[1] }} />
+            <div className="flex-1" style={{ background: colors[2] }} />
+          </div>
+          <span>High</span>
         </div>
-        <span>High</span>
-      </div>
+      )}
     </div>
   );
 }

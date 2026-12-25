@@ -11,6 +11,7 @@ import { useDailyTargets } from "@/hooks/useDailyTargets";
 import { useSetDietPhase } from "@/hooks/useSetDietPhase";
 import { useDayPlanContext } from "@/hooks/useDayPlanContext";
 import { resolveDayPlan } from "@/utils/dayPlan";
+import { liftClock } from "@/lib/liftTime";
 import SlotTimeline from "@/components/nutrition/SlotTimeline";
 import { getTodayString } from "@/utils/dateUtils";
 import { invalidateFood } from "@/lib/queryKeys";
@@ -272,6 +273,7 @@ export default function WeeklyPlanCard({ bare = false }) {
       profile,
       aggressiveCut,
       customFoods,
+      scheduleOverride: liftClock(d).override,
     })),
     [dates, dayContext, isTrainingDay, calTarget, proteinTarget, fatTarget, isCut, profile, aggressiveCut, customFoods]
   );

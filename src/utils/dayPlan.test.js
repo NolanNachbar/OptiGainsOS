@@ -40,6 +40,18 @@ describe("schedule reaches buildDayEntries", () => {
   it("run_time equal to lift_time is a single block and does not crash", () => {
     expect(() => resolveDayPlan({ ...BASE, dayContext: ctx({ fuelTiming: { [BASE.date]: SINGLE_BLOCK } }) })).not.toThrow();
   });
+
+  it("a valid scheduleOverride replaces the stored clock before foods are slotted", () => {
+    const plan = resolveDayPlan({
+      ...BASE,
+      scheduleOverride: { liftTime: "17:00", runTime: "nope" },
+      dayContext: ctx({ fuelTiming: { [BASE.date]: SPLIT_HARD } }),
+    });
+    expect(plan.schedule.liftTime).toBe("17:00");
+    expect(plan.schedule.runTime).toBe(SPLIT_HARD.run_time);
+    const intra = plan.rows.find((r) => r.slot === "intra_lift");
+    expect(intra?.why || intra?.slot).toBeTruthy();
+  });
 });
 
 describe("defaults when fuel_timing is missing", () => {

@@ -11,7 +11,7 @@ import { useDailyTargets } from "@/hooks/useDailyTargets";
 import { DEFAULT_GOALS } from "@/lib/constants";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys, invalidateFood, invalidateProfile } from "@/lib/queryKeys";
-import { format, subDays, parseISO } from "date-fns";
+import { format, subDays, parseISO, addDays } from "date-fns";
 import { getTodayString, nowInTz } from "@/utils/dateUtils";
 import { createTapGuard } from "@/utils/foodLog";
 import { toast } from "sonner";
@@ -29,6 +29,14 @@ import { useFoodPicks } from "@/components/nutrition/tracker/useFoodPicks";
 import { useFoodForm } from "@/components/nutrition/tracker/useFoodForm";
 import { useDaySummary } from "@/components/nutrition/tracker/useDaySummary";
 import { getDefaultMealType, getEatenAt, downscaleToDataUrl, fnErrorMessage } from "@/components/nutrition/tracker/shared";
+
+const PLAN_TAGS = new Set(["pre", "intra", "post"]);
+
+function weekPlanLoaded(entries, timezone) {
+  const start = parseISO(getTodayString(timezone));
+  const dates = new Set(Array.from({ length: 7 }, (_, i) => format(addDays(start, i), "yyyy-MM-dd")));
+  return (entries || []).some((e) => dates.has(e.date) && (e.planned || PLAN_TAGS.has(e.tag)));
+}
 
 export default function FoodTracker({ view = "log", onViewChange = () => {}, timing = null, week = null } = {}) {
   const { user } = useAuth();
@@ -411,7 +419,7 @@ export default function FoodTracker({ view = "log", onViewChange = () => {}, tim
     enabled: !!user,
   });
 
-  const { allFoodEntries } = useAllFoodEntries();
+  const { allFoodEntries, isLoading: allFoodLoading } = useAllFoodEntries();
   const tdee = profile ? getBestTDEE(profile, latestWeight, weightEntries, allFoodEntries) : {};
 
   const calorieTrend = useMemo(() => {
@@ -902,7 +910,7 @@ const handleSaveMealTemplate = () => {
 
       <FuelTrendsSheet open={showMoreSheet} onOpenChange={setShowMoreSheet} {...{ activePhase, calorieTrend, profile, setShowGoalsModal, setShowNewRecipe, setShowStatsModal, setSidebarTab, showNewRecipe, sidebarTab, targets, tdee, totals }} />
 
-      <TrackerBody {...{ view, onViewChange, timing, week, addFoodMutation, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, intakeStats, mealGroups, openActionsId, planFit, plannedCount, quickRelogFood, recentFoods, refetchEntries, selectedDate, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowSaveTemplateDialog, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, startEditEntry, statsWindow, targets, togglePlannedMutation }} />
+      <TrackerBody {...{ view, onViewChange, timing, week, weekLoaded: allFoodLoading ? null : weekPlanLoaded(allFoodEntries, profile?.timezone), addFoodMutation, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, intakeStats, mealGroups, openActionsId, planFit, plannedCount, quickRelogFood, recentFoods, refetchEntries, selectedDate, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowSaveTemplateDialog, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, startEditEntry, statsWindow, targets, togglePlannedMutation }} />
 
       <FoodEntryDialog {...{ activeFoodId, activePortionLabels, activePortionMap, activePortions, addFoodMutation, addPortionDraft, baseMacros, baseUnit, brandedResults, buildCustomFoodPayload, changeServingUnit, currentScale, customFoods, editingEntry, estimateFood, estimateInput, estimateMeta, foodServingSizeGrams, fuzzyFallback, genericResults, genericUnitOptions, handleImportFoodsCSV, isEstimatedFood, isEstimating, isSearching, isUsdaFood, loggingMode, macroCalcWarning, manualExpanded, matchingCustomFoods, myFoodsExpanded, newFood, portionDraft, portionsExpanded, quickRelogFood, recentExpanded, recentFoods, removePortion, resetForm, resetMealEstimator, saveCustomFoodMutation, searchError, searchQuery, searchRef, selectCustomFood, selectFood, selectRecentFood, selectedDate, servingEquivalence, setBaseMacros, setEstimateInput, setFoodServingSizeGrams, setLoggingMode, setManualExpanded, setMyFoodsExpanded, setNewFood, setPortionDraft, setPortionsExpanded, setRecentExpanded, setSearchError, setSearchQuery, setSearchRetry, setShowAddDialog, setShowBarcodeScanner, setShowBranded, setShowFoodFormatGuide, setShowMealEstimator, showAddDialog, showBranded, showServingLikeUnits, sortedCustomFoods, toggleFavoriteFoodMutation, updateFoodMutation }} />
 

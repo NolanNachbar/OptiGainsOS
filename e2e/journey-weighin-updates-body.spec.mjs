@@ -47,7 +47,7 @@ test('weigh-in from Today updates the Today weight module and the Body history w
     const trendBefore = await trend.innerText();
 
     // Prime the Body page's cache, then come back by history (no reload).
-    await page.getByRole('link', { name: 'Detail' }).nth(1).click();
+    await page.getByRole('link', { name: 'Detail' }).first().click();
     await expect(page).toHaveURL(/\/fuel\?tab=body/);
     await expect(page.getByText('Log Weight')).toBeVisible({ timeout: 10000 });
     await page.goBack();
@@ -75,7 +75,7 @@ test('weigh-in from Today updates the Today weight module and the Body history w
     await expect(trend).not.toHaveText(trendBefore);
 
     // ── Body history reflects it, live ──
-    await page.getByRole('link', { name: 'Detail' }).nth(1).click();
+    await page.getByRole('link', { name: 'Detail' }).first().click();
     await expect(page).toHaveURL(/\/fuel\?tab=body/);
     await expect(page.getByText(`${VALUE} ${unit}`).first()).toBeVisible({ timeout: 10000 });
 

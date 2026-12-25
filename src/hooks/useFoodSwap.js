@@ -12,6 +12,7 @@ import { db, supabase } from "@/api/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { invalidateFood } from "@/lib/queryKeys";
 import { resolveDayPlan } from "@/utils/dayPlan";
+import { liftClock } from "@/lib/liftTime";
 import { tagForSlot } from "@/config/dietPlans";
 
 export function useFoodSwap({
@@ -68,6 +69,7 @@ export function useFoodSwap({
       const plan = resolveDayPlan({
         date, trainingDay, dayContext: ctx, calTarget, proteinTarget, fatTarget,
         isCut, profile, aggressiveCut, customFoods: extraFood ? [...(customFoods || []), extraFood] : customFoods,
+        scheduleOverride: liftClock(date).override,
       });
 
       // Only the un-eaten plan rows are rebuilt. Anything already checked off is

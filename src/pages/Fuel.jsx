@@ -24,7 +24,9 @@ export default function Fuel() {
     : "nutrition";
   const switchTab = (t) => setSearchParams(t === "nutrition" ? {} : { tab: t });
   const viewParam = searchParams.get("view");
-  const view = viewParam === "timing" || viewParam === "week" ? viewParam : "log";
+  // Timing is no longer its own page. A stored ?view=timing falls through to
+  // the log, where the day's slots sit under the lift-time control.
+  const view = viewParam === "week" ? "week" : "log";
   const setView = (v) => {
     const next = new URLSearchParams(searchParams);
     if (v === "log") next.delete("view"); else next.set("view", v);

@@ -87,6 +87,8 @@ export function resolveSwaps(swaps, customFoods = []) {
  * Pure — no hooks, no queries — so it can be called from a memo or from a
  * mutation that rebuilds a single date.
  */
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
 export function resolveDayPlan({
   date,
   trainingDay,
@@ -98,6 +100,7 @@ export function resolveDayPlan({
   profile,
   aggressiveCut,
   customFoods,
+  scheduleOverride,
 }) {
   const overridden = !!dayContext?.overrides?.[date];
   const dayTarget = dayContext?.targets?.[date]?.calories || calTarget;
@@ -117,7 +120,10 @@ export function resolveDayPlan({
   const swaps = dayContext?.foodSwaps?.[date] || {};
   const { excludeFoods, extraFoods, unresolved } = resolveSwaps(swaps, customFoods);
 
-  const schedule = scheduleForDate(dayContext, date);
+  let schedule = scheduleForDate(dayContext, date);
+  const over = scheduleOverride || {};
+  if (HHMM.test(over.liftTime || "")) schedule = { ...schedule, liftTime: over.liftTime };
+  if (HHMM.test(over.runTime || "")) schedule = { ...schedule, runTime: over.runTime };
   const originalSlot = {};
   for (const x of extraFoods) {
     const o = CATALOG_BY_NAME[x.swappedFor];

@@ -1,13 +1,11 @@
 /**
- * Today: the session owns the screen (r4, Apple/MacroFactor lens).
- *   1. Today at a glance: one quiet line (readiness, kcal left, P/C/F bars),
- *      tap opens Fuel.
- *   2. Session hero: the live workout (Continue, navigation only) or the
- *      prescribed session (Start). Layout's resume banner is off on Today.
- *   3. Quiet inline rows only when needed: today's weigh-in, open to-dos,
- *      unfinished-session review.
- *   4. One collapsed Details disclosure: readiness basis, brief, progress,
- *      state and muscle, carb timing.
+ * Today: one logbook page.
+ *   1. Four macro numbers, then readiness with the inputs behind it.
+ *   2. The session: prescribed lifts, loads, and the muscle map. Start stays
+ *      the one filled action. A live workout replaces it with Continue.
+ *   3. Weight and training state as two lines. Weigh-in, to-dos, and
+ *      unfinished sessions only when they have something to do.
+ * Carb timing lives on Fuel, next to the lift clock. The daily brief is gone.
  */
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -36,13 +34,11 @@ import { buttonVariants } from "@/components/ui/system/variants";
 import { getTodayProgramWorkout, getProgramSchedule } from "@/utils/programSchedule";
 import { getRecoveryHeatmapData } from "@/utils/muscleVolumeUtils";
 import { getWeekStart } from "@/utils/dateUtils";
-import MuscleHeatMap from "@/components/MuscleHeatMap";
 import PrescribedSessionCard from "@/components/dashboard/PrescribedSessionCard";
-import DailyBriefCard from "@/components/dashboard/DailyBriefCard";
 import TodayActions from "@/components/dashboard/TodayActions";
-import { MetricTile, SegmentedControl, Module, MiniRing } from "@/components/ui/system";
-import { PageHeader, PageContainer, Section } from "@/components/ui";
-import { AlertTriangle, ChevronRight, Check } from "lucide-react";
+import { SegmentedControl, Module } from "@/components/ui/system";
+import { PageHeader, PageContainer, StickyActionBar } from "@/components/ui";
+import { AlertTriangle, Check } from "lucide-react";
 import { format, parseISO, addDays } from "date-fns";
 
 const fmt = (n, d = 0) => (n == null || Number.isNaN(Number(n)) ? "--" : Number(n).toFixed(d));
@@ -51,39 +47,9 @@ const fmt = (n, d = 0) => (n == null || Number.isNaN(Number(n)) ? "--" : Number(
 // value (which abbreviates to "2.8k" to fit the 50px ring).
 const withThousands = (n) =>
   n == null || Number.isNaN(Number(n)) ? "--" : Math.round(Number(n)).toLocaleString("en-US");
-const sentence = (s) => {
-  const t = String(s || "").replace(/_/g, " ").trim();
-  return t ? t.charAt(0).toUpperCase() + t.slice(1) : "";
-};
-
-// Weight-trend chart: pale raw scale-weight scatter dots underneath a bold
-// smoothed EWMA trend polyline, same chart (mf-app-screens.md Body pattern
-// #1: "Scale-weight scatter + smoothed trend line, same chart" — MacroFactor's
-// most-praised pattern). Points are positioned by actual elapsed days, not row
-// index, so a gap between weigh-ins reads as a visual gap instead of being
-// silently compressed away.
-function WeightSpark({ trendPoints, scatterPoints, W, H }) {
-  if (!trendPoints || trendPoints.length < 2) return null;
-  const path = trendPoints.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-  const last = trendPoints[trendPoints.length - 1];
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-12" preserveAspectRatio="none" aria-hidden="true">
-      {scatterPoints.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="1.5" fill="var(--text-faint)" opacity="0.6" />
-      ))}
-      <path d={path} fill="none" stroke="var(--text-primary)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" opacity="0.85" />
-      <circle cx={last.x} cy={last.y} r="2.75" fill="var(--text-primary)" />
-    </svg>
-  );
-}
-
-// Compact inline weigh-in field, folded into the Weight trend module's own
-// header/row (r7 density pass) instead of owning a separate module above the
-// to-do list. No "Weigh in · last N lb" leading text — the trend module
-// already shows the current trend weight right above this row, so repeating
-// the last raw reading here would just be a duplicate of that number. The
-// full WeighInPrompt sheet (with the stale-days warning copy) is still used
-// verbatim by the pre-session check-in gate in PrescribedSessionCard.
+// Compact inline weigh-in. The trend line already shows the smoothed weight,
+// so this row only asks for today's reading. The full sheet still gates
+// session start inside PrescribedSessionCard.
 function WeighInRow({ today, weightUnit }) {
   const { todayWeight, isLoading, isFetching } = useTodayBodyWeight(today);
   const logWeight = useLogWeight();
@@ -184,92 +150,24 @@ export default function Today() {
   // one-line prompt by default so the teal session CTA stays the single teal
   // primary in the first viewport; the form's "Check In" only materializes once
   // the athlete opens it.
-  // One consolidated detail card with a 3-way segmented control (Brief /
-  // State / Muscle) replaces three stacked disclosure drawers. Defaults to
-  // "brief" so the Daily Brief headline is promoted highest (per IA) when the
-  // detail card is opened.
-  const [detailTab, setDetailTab] = useState("state");
-  // The whole detail card is collapsed behind a single disclosure on mobile
-  // (default closed) so the primary surface ends near the 2-viewport mark; on
-  // desktop the right rail has room, so it renders open. EXCEPTION (density):
-  // when the detail card is the last surface AND Today's Actions is empty (no
-  // brief-seeded actions), a closed disclosure leaves a tall empty charcoal band
-  // above the dock at 390px — so in that case the disclosure defaults OPEN to
-  // fill the hollow with the Brief/State/Muscle body. Auto-open fires once (ref-
-  // guarded) so the user can still collapse it afterward.
-  // null = the user hasn't toggled the detail card yet, so its open state falls
-  // back to a data-driven default (see detailOpenResolved below). Once they
-  // toggle, their choice sticks.
   const { todayWeight: todayWeightRow, isLoading: weighLoading, isFetching: weighFetching } = useTodayBodyWeight(today);
-  // Progress opens (and stays open) once we see today has no weigh-in, so the
-  // weigh-in form is reachable without a tap.
-  const [needsTodos, setNeedsTodos] = useState(false);
+  // Stays open once we see today has no weigh-in, so the "Logged today"
+  // confirmation remains after the save.
   const [needsWeighIn, setNeedsWeighIn] = useState(false);
+  const [nutritionView, setNutritionViewState] = useState(() => {
+    try { return localStorage.getItem("fuelNutritionView") === "consumed" ? "consumed" : "remaining"; }
+    catch { return "remaining"; }
+  });
+  const setNutritionView = (v) => {
+    setNutritionViewState(v);
+    try { localStorage.setItem("fuelNutritionView", v); } catch { /* private mode */ }
+  };
   if (!needsWeighIn && !weighLoading && !weighFetching && todayWeightRow?.weight == null) setNeedsWeighIn(true);
 
   const { prescription, isLoading: prescriptionLoading, isError: prescriptionError } = useTodayPrescription(today);
   const { state, isLoading: stateLoading, isError: stateError } = useAthleteState(today);
 
-  // Actual (not target) carbs eaten around today's session(s) — pulled straight
-  // from the logged food_entries.eaten_at/carbs_grams, never the engine's static
-  // carb-window target. If today's session hasn't actually been logged yet, the
-  // AM/PM split falls back to the assumed pattern: lift in the morning, run/
-  // cardio in the afternoon (a completed session's real start_time overrides it).
   const { allFoodEntries } = useAllFoodEntries();
-  const { data: todaySessions = [] } = useQuery({
-    queryKey: ["workoutSessionsToday", today, user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("workout_sessions")
-        // No end_time column on workout_sessions (and nothing here reads one) —
-        // selecting it 400'd the whole query, so todaySessions was always empty
-        // and carb timing silently fell back to the assumed 8am/4pm split even
-        // after a session was logged.
-        .select("start_time, status")
-        .eq("created_by", user.id)
-        .eq("status", "completed")
-        .gte("start_time", `${today}T00:00:00`)
-        .lt("start_time", `${today}T23:59:59.999`)
-        .order("start_time", { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!user && !!today,
-  });
-
-  const carbTimingToday = useMemo(() => {
-    const hasLift = (prescription?.strength_block?.length > 0)
-      || (prescription?.calisthenics_block && Object.keys(prescription.calisthenics_block).length > 0);
-    const hasRun = !!(prescription?.run_block || prescription?.swim_block);
-    if (!hasLift && !hasRun) return null;
-
-    const atHour = (h) => { const d = new Date(`${today}T00:00:00`); d.setHours(h, 0, 0, 0); return d; };
-    const sessions = [];
-    if (hasLift) sessions.push({ label: "Lift", defaultHour: 8 });
-    if (hasRun) sessions.push({ label: prescription?.run_block ? "Run" : "Swim", defaultHour: 16 });
-
-    // Match logged completed sessions to slots in chronological order — the
-    // earlier logged session fills the AM slot, the later one the PM slot,
-    // mirroring the assumption used when nothing's logged yet.
-    sessions.forEach((s, i) => {
-      const logged = todaySessions[i];
-      s.time = logged ? new Date(logged.start_time) : atHour(s.defaultHour);
-    });
-    sessions.sort((a, b) => a.time - b.time);
-
-    const dayStart = new Date(`${today}T00:00:00`);
-    const dayEnd = new Date(`${today}T23:59:59.999`);
-    const todaysEntries = eatenOnly(allFoodEntries).filter((e) => e.date === today && e.eaten_at);
-    const carbsBetween = (from, to) => todaysEntries
-      .filter((e) => { const t = new Date(e.eaten_at); return t >= from && t < to; })
-      .reduce((sum, e) => sum + (Number(e.carbs_grams) || 0), 0);
-
-    return sessions.map((s, i) => ({
-      label: s.label,
-      pre: Math.round(carbsBetween(i === 0 ? dayStart : sessions[i - 1].time, s.time)),
-      post: Math.round(carbsBetween(s.time, i === sessions.length - 1 ? dayEnd : sessions[i + 1].time)),
-    }));
-  }, [prescription, todaySessions, allFoodEntries, today]);
 
   // Today's scheduled program workout (if the athlete is enrolled in a program
   // and the schedule lands a workout on today). When present, the session CTA
@@ -346,23 +244,6 @@ export default function Today() {
     enabled: !!user,
   });
 
-  // The AI daily brief — its today_actions seed the ported Today's Actions list.
-  const { data: todayBrief, isError: briefError } = useQuery({
-    queryKey: ["daily-brief", today, user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("daily_briefs")
-        .select("brief_json")
-        .eq("created_by", user.id)
-        .eq("date", today)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user,
-    staleTime: 10 * 60 * 1000,
-  });
-
   // Recent logs → muscle fatigue heatmap (same source the old dashboard used).
   // enrollment_id rides along so the weekly-rings completed-count below can
   // filter to sessions actually tied to the active enrollment, not just any
@@ -414,30 +295,6 @@ export default function Today() {
     ),
     [recentLogs, today]
   );
-
-  // Density guard: Today's Actions self-hides when there are no actions, which
-  // would otherwise strand the detail card (mobile disclosure default-closed) as
-  // the last surface with a tall empty band above the dock. So the detail card's
-  // effective open state is DERIVED (no effect, no ref): use the user's explicit
-  // toggle once they make one, otherwise fall back to a data-driven default that
-  // auto-opens when the loaded brief seeds no actions, filling that hollow.
-  const briefActions = todayBrief?.brief_json?.today_actions;
-  // Same key/fn as TodayActions so the cache is shared; only used for the meta.
-  const { data: todoRows = [] } = useQuery({
-    queryKey: ["todos", today, user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("todos").select("*").eq("created_by", user.id).eq("date", today)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!user,
-  });
-  const openTodos = new Set(todoRows.filter((t) => !t.completed).map((t) => t.text)).size;
-  // Open Progress (latched) when to-dos exist so they stay one glance away.
-  if (!needsTodos && todoRows.length > 0) setNeedsTodos(true);
-  const todoMeta = openTodos > 0 ? `${openTodos} to-do${openTodos === 1 ? "" : "s"}` : undefined;
 
   const recovery = useMemo(() => state?.recovery || {}, [state?.recovery]);
   const fatigue = state?.fatigue || {};
@@ -583,16 +440,6 @@ export default function Today() {
     return readinessAsOf ? `As of ${readinessAsOf}. ${base}` : base;
   }, [recovery, readinessAsOf]);
 
-  // The consolidated detail card's segmented control — Brief leads (the Daily
-  // Brief headline is the IA priority). Muscle is offered even on error/empty so
-  // the tab set stays stable (the body renders the reason). Rendered with the
-  // lighter inset SegmentedControl, NOT the global elevated coral SubTabs
-  // strip, so this in-card switch doesn't mimic the page-level nav pills.
-  const detailTabs = [
-    { value: "state", label: "State" },
-    { value: "muscle", label: "Muscle" },
-  ];
-
   const dailyTargets = useDailyTargets(today);
 
   // Nutrition-remaining module (Today, above the fold): the same
@@ -681,45 +528,41 @@ export default function Today() {
   // the module says otherwise.
   const isWeightStale = latestWeight
     && Math.round((new Date(`${today}T00:00:00`) - new Date(`${latestWeight.recorded_date}T00:00:00`)) / 86400000) > 7;
-  // Scale-weight scatter + smoothed trend line, same chart (mf-app-screens.md
-  // Body pattern #1). Points are x-positioned by actual elapsed days from a
-  // FIXED 30-day frame ending today (t0 = today - 29), not from the first
-  // logged entry inside the window — otherwise a leading/trailing gap (no
-  // weigh-ins in the first or last few days of the window) silently stretches
-  // the logged points across the full chart width instead of compressing them
-  // into the true fraction of the frame they actually occupy.
-  const weightSpark = useMemo(() => {
-    if (weight30d.length < 2) return null;
-    const W = 250, H = 48, PAD = 4;
-    const t0 = new Date(`${today}T00:00:00`);
-    t0.setDate(t0.getDate() - 29);
-    const totalDays = 29;
-    const dayOf = (e) => Math.round((new Date(`${e.recorded_date}T00:00:00`) - t0) / 86400000);
-    const rawVals = weight30d.map((e) => Number(e.weight));
-    const trendVals = weight30d.map((e) => Number(e.trendWeight));
-    const min = Math.min(...rawVals, ...trendVals), max = Math.max(...rawVals, ...trendVals);
-    const span = max - min || 1;
-    const xOf = (e) => PAD + (dayOf(e) / totalDays) * (W - PAD * 2);
-    const yOf = (v) => PAD + (1 - (v - min) / span) * (H - PAD * 2);
-    const trendPoints = weight30d.map((e) => ({ x: xOf(e), y: yOf(Number(e.trendWeight)) }));
-    const scatterPoints = weight30d.map((e) => ({ x: xOf(e), y: yOf(Number(e.weight)) }));
-    return { trendPoints, scatterPoints, W, H };
-  }, [weight30d, today]);
 
   // ── Hero: the live session, else the prescribed one ─────────────────────
   // Navigation only: Continue is a plain Link to the session's own route.
   // It never writes the session or the active flag (repo CLAUDE.md, workout
   // restore invariant); WorkoutDetail restores silently on arrival.
   const liveSession = activeSession?.isFresh && activeSessionHref ? activeSession : null;
-  const liveName = (liveSession?.program_workout_id && todayProgramWorkout?.name) || "Workout";
   const liveStarted = liveSession ? new Date(liveSession.start_time || liveSession.created_at) : null;
   const liveMinutes = liveStarted ? Math.max(0, Math.round((nowMs - liveStarted.getTime()) / 60000)) : null;
 
-  // Glance strip numbers: kcal left + three macro fills.
-  const kcalCol = nutritionCols[0];
-  const kcalHasGoal = kcalCol.goal != null && kcalCol.goal > 0;
-  const kcalRem = kcalHasGoal ? Math.round(kcalCol.goal - kcalCol.consumed) : null;
+  const showRemaining = nutritionView !== "consumed";
   const readinessReady = !(prescriptionLoading || stateLoading);
+  const stateBits = [
+    fatigue?.tsb != null && `TSB ${fmt(fatigue.tsb)}`,
+    fatigue?.acwr != null && `ACWR ${fmt(fatigue.acwr, 2)}`,
+    fatigue?.ctl != null && `CTL ${fmt(fatigue.ctl)}`,
+    vdot?.current_vdot != null && `VDOT ${fmt(vdot.current_vdot, 1)}`,
+    !weeklyRingsUnknown && weeklyTarget > 0 && `${weeklyCompleted} of ${weeklyTarget} this week`,
+  ].filter(Boolean);
+  const macroCell = (c) => {
+    const hasGoal = c.goal != null && c.goal > 0;
+    if (!hasGoal) return { figure: "--", caption: "--" };
+    const rem = Math.round(c.goal - c.consumed);
+    if (showRemaining) {
+      return {
+        figure: withThousands(Math.abs(rem)),
+        caption: c.unit ? `${Math.abs(rem)}g ${rem < 0 ? "over" : "left"}` : `kcal ${rem < 0 ? "over" : "left"}`,
+      };
+    }
+    const eaten = withThousands(c.consumed);
+    const goal = withThousands(c.goal);
+    return {
+      figure: `${eaten}/${goal}`,
+      caption: c.unit ? `${eaten}/${goal}${c.unit}` : `${eaten}/${goal}`,
+    };
+  };
 
   return (
     <PageContainer
@@ -746,8 +589,7 @@ export default function Today() {
         </div>
       )}
 
-      {/* r4 order: glance strip → session hero → quiet inline rows → Details. */}
-      <div className="space-y-3">
+      <div className="space-y-4">
         {/* Plain-text Consumed/goal readout for assistive tech and e2e
             (journey-food-after-midnight reads "Kcal" + "consumed/goal"). */}
         {nutritionCols[0].goal > 0 && (
@@ -756,77 +598,114 @@ export default function Today() {
             <div className="font-technical">{Math.round(nutritionCols[0].consumed)}/{Math.round(nutritionCols[0].goal)}</div>
           </div>
         )}
-        {/* Today at a glance: one quiet line. Readiness · kcal left · P/C/F. */}
-        <Link
-          to="/fuel"
-          aria-label={`Today at a glance. Readiness ${score == null ? "unknown" : Math.round(score)}, ${kcalHasGoal ? `${withThousands(Math.abs(kcalRem))} kcal ${kcalRem < 0 ? "over" : "left"}` : "no kcal target"}. Open nutrition`}
-          className="flex items-center gap-4 min-h-[44px] px-1 rounded-control"
-        >
-          <span className="flex items-baseline gap-1.5 shrink-0">
+
+        <div>
+          <Link to="/fuel" className="grid grid-cols-4 gap-2 min-h-[44px] rounded-control active:scale-[0.99] transition-transform duration-150 ease-out">
+            {nutritionCols.map((c) => {
+              const cell = macroCell(c);
+              return (
+                <span key={c.label} className="min-w-0">
+                  <span className="block font-technical text-[26px] leading-none tabular-nums text-ink">{cell.figure}</span>
+                  <span className="mt-1 block t-meta font-semibold truncate" style={{ color: c.hue }}>{c.label}</span>
+                  <span className="block font-technical t-meta tabular-nums text-ink-secondary truncate">{cell.caption}</span>
+                </span>
+              );
+            })}
+          </Link>
+          {nutritionCols[0].goal > 0 && (
+            <div className="mt-2 flex justify-end">
+              <SegmentedControl
+                options={[{ value: "remaining", label: "Remaining" }, { value: "consumed", label: "Consumed" }]}
+                value={nutritionView}
+                onChange={setNutritionView}
+                size="sm"
+                className="inline-flex shrink-0 [&_button]:min-h-[36px] [&_button]:px-2.5"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="px-0.5">
+          <div className="flex items-baseline gap-3">
             <span
-              className="t-section font-technical tabular-nums"
+              className="font-technical text-[28px] leading-none font-bold tabular-nums shrink-0"
               style={{ color: score == null || readinessStale || !readinessReady ? "var(--text-muted)" : "var(--hue-teal)" }}
             >
               {readinessReady && score != null ? Math.round(score) : "--"}
             </span>
-            <span className="t-meta text-muted-2">ready</span>
-          </span>
-          <span className="flex items-baseline gap-1.5 shrink-0">
-            <span className="t-section font-technical tabular-nums text-ink">
-              {kcalHasGoal ? withThousands(Math.abs(kcalRem)) : "--"}
-            </span>
-            <span className="t-meta text-muted-2">{kcalHasGoal && kcalRem < 0 ? "kcal over" : "kcal left"}</span>
-          </span>
-          <span className="grid grid-cols-3 gap-2 flex-1 min-w-0 max-w-[180px] ml-auto" aria-hidden="true">
-            {nutritionCols.slice(1).map((c) => {
-              const hasGoal = c.goal != null && c.goal > 0;
-              const pct = hasGoal ? Math.min(100, (c.consumed / c.goal) * 100) : 0;
-              return (
-                <span key={c.label} className="min-w-0 block">
-                  <span className="block t-meta font-semibold leading-tight" style={{ color: c.hue }}>{c.label[0]}</span>
-                  <span className="mt-0.5 block h-1 rounded-full bg-track overflow-hidden">
-                    <span className="block h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: c.hue }} />
-                  </span>
-                </span>
-              );
-            })}
-          </span>
-          <ChevronRight className="w-4 h-4 text-ink-faint shrink-0" aria-hidden="true" />
-        </Link>
+            <p className="t-body text-ink-secondary">{readinessReady ? verdict : "Reading today's call."}</p>
+          </div>
+          <p className="mt-1 t-meta text-muted-2">{readinessBasis}</p>
+        </div>
 
         {/* Session hero. Live session wins; otherwise the prescribed one. */}
         {liveSession ? (
           <div className="surface rounded-card p-4" data-testid="today-live-session">
             <div className="t-meta font-semibold text-brand">Workout in progress</div>
-            <div className="mt-1 t-section text-ink truncate">{liveName}</div>
             <div className="mt-0.5 t-meta font-technical text-muted-2 tabular-nums">
               {liveStarted && `Started ${format(liveStarted, "h:mm a")}`}{liveMinutes != null && ` · ${liveMinutes} min`}
             </div>
-            <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block", className: "mt-4" })}>
+            <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block", className: "mt-3 max-lg:hidden" })}>
               Continue
             </Link>
+            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact showWork hideStart muscles={fatigueData} />
+            <StickyActionBar
+              className="lg:hidden"
+              primary={(
+                <Link to={activeSessionHref} className={buttonVariants({ variant: "volt", size: "block" })}>
+                  Continue
+                </Link>
+              )}
+            />
           </div>
         ) : !(activeSession && !prescription) && (
           <div className="surface rounded-card p-4">
             <ProgramCompleteCard className="mb-3" />
-            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact />
+            <PrescribedSessionCard today={today} loggedToday={loggedToday} demoteCta={demoteSessionCta} programWorkout={todayProgramWorkout} todayCheckin={todayCheckIn} compact showWork muscles={fatigueData} />
           </div>
         )}
 
-        {/* Weigh-in stays one glance away without opening anything: a quiet
-            inline row while today has no weight (latched so the "Logged today"
-            confirmation stays put after he logs). */}
+        <Link to="/fuel?tab=body" className="flex items-baseline justify-between gap-3 min-h-[44px] px-0.5">
+          <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
+            <span className="flex items-baseline gap-1.5">
+              {/* .type-display.text-2xl is the e2e hook for the trend value. */}
+              <span className="type-display text-2xl font-semibold tabular-nums">
+                {latestWeight ? fmt(latestWeight.trendWeight, 1) : "--"}
+              </span>
+              <span className="t-body font-semibold text-muted">{weightUnit}</span>
+            </span>
+            {trend.value !== "--" && (
+              <span
+                className="t-body font-semibold"
+                style={{ color: trendAligned ? "var(--hue-green)" : "var(--text-secondary)" }}
+              >
+                {trend.value} {weightUnit}/wk
+                <span className={trendAligned ? "" : "text-muted"}>{` · ${trend.caption}`}</span>
+              </span>
+            )}
+            {isWeightStale && latestWeight && (
+              <span className="t-meta font-semibold text-muted-2">
+                as of {format(parseISO(latestWeight.recorded_date), "MMM d")}
+              </span>
+            )}
+          </span>
+          <span className="t-body font-semibold text-muted-2 shrink-0">Detail</span>
+        </Link>
+
+        <Link to="/athlete-state" className="block min-h-[44px] px-0.5 t-meta font-technical text-ink-secondary">
+          {heatmapError
+            ? "Could not load training state."
+            : (stateBits.length ? stateBits.join(" · ") : "No training state yet.")}
+          {fatigue?.interpretation ? ` · ${String(fatigue.interpretation).replace(/_/g, " ")}` : ""}
+        </Link>
+
         {needsWeighIn && (
-          <div className="px-1">
+          <div className="px-0.5">
             <WeighInRow today={today} weightUnit={weightUnit} />
           </div>
         )}
 
-        {/* Open to-dos stay visible (they are things to do today); with none,
-            the list and its + live inside Details. */}
-        {needsTodos && (
-          <TodayActions today={today} briefActions={briefActions} isError={briefError} />
-        )}
+        <TodayActions today={today} />
 
         {/* Unfinished-session review: never auto-resolved; explicit Log or
             Discard (confirmed via sheet). Self-hides when empty. */}
@@ -883,137 +762,7 @@ export default function Today() {
           onConfirm={handleConfirmDiscardStale}
         />
 
-        {/* Everything else, one disclosure, collapsed by default. */}
-        <Section title="Details" meta={todoMeta || "Readiness · Brief · Progress · State"} defaultOpen={false} bodyClassName="space-y-0">
-          <Section title="Readiness" meta={readinessReady && score != null ? String(Math.round(score)) : "--"}>
-            <div className="px-1 space-y-1">
-              <p className="t-body text-ink-secondary">{verdict}</p>
-              <p className="t-meta text-muted-2">{readinessBasis}</p>
-            </div>
-          </Section>
 
-          <Section title="Daily brief" meta={todayBrief ? undefined : "none yet"}>
-            <DailyBriefCard today={today} />
-          </Section>
-
-          <Section title="Progress" meta={todoMeta} bodyClassName="space-y-2">
-            <Module label="Weight trend · 30 days" detail="Detail" detailHref="/fuel?tab=body">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                <span className="flex items-baseline gap-1.5">
-                  {/* .type-display.text-2xl is the e2e hook for the trend value. */}
-                  <span className="type-display text-2xl font-semibold tabular-nums">
-                    {latestWeight ? fmt(latestWeight.trendWeight, 1) : "--"}
-                  </span>
-                  <span className="t-body font-semibold text-muted">{weightUnit}</span>
-                </span>
-                {latestWeight && weightSpark && trend.value !== "--" && (
-                  <span
-                    className="t-body font-semibold"
-                    style={{ color: trendAligned ? "var(--hue-green)" : "var(--text-secondary)" }}
-                  >
-                    {`${trend.value} ${weightUnit}/wk`}{" "}
-                    <span className={trendAligned ? "" : "text-muted"}>· {trend.caption}</span>
-                  </span>
-                )}
-                {isWeightStale && (
-                  <span className="ml-auto t-meta font-semibold text-muted-2">
-                    as of {format(parseISO(latestWeight.recorded_date), "MMM d")}
-                  </span>
-                )}
-              </div>
-              {weightSpark ? (
-                <div className="mt-2">
-                  <WeightSpark {...weightSpark} />
-                </div>
-              ) : (
-                <p className="t-meta text-muted-2 font-semibold mt-2">No trend yet. It needs 2 weigh-ins in 30 days.</p>
-              )}
-              {!needsWeighIn && <WeighInRow today={today} weightUnit={weightUnit} />}
-            </Module>
-
-            {!weeklyRingsUnknown && weeklyTarget > 0 && (
-              <div className="flex items-center justify-between gap-3 px-1">
-                <span className="t-body font-semibold text-muted-2">Weekly training · this week</span>
-                <MiniRing
-                  label="Workouts"
-                  value={`${weeklyCompleted}/${weeklyTarget}`}
-                  frac={weeklyCompleted / weeklyTarget}
-                  hue="var(--hue-teal)"
-                  size={36}
-                />
-              </div>
-            )}
-
-            {!needsTodos && (
-              <TodayActions today={today} briefActions={briefActions} isError={briefError} />
-            )}
-          </Section>
-
-          <Section title="State and muscle" meta="TSB · ACWR · load">
-            <SegmentedControl
-              options={detailTabs}
-              value={detailTab}
-              onChange={setDetailTab}
-              size="md"
-              className="inline-flex [&_button]:min-h-[44px] [&_button]:px-4"
-            />
-            <div key={detailTab} className="rise-in pt-3">
-              {detailTab === "state" && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-                  <MetricTile
-                    label="Form · TSB"
-                    value={fmt(fatigue?.tsb)}
-                    accent={String(fatigue?.interpretation || "").includes("overreach") ? "var(--bad)" : "var(--hue-teal)"}
-                    sub={sentence(fatigue?.interpretation) || "--"}
-                  />
-                  <MetricTile
-                    label="ACWR"
-                    value={fmt(fatigue?.acwr, 2)}
-                    accent={fatigue?.acwr > 1.3 ? "var(--warn)" : "var(--hue-teal)"}
-                    sub="acute : chronic"
-                  />
-                  <MetricTile
-                    label="VDOT"
-                    value={fmt(vdot?.current_vdot, 1)}
-                    accent="var(--hue-blue)"
-                    sub={vdot?.vdot_gap != null ? `${fmt(vdot.vdot_gap, 1)} to PST` : "aerobic"}
-                  />
-                  <MetricTile
-                    label="Fitness · CTL"
-                    value={fmt(fatigue?.ctl)}
-                    accent="var(--hue-blue)"
-                    sub="chronic load"
-                  />
-                </div>
-              )}
-              {detailTab === "muscle" && (
-                heatmapError ? (
-                  <p className="t-meta text-muted-2 font-semibold">Could not load muscle data.</p>
-                ) : fatigueData.length > 0 ? (
-                  <div className="flex justify-center">
-                    <MuscleHeatMap data={fatigueData} view="anterior" className="h-[190px]" />
-                  </div>
-                ) : (
-                  <p className="t-meta text-muted-2 font-semibold">No recent training load to map.</p>
-                )
-              )}
-            </div>
-          </Section>
-
-          {carbTimingToday && carbTimingToday.length > 0 && (
-            <Section title="Carb timing" meta={`${carbTimingToday.length} session${carbTimingToday.length > 1 ? "s" : ""}`}>
-              <div className="flex flex-wrap gap-x-5 gap-y-1.5 px-1">
-                {carbTimingToday.map((s) => (
-                  <div key={s.label} className="t-meta text-ink-secondary">
-                    <span className="font-semibold text-ink">{s.label}:</span>{" "}
-                    <span className="font-technical text-ink">{s.pre}g</span> pre ·{" "}
-                    <span className="font-technical text-ink">{s.post}g</span> post
-                  </div>
-                ))}
-              </div>
-            </Section>
-          )}
-        </Section>
       </div>
     </PageContainer>
   );

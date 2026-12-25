@@ -8,7 +8,6 @@ export default function FuelViewTabs({ value, onChange }) {
     <SegmentedControl
       options={[
         { value: "log", label: "Log" },
-        { value: "timing", label: "Timing" },
         { value: "week", label: "Week plan" },
       ]}
       value={value}

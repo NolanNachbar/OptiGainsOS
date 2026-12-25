@@ -132,57 +132,54 @@ export default function TrackerDateBar({ totals, targets, changeDate, isViewingT
         </div>
 
         {calsGoal > 0 && (
-          <div data-tutorial="nutrition-rings" className="flex flex-wrap items-center gap-x-s-4 gap-y-s-2">
-            <div className="flex items-baseline gap-1.5 min-w-0" aria-live="polite">
-              {showRemaining ? (
-                <>
-                  <span className="font-technical t-metric leading-none text-ink">{Math.abs(left).toLocaleString()}</span>
-                  <span className="t-meta text-ink-muted">kcal {left < 0 ? 'over' : 'left'}</span>
-                </>
-              ) : (
-                <>
-                  <span className="font-technical t-metric leading-none text-ink">{`${Math.round(calsEaten).toLocaleString()}/${Math.round(calsGoal).toLocaleString()}`}</span>
-                  <span className="t-meta text-ink-muted">kcal</span>
-                </>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={onOpenSheet}
-              aria-label="Trends & goals: Templates, recipes & ideas"
-              className={`${ICON_BTN} sm:hidden ml-auto`}
-            >
-              <LineChart className="w-[18px] h-[18px]" aria-hidden="true" />
-            </button>
-            {isToday && (
-              <SegmentedControl
-                options={[{ value: "remaining", label: "Remaining" }, { value: "consumed", label: "Consumed" }]}
-                value={fuelNutritionView}
-                onChange={setFuelNutritionViewPersist}
-                size="sm"
-                className="sm:ml-auto sm:order-last inline-flex shrink-0 [&_button]:min-h-[36px] [&_button]:px-2.5"
-              />
-            )}
-            <div className="basis-full sm:basis-auto sm:flex-1 grid grid-cols-3 gap-s-3 min-w-0">
+          <div data-tutorial="nutrition-rings" className="space-y-s-2">
+            <div className="grid grid-cols-4 gap-2" aria-live="polite">
+              <div className="min-w-0">
+                <div className="font-technical text-[26px] leading-none tabular-nums text-ink">
+                  {showRemaining ? Math.abs(left).toLocaleString() : `${Math.round(calsEaten).toLocaleString()}/${Math.round(calsGoal).toLocaleString()}`}
+                </div>
+                <div className="t-meta text-ink-muted mt-1 truncate">
+                  {showRemaining ? `kcal ${left < 0 ? "over" : "left"}` : "kcal"}
+                </div>
+              </div>
               {macros.map((m) => {
                 const hasGoal = m.goal > 0;
                 const rem = hasGoal ? Math.round(m.goal - m.consumed) : null;
-                const pct = hasGoal ? Math.min(100, (m.consumed / m.goal) * 100) : 0;
                 const caption = !hasGoal ? "--"
                   : showRemaining ? (rem < 0 ? `${Math.abs(rem)}g over` : `${rem}g left`)
                   : `${Math.round(m.consumed)}/${Math.round(m.goal)}g`;
+                const figure = !hasGoal ? "--"
+                  : showRemaining ? Math.abs(rem).toLocaleString()
+                  : `${Math.round(m.consumed)}/${Math.round(m.goal)}`;
                 return (
                   <div key={m.label} className="min-w-0">
-                    <div className="flex items-baseline justify-between gap-1 t-meta">
+                    <div className="font-technical text-[26px] leading-none tabular-nums text-ink">{figure}</div>
+                    <div className="t-meta mt-1 truncate">
                       <span className="font-semibold" style={{ color: m.hue }}>{m.label}</span>
-                      <span className="font-technical tabular-nums text-ink-secondary whitespace-nowrap">{caption}</span>
                     </div>
-                    <div className="mt-1 h-1 rounded-full bg-track overflow-hidden">
-                      <div className="h-full rounded-full opacity-90" style={{ width: `${pct}%`, background: m.hue }} />
-                    </div>
+                    <div className="font-technical t-meta tabular-nums text-ink-secondary truncate">{caption}</div>
                   </div>
                 );
               })}
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={onOpenSheet}
+                aria-label="Trends & goals: Templates, recipes & ideas"
+                className={`${ICON_BTN} sm:hidden`}
+              >
+                <LineChart className="w-[18px] h-[18px]" aria-hidden="true" />
+              </button>
+              {isToday && (
+                <SegmentedControl
+                  options={[{ value: "remaining", label: "Remaining" }, { value: "consumed", label: "Consumed" }]}
+                  value={fuelNutritionView}
+                  onChange={setFuelNutritionViewPersist}
+                  size="sm"
+                  className="ml-auto inline-flex shrink-0 [&_button]:min-h-[36px] [&_button]:px-2.5"
+                />
+              )}
             </div>
           </div>
         )}

@@ -2,7 +2,8 @@ import { getTodayString } from "@/utils/dateUtils";
 import { format, parseISO, isValid } from "date-fns";
 import { Section } from "@/components/ui/system";
 import { nextMealType, isFreshEntry } from "@/components/nutrition/tracker/mealOpen";
-import { Check, Flame, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus } from "lucide-react";
+import { Check, AlertTriangle, Bookmark, ArrowLeftRight, Pencil, Trash2, Plus } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { eatenOnly, formatEntryServing } from "@/utils/nutritionUtils";
 import { MacroInline } from "@/components/nutrition/tracker/shared";
@@ -10,7 +11,7 @@ import { useState } from "react";
 import FuelViewTabs from "@/components/nutrition/tracker/FuelViewTabs";
 
 // Extracted from FoodTracker.jsx (no behavior change).
-export default function TrackerBody({ view = "log", onViewChange = () => {}, timing = null, week = null, addFoodMutation, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, intakeStats, mealGroups, openActionsId, planFit, plannedCount, quickRelogFood, recentFoods, refetchEntries, selectedDate, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowSaveTemplateDialog, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, startEditEntry, statsWindow, targets, togglePlannedMutation }) {
+export default function TrackerBody({ view = "log", onViewChange = () => {}, timing = null, week = null, weekLoaded = null, addFoodMutation, calorieTrend, deleteFoodMutation, entriesError, entriesLoading, intakeStats, mealGroups, openActionsId, planFit, plannedCount, quickRelogFood, recentFoods, refetchEntries, selectedDate, setNewFood, setOpenActionsId, setSelectedDate, setShowAddDialog, setShowSaveTemplateDialog, setStatsWindow, setSwapEntry, setTemplateEntries, setTemplateMealType, showIntakeStats, startEditEntry, statsWindow, togglePlannedMutation }) {
   const [mealOpen, setMealOpen] = useState({});
   const upcoming = selectedDate === getTodayString() ? nextMealType(new Date()) : null;
   // Next upcoming meal opens; so does any meal holding an entry logged in the
@@ -115,31 +116,20 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                 <div className="surface overflow-hidden">{week}</div>
               </>
             )}
-            {view === "timing" && (
-              <>
-            {/* Carb timing: today's carb target split around session(s) — same
-                data WeeklyPlanCard surfaces, mirrored here since this is the
-                page people actually check while eating. Empty on a rest day. */}
-            {(targets.carbWindows || []).length > 0 && (
-              <div className="glass px-4 sm:px-4 py-3">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <Flame className="w-3.5 h-3.5 text-ink-muted shrink-0" />
-                  <span className="section-label">Carb Timing</span>
-                </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {targets.carbWindows.map((w) => (
-                    <div key={w.label} className="t-meta text-ink-secondary">
-                      <span className="font-technical text-ink">{w.grams}g</span> {w.label}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-            {!(targets.carbWindows || []).length && <p className="t-meta text-ink-muted px-1">No carb split today (rest day).</p>}
-              <div className="surface overflow-hidden">{timing}</div>
-              </>
-            )}
             {view === "log" && (<>
+
+            {weekLoaded === false && (
+              <button
+                type="button"
+                onClick={() => onViewChange("week")}
+                className="w-full text-left rounded-control border border-charcoal-border px-4 py-3 min-h-[44px] active:scale-[0.99] transition-transform duration-150 ease-out"
+              >
+                <span className="block t-body font-semibold text-ink">This week's meals aren't loaded</span>
+                <span className="block t-meta text-ink-muted mt-0.5">Approve the plan, then check each item off as you eat it.</span>
+              </button>
+            )}
+
+            {timing && <div className="surface overflow-hidden">{timing}</div>}
 
             {/* Recent/go-to foods rail (mf-app-screens.md Fuel pattern #2,
                 "Hourly Go-Tos"): the page's most-recently-eaten foods as a
@@ -290,14 +280,16 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                       >
                         <div className="flex items-center gap-1.5 min-w-0">
                           {entry.planned ? (
-                            <button
-                              onClick={() => togglePlannedMutation.mutate(entry.id)}
-                              title="Mark as eaten"
-                              aria-label="Mark as eaten"
-                              className="shrink-0 flex items-center justify-center gap-1 min-w-[56px] min-h-[44px] px-2 rounded-lg border border-dashed border-ink-faint text-ink-secondary t-meta font-semibold hover:bg-brand/[0.12] hover:border-brand/60 hover:text-ink active:scale-95 transition-[transform,background-color,border-color] duration-200 [transition-timing-function:var(--ease)]"
-                            >
-                              Log
-                            </button>
+                            <span className="shrink-0 w-11 h-11 -my-1 flex items-center justify-center">
+                              <Checkbox
+                                checked={false}
+                                variant="neutral"
+                                aria-label="Mark as eaten"
+                                title="Mark as eaten"
+                                onCheckedChange={() => togglePlannedMutation.mutate(entry.id)}
+                                className="h-5 w-5"
+                              />
+                            </span>
                           ) : (
                             <span aria-hidden="true" className="shrink-0 w-5 h-5 rounded-full bg-ink text-charcoal flex items-center justify-center">
                               <Check className="w-3 h-3" strokeWidth={3} />
@@ -315,19 +307,15 @@ export default function TrackerBody({ view = "log", onViewChange = () => {}, tim
                                 quantity so it can't crowd the name out. */}
                             <span className={`block t-body font-semibold tracking-tight leading-snug ${entry.planned ? 'line-clamp-1 text-ink-muted' : 'line-clamp-2 sm:line-clamp-1 text-ink'}`}>{entry.food_name}</span>
                             {/* Quantity + macros under the name; wraps instead of clipping. */}
-                            {(!entry.planned || openActionsId === entry.id) && (
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 t-meta font-technical mt-1 font-semibold text-ink-muted min-w-0">
                               {entry.tag && (
                                 <span className="section-label shrink-0 glass-inset px-1.5 py-0.5">
                                   {entry.tag === 'pre' ? 'Pre-WO' : entry.tag === 'intra' ? 'Intra-WO' : 'Post-WO'}
                                 </span>
                               )}
-                              {(formatEntryServing(entry) || entry.planned) && (
-                                <span>{formatEntryServing(entry)}{entry.planned ? `${formatEntryServing(entry) ? ' · ' : ''}planned` : ''}</span>
-                              )}
+                              {formatEntryServing(entry) && <span>{formatEntryServing(entry)}</span>}
                               <MacroInline p={entry.protein_grams ?? 0} c={entry.carbs_grams ?? 0} f={entry.fats_grams ?? 0} fields />
                             </span>
-                            )}
                           </div>
                           {/* Edit/delete/swap — same handlers and aria-labels as
                               before, just compacted to sit beside the numeric

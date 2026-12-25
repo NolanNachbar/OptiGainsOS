@@ -12,10 +12,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button, ReasonLine, StickyActionBar } from "@/components/ui";
+import MuscleHeatMap from "@/components/MuscleHeatMap";
 import { useTodayPrescription } from "@/hooks/useEngineQueries";
 import { useCardioCompletions } from "@/hooks/useCardioCompletions";
 import { useTodayGarminCardio } from "@/hooks/useTodayGarminCardio";
 import { useTodayBodyWeight } from "@/hooks/useWeighIn";
+import { getWeeklyBodyData } from "@/utils/muscleVolumeUtils";
 
 const mi = (m) => (m ? (m / 1609.34).toFixed(1) : null);
 const mmss = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : null);
@@ -94,6 +96,42 @@ function ExerciseRow({ ex }) {
 
 // Small inline "mark done" toggle for a prescribed conditioning session,
 // backed by the cardio_completions table (persists + syncs across devices).
+// The session's own work: his prescribed rows beside the muscles those rows
+// hit. Recent-load data wins; with none, the list itself paints the body.
+function SessionBody({ exercises = [], calisthenics = [], muscles = [] }) {
+  const fromList = exercises.length ? getWeeklyBodyData([{ exercises }]) : [];
+  const data = muscles.length ? muscles : fromList;
+  if (!exercises.length && !calisthenics.length && !data.length) return null;
+  return (
+    <div className="mt-3 flex items-start gap-2">
+      {data.length > 0 && (
+        <MuscleHeatMap
+          data={data}
+          view="anterior"
+          showLegend={false}
+          maxWidth={92}
+          className="h-[148px] w-[92px] shrink-0"
+        />
+      )}
+      {(exercises.length > 0 || calisthenics.length > 0) && (
+        <div className="min-w-0 flex-1">
+          {exercises.map((ex, i) => <ExerciseRow key={`${ex.name || "ex"}-${i}`} ex={ex} />)}
+          {calisthenics.length > 0 && (
+            <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+              {calisthenics.map(([name, v]) => (
+                <span key={name} className="text-body font-bold text-ink">
+                  {titleCase(name)}{" "}
+                  <span className="font-technical t-meta font-semibold text-muted-2">{v.sets}×{v.reps_each}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CardioDoneToggle({ done, onToggle }) {
   return (
     <button
@@ -110,7 +148,7 @@ function CardioDoneToggle({ done, onToggle }) {
   );
 }
 
-export default function PrescribedSessionCard({ today, loggedToday = false, demoteCta = false, programWorkout = null, todayCheckin = null, compact = false }) {
+export default function PrescribedSessionCard({ today, loggedToday = false, demoteCta = false, programWorkout = null, todayCheckin = null, compact = false, showWork = false, muscles = [], hideStart = false }) {
   const { prescription } = useTodayPrescription(today);
   const navigate = useNavigate();
   // Check-in gate — the subjective check-in rides the start-workout flow (it is
@@ -230,25 +268,41 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
         );
       }
       if (compact) {
-        const pwEx = programWorkout?.exercises || [];
+        const pwEx = (programWorkout?.exercises || []).filter((e) => (e.sets || 0) > 0);
         const pwSets = pwEx.reduce((s, e) => s + (e.sets || 0), 0);
+        const startProgram = () => beginSession(programHref);
         return (
-          <div className="sess flex items-center justify-between gap-3 min-h-[56px]">
-            <div className="min-w-0">
-              <div className="t-body font-bold text-ink truncate">{programWorkout?.name || "Workout"}</div>
-              {pwEx.length > 0 && (
-                <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5 truncate">
-                  {pwEx.length} ex · {pwSets} sets
-                </div>
+          <div className="sess min-h-[56px]">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="t-section text-ink truncate">{programWorkout?.name || "Workout"}</div>
+                {pwEx.length > 0 && (
+                  <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5 truncate">
+                    {pwEx.length} ex · {pwSets} sets
+                  </div>
+                )}
+              </div>
+              {!hideStart && (
+                <button
+                  type="button"
+                  onClick={startProgram}
+                  className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap max-lg:hidden h-12 px-8`}
+                >
+                  Start
+                </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => beginSession(programHref)}
-              className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap`}
-            >
-              Start
-            </button>
+            {showWork && <SessionBody exercises={pwEx} muscles={muscles} />}
+            {!hideStart && (
+              <StickyActionBar
+                className="lg:hidden"
+                primary={(
+                  <button type="button" onClick={startProgram} className={`${demoteCta ? "cta-ghost" : "cta-action"} whitespace-nowrap`}>
+                    Start
+                  </button>
+                )}
+              />
+            )}
             {checkinGateSheet}
           </div>
         );
@@ -264,10 +318,19 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
     }
     if (compact) {
       return (
-        <div className="sess flex items-center min-h-[56px]">
-          <Link to="/quick-workout" className={`${demoteCta ? "cta-ghost" : "cta-action"} w-full`}>
-            Log a workout
-          </Link>
+        <div className="sess min-h-[56px]">
+          {loggedToday && (
+            <div className="flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[44px] mb-2 t-body font-semibold text-leaf">
+              <Check className="w-4 h-4 shrink-0" />
+              <span className="truncate">Logged today.</span>
+            </div>
+          )}
+          {!hideStart && (
+            <Link to="/quick-workout" className={`${demoteCta ? "cta-ghost" : "cta-action"} w-full`}>
+              {loggedToday ? "Log another" : "Log a workout"}
+            </Link>
+          )}
+          {showWork && <SessionBody muscles={muscles} />}
         </div>
       );
     }
@@ -415,59 +478,124 @@ export default function PrescribedSessionCard({ today, loggedToday = false, demo
     });
     if (isRest) {
       return (
-        <div className="sess flex items-center justify-between gap-3 min-h-[56px]">
-          <div className="min-w-0">
-            <div className="t-body font-bold text-ink truncate">Rest Day</div>
-            <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5">Recovery</div>
+        <div className="sess min-h-[56px]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="t-section text-ink truncate">Rest Day</div>
+              <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5">Recovery</div>
+            </div>
+            {!hideStart && (
+              <button type="button" onClick={() => beginSession("/quick-workout")} className="cta-ghost shrink-0 whitespace-nowrap">
+                Log a workout
+              </button>
+            )}
           </div>
-          <button type="button" onClick={() => beginSession("/quick-workout")} className="cta-ghost shrink-0 whitespace-nowrap">
-            Log a workout
-          </button>
+          {showWork && prescription.rationale && (
+            <ReasonLine className="mt-1">{humanizeRationale(prescription.rationale)}</ReasonLine>
+          )}
+          {showWork && <SessionBody muscles={muscles} />}
           {checkinGateSheet}
         </div>
       );
     }
     if (loggedToday) {
       return (
-        <div className="sess flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[56px] t-body font-semibold text-leaf">
-          <Check className="w-4 h-4 shrink-0" />
-          <span className="truncate">Logged today.</span>
-          <Link
-            to="/quick-workout"
-            state={{ prescribedSession: { title: titleText, exercises: prescribedExercises } }}
-            className="ml-auto -my-2 min-h-[44px] flex items-center text-brand font-semibold whitespace-nowrap"
-          >
-            Log another
-          </Link>
+        <div className="sess">
+          <div className="flex items-center gap-2 rounded-lg bg-leaf/[0.12] px-3 min-h-[56px] t-body font-semibold text-leaf">
+            <Check className="w-4 h-4 shrink-0" />
+            <span className="truncate">Logged today.</span>
+            <Link
+              to="/quick-workout"
+              state={{ prescribedSession: { title: titleText, exercises: prescribedExercises } }}
+              className="ml-auto -my-2 min-h-[44px] flex items-center text-brand font-semibold whitespace-nowrap"
+            >
+              Log another
+            </Link>
+          </div>
+          {showWork && <SessionBody exercises={strength} calisthenics={calItems} muscles={muscles} />}
+          {(run || swim) && (
+            <div className="flex flex-col gap-2 mt-2.5 pt-2.5 border-t border-[var(--color-border)]">
+              {run && renderCardio({
+                kind: "run",
+                name: `${run.zone} run`,
+                icon: <Activity className="w-3.5 h-3.5 text-info shrink-0" />,
+                label: (
+                  <span>
+                    {RUN_TYPE_LABEL[String(run.run_type || "").toLowerCase()] || `${run.zone} run`}
+                    {run.duration_minutes ? <span className="font-technical text-ink-secondary">{` · ~${run.duration_minutes} min`}</span> : null}
+                    {run.pace && <span className="text-ink-faint">{` · ${run.pace}`}</span>}
+                  </span>
+                ),
+              })}
+              {swim && renderCardio({
+                kind: "swim",
+                name: `swim ${swim.meters}m`,
+                icon: <Waves className="w-3.5 h-3.5 text-info shrink-0" />,
+                label: (
+                  <>
+                    <span className="font-technical text-ink-secondary">{swim.meters} m</span>
+                    {swim.stroke && <span className="text-ink-faint"> {swim.stroke}</span>}
+                  </>
+                ),
+              })}
+            </div>
+          )}
+          {checkinGateSheet}
         </div>
       );
     }
     return (
       <div className="sess min-h-[56px]">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="t-section text-ink truncate">{titleText}</div>
+            <div className="flex items-baseline gap-2">
+              <div className="t-section text-ink truncate">{titleText}</div>
+              {showWork && iBadge && (
+                <span className="font-technical t-meta font-bold whitespace-nowrap shrink-0" style={{ color: iBadge.color }}>
+                  {iBadge.label}
+                </span>
+              )}
+            </div>
             {metaLine && (
               <div className="font-technical t-meta font-semibold text-muted-2 mt-0.5 truncate">{metaLine}</div>
             )}
+            {showWork && prescription.rationale && (
+              <ReasonLine className="mt-1">{humanizeRationale(prescription.rationale)}</ReasonLine>
+            )}
+            {showWork && (wPst != null || interference.anabolic_window || interference.interference_level === "HIGH" || overreach.overreaching) && (
+              <p className="mt-1 t-meta text-ink-secondary">
+                {[
+                  wPst != null && `${wStr}% strength · ${wPst}% conditioning`,
+                  interference.anabolic_window && "Lift now. The anabolic window is open.",
+                  interference.interference_level === "HIGH" && "High interference. Protect the lift.",
+                  overreach.overreaching && "Overreaching flagged. Honor the recovery call.",
+                ].filter(Boolean).join(" · ")}
+              </p>
+            )}
           </div>
-          <button
-            type="button"
-            onClick={startPlanned}
-            className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap max-lg:hidden h-12 px-8`}
-          >
-            Start
-          </button>
-        </div>
-        {/* Mobile: Start is the sticky primary above the dock. */}
-        <StickyActionBar
-          className="lg:hidden"
-          primary={(
-            <button type="button" onClick={startPlanned} className={`${demoteCta ? "cta-ghost" : "cta-action"} whitespace-nowrap`}>
+          {!hideStart && (
+            <button
+              type="button"
+              onClick={startPlanned}
+              className={`${demoteCta ? "cta-ghost" : "cta-action"} shrink-0 whitespace-nowrap max-lg:hidden h-12 px-8`}
+            >
               Start
             </button>
           )}
-        />
+        </div>
+        {showWork && <SessionBody exercises={strength} calisthenics={calItems} muscles={muscles} />}
+        {/* Mobile: Start is the sticky primary above the dock. A live session
+            owns Continue instead, so this bar stays off. */}
+        {!hideStart && (
+          <StickyActionBar
+            className="lg:hidden"
+            primary={(
+              <button type="button" onClick={startPlanned} className={`${demoteCta ? "cta-ghost" : "cta-action"} whitespace-nowrap`}>
+                Start
+              </button>
+            )}
+          />
+        )}
         {/* Conditioning mark-done — the compact row still needs this: for a
             run/swim not auto-detected via Garmin, this manual toggle
             (cardio_completions) is the ONLY way to check it off, and Today is
